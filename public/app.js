@@ -1197,6 +1197,7 @@ function yenile() {
   renderDersler();
   renderFormDestek();
   donemHostOnarZincir();
+  gunSeritTazele(); /* şerit dolu/boş noktaları ders değişiminde tazelenir */
 }
 
 /* ---- DONEM-SECICI-UI-YAMASI: kalıcı dönem kontrolü (host onarımı) ----
@@ -4364,13 +4365,52 @@ function gunSeritOlustur() {
   var html = "";
   for (var i = 0; i < 7; i++) {
     var k = addDaysKey(bugun, i);
-    html += '<button type="button" class="gun-serit-btn" data-tarih="' + k + '" onclick="gunSeritSec(this)">' + gunSeritEtiket(i, k) + "</button>";
+    html += '<button type="button" class="gun-serit-btn" data-tarih="' + k + '" onclick="gunSeritSec(this)">' + gunSeritEtiket(i, k) + '<span class="gun-serit-nokta" aria-hidden="true"></span></button>';
   }
   kap.innerHTML = html;
   var inp = $("f-tarih");
   /* Varsayılan: tarih alanı boşsa bugüne yazılır — "Bugün" hapı seçili gelir. */
   if (inp && !/^\d{4}-\d{2}-\d{2}$/.test(inp.value || "")) inp.value = bugun;
   gunSeritTazele();
+}
+/* Dolu/boş gün göstergesi: aktif dönemin iptal edilmemiş dersleri tarihe göre sayılır
+   (veri localStorage'daki mevcut kayıtlardan, DB üzerinden okunur). */
+function gunSeritDoluGunler() {
+  var harita = {};
+  var liste = (typeof aktifDonemKayitlari === "function") ? aktifDonemKayitlari(DB.dersler) : DB.dersler;
+  (liste || []).forEach(function (l) {
+    if (!l || l.durum === "iptal" || !l.tarih) return;
+    harita[l.tarih] = (harita[l.tarih] || 0) + 1;
+  });
+  return harita;
+}
+/* Şerit dışı tarih: elle girilen tarih 7 günlük pencerenin dışındaysa şeridin EN BAŞINA
+   o günü gösteren özel bir "seçili" hap eklenir ve şerit o güne kaydırılır. */
+function gunSeritOzelTarih() {
+  var kap = $("gunSerit");
+  var inp = $("f-tarih");
+  if (!kap || !inp || !kap.querySelectorAll || !kap.querySelector) return;
+  var eski = kap.querySelector(".gun-serit-ozel");
+  if (eski && eski.remove) eski.remove();
+  var v = inp.value || "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+  var icinde = false;
+  Array.prototype.forEach.call(kap.querySelectorAll(".gun-serit-btn"), function (b) {
+    if (b !== eski && b.getAttribute("data-tarih") === v) icinde = true;
+  });
+  if (icinde) return;
+  var d = new Date(v + "T12:00:00");
+  if (isNaN(d.getTime())) return;
+  var b = document.createElement("button");
+  b.type = "button";
+  b.className = "gun-serit-btn gun-serit-ozel secili";
+  b.setAttribute("data-tarih", v);
+  b.setAttribute("aria-pressed", "true");
+  b.setAttribute("title", "Seçili tarih (7 günlük şeridin dışında)");
+  b.textContent = GUN_SERIT_ADLAR[d.getDay()] + " " + d.getDate() + " " + AYLAR[d.getMonth()].slice(0, 3);
+  b.onclick = function () { gunSeritSec(b); };
+  if (kap.insertBefore && kap.firstChild) kap.insertBefore(b, kap.firstChild); else if (kap.appendChild) kap.appendChild(b);
+  if (b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 function gunSeritSec(btn) {
   if (!btn) return;
@@ -4382,10 +4422,16 @@ function gunSeritTazele() {
   var kap = $("gunSerit");
   var inp = $("f-tarih");
   if (!kap || !kap.querySelectorAll || !inp) return;
+  gunSeritOzelTarih();
   var secili = inp.value || "";
+  var dolu = gunSeritDoluGunler();
   Array.prototype.forEach.call(kap.querySelectorAll(".gun-serit-btn"), function (b) {
-    var sec = !!secili && b.getAttribute("data-tarih") === secili;
+    var t = b.getAttribute("data-tarih");
+    var sec = !!secili && t === secili;
+    var varDers = !!dolu[t];
     b.classList.toggle("secili", sec);
+    b.classList.toggle("dolu", varDers);
+    b.classList.toggle("bos", !varDers);
     b.setAttribute("aria-pressed", sec ? "true" : "false");
   });
 }

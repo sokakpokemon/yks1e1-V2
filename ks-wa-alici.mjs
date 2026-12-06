@@ -246,6 +246,15 @@ const barH = waGunBarHTML();
 t("D56: waGunBarHTML Tümü + varsa tarihli pill'ler üretir ve Tümü veriliyor", barH.includes('data-gun="tumu"'));
 /* aktif-dugme reportu: ui.waGun == "tumu" iken Tümü active class'ına sahip olmalı (İLGİLİ). */
 t("D56: ui.waGun='tumu' iken Tümü aktif gösterilir", barH.includes('data-gun="tumu"') && /data-gun="tumu"[^>]*class="[^"]*bg-teal-600 text-white[^>]*>/.test(barH) || /data-gun="tumu"[^>]*>Tümü<\/button>/.test(barH));
+/* TARİHTEN BAĞIMSIZ SEED: bar tarihli pill'leri YALNIZ pencerede dersi olan günler için üretir.
+   Seed dersleri belirli günlere düşüyorsa (ör. Pazar günü hiç ders yok) "bugun" pill'i hiç doğmaz
+   ve kapı gün adına bağlı kalırdı. Bu yüzden bugün + yarın için geçici ders klonları eklenir;
+   kapı hangi gün koşulursa koşsun aynı davranışı doğrular, sonra DB/filtre aynen geri konur. */
+const _d56yedek = DB.dersler, _f56yedek = ui.filtre;
+ui.filtre = "tum";
+const _barSablon = DB.dersler[0] || { id: "", dersId: "", saat: "1", ogrenciId: ogr1.id, ogrenciAd: ogr1.ad, durum: "planli" };
+const _barKlon = (id, tarih) => Object.assign(JSON.parse(JSON.stringify(_barSablon)), { id: id, tarih: tarih, durum: "planli" });
+DB.dersler = DB.dersler.concat([_barKlon("d56-bar-bugun-seed", bugunK), _barKlon("d56-bar-yarin-seed", yarinK)]);
 ui.waGun = "bugun";
 const barB = waGunBarHTML();
 const bBtn = (barB.match(/<button[^>]*data-gun="bugun"[^>]*>/) || [""])[0];
@@ -257,6 +266,7 @@ t("D56: ui.waGun='bugun' iken uygun tarihli secici aktif (bg-teal-600 text-white
 waAc();
 /* waAc yeniden çizer — reportu esneyerek, waGunBar içinde en az Tümü pill'inin varolduğunu bekliyoruz. */
 t("D56: waAc her açılışta #waGunBar'ı yeniden çizer (en az Tümü)", (reg.get("waGunBar").innerHTML.match(/data-gun=/g) || []).length >= 1 && reg.get("waGunBar").innerHTML.includes('data-gun="tumu"'));
+DB.dersler = _d56yedek; ui.filtre = _f56yedek; /* geçici seed geri alınır */
 /* Gün filtresi: mevcut BİR dersi JSON klonlayıp bugün/yarın/iptal kayıtları EKLER — klon
    donem ve diğer alanları taşıdığı için aktifDonemKayitlari elemesi sahte veri düşürmez.
    ui.filtre="tum" → pencere() {start:null,end:null} döner, yani her tarih pencere içindedir. */
