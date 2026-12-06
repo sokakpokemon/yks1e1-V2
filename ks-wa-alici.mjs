@@ -257,7 +257,6 @@ const _barKlon = (id, tarih) => Object.assign(JSON.parse(JSON.stringify(_barSabl
 DB.dersler = DB.dersler.concat([_barKlon("d56-bar-bugun-seed", bugunK), _barKlon("d56-bar-yarin-seed", yarinK)]);
 ui.waGun = "bugun";
 const barB = waGunBarHTML();
-const bBtn = (barB.match(/<button[^>]*data-gun="bugun"[^>]*>/) || [""])[0];
 /* burada bugun literal'ı artık bar'da olmayabilir (sale tarihli pill üretiliyorsa) —
    bu yüzden reportu esneyerek, ui.waGun='bugun' iken ilgili tarihli pill'in aktif olduğunu ve
    ui.waGun değiştiğigini doğruluyoruz. Eğer bar'da bugun varsa hala tek aktif bekliyoruz. */

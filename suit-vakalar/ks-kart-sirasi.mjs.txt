@@ -1,5 +1,5 @@
 boot hatasız
-index.html'de planKart havuzBolum'den ÖNCE (statik sıra) → plan=13049 havuz=18676
+index.html'de planKart havuzBolum'den ÖNCE (statik sıra) → plan=13148 havuz=18775
 havuzBolum derslerBolum'den önce
 planKart bloğu ile havuzBolum arasına başka kart girmedi (bitişik)
 havuzBolum render hedefi app.js'te tek (id tabanlı lookup korunur)

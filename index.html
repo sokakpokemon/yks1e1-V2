@@ -46,8 +46,9 @@
   /* Ders yok → hap soluk; ders varsa altta küçük yeşil nokta. */
   .gun-serit-btn.bos { opacity: 0.6; }
   .gun-serit-btn.bos:hover, .gun-serit-btn.bos:focus-visible { opacity: 1; }
-  .gun-serit-nokta { display: none; width: 4px; height: 4px; border-radius: 50%; background: #10b981; }
-  .gun-serit-btn.dolu .gun-serit-nokta { display: block; }
+  /* Nokta her hapta yer kaplar (görünmez), böylece ders eklenince hap boyu zıplamaz. */
+  .gun-serit-nokta { width: 4px; height: 4px; border-radius: 50%; background: #10b981; visibility: hidden; }
+  .gun-serit-btn.dolu .gun-serit-nokta { visibility: visible; }
   .gun-serit-btn.secili {
     background: #10b981;
     border-color: #10b981;
@@ -438,7 +439,7 @@
 <!-- ============ BİLDİRİM ============ -->
 <div id="toastAlan" class="no-print fixed bottom-5 right-5 z-[60] flex flex-col gap-2 items-end"></div>
 
-<script src="app.js?v=547ac77bd42444e2"></script>
+<script src="app.js?v=caeea2e7422d21b4"></script>
 
 <script>
 /* ============ TAKİP SEKME DESTEĞİ — SINIF BAZLI YOKLAMA (eklendi — mevcut fonksiyonlara dokunmaz) ============ */

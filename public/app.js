@@ -4350,10 +4350,8 @@ function hizliSec(ad) { $("f-ogretmen").value = ad; }
 /* GUN-SERIT: Tarih alanının altındaki hızlı seçim şeridi — bugünden başlayan 7 gün.
    İlk iki buton "Bugün (Paz 6)" / "Yarın (Pzt 7)", kalan 5 gün "Sal 8" biçiminde.
    Tıklama yalnız #f-tarih değerini yazar (gg.aa.yyyy karşılığı YYYY-MM-DD); seçili hap yeşil. */
-var GUN_SERIT_ADLAR = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
 function gunSeritEtiket(i, k) {
-  var d = new Date(k + "T12:00:00");
-  var ad = GUN_SERIT_ADLAR[d.getDay()] + " " + d.getDate();
+  var ad = GUN_KISA[dowIdx(k)] + " " + fromKey(k).getDate();
   if (i === 0) return "Bugün (" + ad + ")";
   if (i === 1) return "Yarın (" + ad + ")";
   return ad;
@@ -4390,16 +4388,20 @@ function gunSeritOzelTarih() {
   var kap = $("gunSerit");
   var inp = $("f-tarih");
   if (!kap || !inp || !kap.querySelectorAll || !kap.querySelector) return;
-  var eski = kap.querySelector(".gun-serit-ozel");
-  if (eski && eski.remove) eski.remove();
   var v = inp.value || "";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+  var gecerli = /^\d{4}-\d{2}-\d{2}$/.test(v);
+  var eski = kap.querySelector(".gun-serit-ozel");
+  /* Aynı gün zaten özel hapta → dokunma: tıklama/yenilemede DOM yeniden kurulup
+     şerit yeniden kaydırılmaz (odak/kaydırma sıçraması yok). */
+  if (eski && gecerli && eski.getAttribute("data-tarih") === v) return;
+  if (eski && eski.remove) eski.remove();
+  if (!gecerli) return;
   var icinde = false;
   Array.prototype.forEach.call(kap.querySelectorAll(".gun-serit-btn"), function (b) {
-    if (b !== eski && b.getAttribute("data-tarih") === v) icinde = true;
+    if (b.getAttribute("data-tarih") === v) icinde = true;
   });
   if (icinde) return;
-  var d = new Date(v + "T12:00:00");
+  var d = fromKey(v);
   if (isNaN(d.getTime())) return;
   var b = document.createElement("button");
   b.type = "button";
@@ -4407,9 +4409,10 @@ function gunSeritOzelTarih() {
   b.setAttribute("data-tarih", v);
   b.setAttribute("aria-pressed", "true");
   b.setAttribute("title", "Seçili tarih (7 günlük şeridin dışında)");
-  b.textContent = GUN_SERIT_ADLAR[d.getDay()] + " " + d.getDate() + " " + AYLAR[d.getMonth()].slice(0, 3);
+  b.textContent = GUN_KISA[dowIdx(v)] + " " + d.getDate() + " " + AYLAR[d.getMonth()].slice(0, 3);
   b.onclick = function () { gunSeritSec(b); };
   if (kap.insertBefore && kap.firstChild) kap.insertBefore(b, kap.firstChild); else if (kap.appendChild) kap.appendChild(b);
+  /* Yalnız YENİ eklenen hap için odaklama — her tazelemede kaydırma tekrarlanmaz. */
   if (b.scrollIntoView) b.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 function gunSeritSec(btn) {
@@ -4428,10 +4431,10 @@ function gunSeritTazele() {
   Array.prototype.forEach.call(kap.querySelectorAll(".gun-serit-btn"), function (b) {
     var t = b.getAttribute("data-tarih");
     var sec = !!secili && t === secili;
-    var varDers = !!dolu[t];
+    var dersVar = !!dolu[t];
     b.classList.toggle("secili", sec);
-    b.classList.toggle("dolu", varDers);
-    b.classList.toggle("bos", !varDers);
+    b.classList.toggle("dolu", dersVar);
+    b.classList.toggle("bos", !dersVar);
     b.setAttribute("aria-pressed", sec ? "true" : "false");
   });
 }
