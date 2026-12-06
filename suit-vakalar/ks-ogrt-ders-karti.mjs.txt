@@ -1,0 +1,91 @@
+boot hatasız
+ogrtGunlukSatirlar tanımlı
+ogrtGunlukSlotlari tanımlı (yatay kolon modeli)
+dersKartiOgrtGunlukHTML tanımlı
+dersKartiOgrtGunlukBtnHTML tanımlı
+dersKartiOgrtGunlukAc tanımlı
+öğrenci yolu: dersKartiAc çağrıları sayısı değişmedi (app'ta tanımlı)
+öğrenci kart HTML dersKartiGovde id'yi kullanır; öğrenci + öğretmen-tek-ders + öğretmen-tam-gün = 3 paylaşım
+(a) kolon sayısı 11 (KISA_KOD; ÖĞLE kolonu YOK)
+(a) kolon sırası KISA_KOD 1..11
+(a) kolon başlığı gerçek saat aralığı (b-e)
+(a) sınıf dersi o slottaki kolonda VAR
+(a) birebir o slottaki kolonda VAR
+(a) Sınıf dersi ögesi: Öğrenci '—', Konu '—' (UYDURMA YOK)
+(a) Birebir ögesi: gerçek ad + gerçek konu + DB.ogrenciler[].sinif
+(a) satır modeli de slot artan ve aynı içerikte (ekran sırası)
+(a) HTML'de her iki öge de basılıyor (yalnız-birebir mutasyonu kırmızı olur)
+(a) HTML'de 12 görsel kolon başlığı (11 ders + Mola) ve ÖĞLE (12:10) YOK
+(a) görsel sıra tam: 1,2,3,4,Mola,5..11 (başlık satırı)
+(a) başlık 3 satırlı ve b/e EŞİT stil (PNG)
+(b-öncesi) sınıf kartı içinde YALNIZ sınıf adı; DERS/KONU uydurma YOK
+(c-öncesi) birebir kartında DERS adı YOK (birebirHucreHTML ile aynı)
+(c-öncesi) konu boş → 'Genel tekrar' dalı
+(c-öncesi) konu = ders adı ile aynıysa → 'Genel tekrar' (birebirHucreHTML konu kuralı)
+(c-öncesi) öğrenci sinif alanı boşsa 'Sınıf belirtilmemiş'
+(b) yalnız sınıf dersi ögesi (birebir YOK)
+(b) HTML'de sınıf dersi basılıyor (yalnız-sınıf mutasyonu kırmızı olur)
+(b) HTML'de birebir kartı YOK (title='Birebir' yok)
+(b) rozet hepsi planlı → 'Planlandı' (ESKİ 'Planlandı (n)' KALDIRILDI)
+(c) yalnız birebir ögesi (sınıf dersi YOK)
+(c) HTML'de birebir basılıyor (yalnız-birebir-düşürme mutasyonu kırmızı olur)
+(c) HTML'de sınıf dersi kartı YOK
+(c) rozet hepsi planlı → 'Planlandı'
+(d) aynı slotta İKİ öge ALT ALTA (ezme/birleştirme YOK)
+(d) her iki ögeye ÇAKIŞMA işareti
+(d) HTML'de 2 × ÇAKIŞMA rozeti (ikinci kart düşürülüyor mutasyonu kırmızı olur)
+(d) HTML'de iki kart aynı hücrede (tek <td> içinde 2 kart bloğu)
+(d) rozet karışık → 'Kısmen tamamlandı' YOK (ikisi de planlı) → 'Planlandı'
+(e) K (mola) anahtarlı avail kaydı öge üretmez
+(e) bilinmeyen slot anahtarı ('9x') öge üretmez (uydurma YOK)
+(e) boş gün → tüm kolonlar boş
+(e) Kapalı (musait) slot → HTML'de gri '—' hücre, öge YOK
+(e) Ek Ders kaydı görselleşmez (ekran ölçütü) ama satır varlığı ETKİLEMEZ — buton YOK
+(e) satır yoksa buton çizilmez (gunlukTablo)
+buton draggable=false
+buton onmousedown stopPropagation
+buton onclick stopPropagation + dersKartiOgrtGunlukAc
+buton fa-image ikonu KULLANMAZ (eski kapı çakışması yok)
+buton öğretmen adı hücresinde (gunlukTablo, ad td içinde)
+buton birebir hücresine EKLENMEDİ (eski konum boş)
+haftalik izgarada öğretmen-kart butonu YOK
+başlık 'ÖĞRETMEN — <AD SOYAD>'
+alt satır: branş + gün adı + gg.aa.yyyy (tek gün; haftalık aralık YOK)
+rozet üçlüsü dal kapsamı: karışık → 'Kısmen tamamlandı'
+rozet üçlüsü dal kapsamı: hepsi tamamlandi → 'Yapıldı' (ESKİ 'Yapıldı (n)' KALDIRILDI)
+rozet kaynağı satır durumları (sınıf dersi 'planlı' sayılır)
+dosya adı öneki: ders-karti-ogretmen-
+dosya adı .png ile biter
+dosya adı telefon İÇERMEZ (yalnız ad+tarih kaynağı)
+ogretmen hedefi tip=ogretmen, etiket=Öğretmen
+ogretmen tel yoksa varMi=false (fallback yok)
+akışta ogretmen hedefi tam 2 akış (tek-ders + tam-gün) okunur
+öğretmen tel yoksa toast: 'Öğretmen telefonu kayıtlı değil; görsel indirildi.'
+buton çizimi localStorage'a YAZMAZ
+grup birebir TAM programda görünür (grupHarici kesmesi kaldırıldı)
+ogretmenAd fallback dalı: ogrtId'siz kayıt ad eşlemesiyle görünür
+saat-kod fallback dalı: aralık-içi saat ('08:55') 1. kolona düşer
+mola saati ('12:15') öge üretmez (ekran da göstermez)
+iptal birebir satır üretmez
+GÜN ANAHTARI dowIdx (Pzt=0): diğer günün avail kaydı sızmaz
+başka günün birebir kaydı sızmaz
+süit test.mjs'te tam 1 kez kayıtlı
+D17-1 haftalık başlık veri hücresi = 12
+D17-2 haftalık her gövde satırında 12 hücre
+D17-3 haftalık görsel sıra 1,2,3,4,Mola,5..11
+D17-4a haftalıkta 7 Mola hücresi ve hiçbiri drop/drag içermiyor
+D17-4c her drop-zone hücresinin data-drop-saat'i kendi slotun GERÇEK başlangıcı; 12:00 (mola) ASLA drop değil
+D17-4b mola hücresinde draggable/drop/+ istek YOK
+D17-5 5. ders Mola'dan SONRA doğru görsel kolonda ve doğru drop hedefiyle görünür
+D17-6 günlük ekran ve PNG aynı görsel slot sırası
+D17-7 PNG başlık th = gövde td = 13 (GÜN + 12 kolon)
+D17-8 PNG başlık b/e eşit font (24 çift div eşit stil)
+D17-8b günlük ekran b/e eşit stil (24 çift)
+D17-8c haftalık ekran b/e eşit stil (24 çift)
+D17-9 PNG marka 'Formül Kurs' + alt başlık 'Günlük Ders Programı' KORUNDU
+D17-9b PNG footer YOK
+D17-9c PNG tarih/gün satırı büyütüldü (font-size:14px;font-weight:700)
+D17-9d öğretmen TEK-DERS kartı footer + marka KORUNDU (kapsam dışı)
+D17-10 öğrenci PNG kartı değişmedi (footer YOK + bento zemini + saatKisa)
+D17-11 saatEtiket AYNI ('8 · 15:30-16:10' üretir)
+D17-12/D25 WA mesajında '8 · ' YOK + gerçek aralık VAR (saatEtiket D17-11 kilitli)

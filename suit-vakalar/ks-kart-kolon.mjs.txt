@@ -1,0 +1,56 @@
+boot hatasız
+Iki kolon wrapper'ı boot sonrası DOM'da
+Wrapper DOM'da tam bir kez
+Plan kartı tam bir kez
+İstek havuzu tam bir kez
+Wrapper TAM 2 çocuklu (üst→alt, kaynak sırası) → ["ks-kart-kolon-sol","ks-kart-kolon-sag"]
+Plan kartı ÜST panelde (statik parent) → sol=11209 plan=11265 sag=17070
+İstek havuzu ALT panelde (statik parent) → sag=17070 havuz=17179 kapa=22020
+Üst panel ilk (plan üstte)
+Alt panel ikinci (havuz altta)
+Wrapper CSS TEK kolon (grid-template-columns: minmax(0,1fr) tek değer)
+CSS order KULLANILMADI (sıra yalnız DOM'dan)
+Wrapper kaynakta TAM 2 panel bölümü içerir (sol=üst + sag=alt)
+Plan formu f-ogrenci DOM'da
+Plan formu f-ders DOM'da
+Plan formu f-konu DOM'da
+Plan formu f-ogretmen DOM'da
+Plan formu f-tarih DOM'da
+Plan formu f-saat DOM'da
+Planlama butonu btnPlan DOM'da
+hizliOgr anchor DOM'da ve dolduruldu
+hizliOgr plan kartının İÇİNDE (statik)
+Grup paneli (#ek-ogrenciler) DOM'da
+Grup paneli f-ogrenci'ye inject edildi (plan kartı içinde)
+Grup paneli plan kartı DIŞINA taşınmadı
+Havuz formu h-ogrenci DOM'da
+Havuz formu h-ders DOM'da
+İsteği Havuza Ekle butonu havuzda
+Ortak Grup İsteği butonu havuzda
+Havuz filtre çipleri render oluyor
+Havuzda istek satırı var (seed istekler)
+3× render sonrası wrapper tam bir kez
+3× render sonrası plan kartı tam bir kez
+3× render sonrası havuz tam bir kez
+render sonrası panel üyeliği korunur (statik + runtime teklik)
+render sonrası panel hâlâ f-ogrenci altında (plan kartı içinde)
+Sekme geçişleri hatasız
+renderYonetim + sekme geçişleri sonrası üst→alt yığın sırası korunuyor
+Sekmelerden sonra da wrapper tek
+kartKolonOnar tekrar çağrısı duplicate üretmez
+formaAktar + planla akışı hata vermiyor
+Akış sonrası wrapper hâlâ tek ve yerinde
+Akış sonrası kartlar tekli ve yığın yapısı bozulmadı
+kartKolonOnar wrapper silinince yeniden kurar (tek)
+Onarım sonrası üst→alt çocuk sırası → ks-kart-kolon-sol,ks-kart-kolon-sag
+Onarım sonrası plan üstte (parent)
+Onarım sonrası havuz altta (parent)
+kart-kolon fixture: onarım catch dalı GERÇEKTEN ateşlendi (2. onarım çökertilip yakalandı)
+Wrapper CSS kuralı kaynakta (#ks-kart-kolon)
+Dar ekran media query breakpoint KALDIRILDI (tüm genişlikler tek kolon)
+İki-kolon grid kuralı kaynakta SIFIR hit
+Tek-kolon grid kuralı kaynakta (minmax(0,1fr) tek değer)
+Dar kolonda min-width:0 koruması
+ks-kart-kolon.mjs test.mjs'te tam 1 kez → 1
+Mevcut 31 süit test.mjs'te korundu (test sayısı düşmüyor) →
+index.html damgası = app.js/ek-ders.js SHA-256 ilk 16 hane (DİNAMİK karşılaştırma — ada gömülü elle pin YOK)

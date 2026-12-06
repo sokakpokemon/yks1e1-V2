@@ -1,0 +1,49 @@
+boot hatasız
+grupUyeYaz: ek>0 ⇒ ogrenciIds = [ek] (ana yazılır)
+grupUyeYaz: ek=0 ⇒ ogrenciIds SİLİNİR
+grupUyeYaz: ana ek listesinde tekrar etmez + kopya elenir
+grupUyeYaz: mevcut ogrenciIds ÜZERİNE yazılır (bayat kayıt kalmaz)
+planla() yeni 0 ek: ogrenciIds YAZILMAZ, ogrenciId = ana
+planla() yeni 1 ek: ogrenciIds = [ek]
+düzenleme 1 ek: grup üyesi KORUNUR
+düzenleme 2→1 ek: ogrenciIds = [kalan]
+düzenleme tüm ekler çıkarıldı: ogrenciIds SİLİNİR, ogrenciId = ana
+düzenleme panel dokunulmadı: mevcut üyeler KORUNUR (silinmez)
+istekBurak tekil istek: ogrenciIds YAZILMAZ
+istekBurak grup istek: ogrenciIds = [ek]
+formaAktar grup istek: ek üyeler panele yüklenir
+planla sonrası ilgili istek ogrenciIds SENKRON
+WA alıcı listesinde ana üye AYRI satır
+WA alıcı listesinde ek üye AYRI satır
+WA mesajlarında ortak grup dersi VAR (ikisi)
+havuza geri: ders silinir + TEK istek
+havuza geri istek: ogrenciId = ana + ogrenciIds = [ek, uc]
+istekUyeAc: editör açılır + taslak mevcut üyeler
+istekUyeSec: üye ekle/çıkar taslağı değiştirir
+istekUyeKaydet: istek.ogrenciIds SENKRON + durum bekliyor
+app.js'te grupUyeYaz TEK tanım
+5 yazım yolu grupUyeYaz'dan geçer (elle ogrenciIds ataması YOK)
+ayırıcı grid'in İLK çocuğu + hücreler ONDAN sonra (auto-placement bozulmadı → 1-sol/2-sağ zigzag korunur)
+her istek TEK dış grid hücresinde gruplanır (istek-hucre sayısı = istek-kart sayısı; hücre col-span DEĞİL)
+buton kart DOM'unun İÇİNDE (kart açılışından SONRA, editör panelinden ÖNCE) — ayrı grid öğesi DEĞİL
+editör paneli kartın ALTINDA ve AYNI dış grid hücresinde (hücre sarmalayıcı kart + editörü kapsar)
+editör paneli kart genişliğinde taşmaz: hücre min-w-0 + yalnız dikey kaydırma (overflow-x YOK) + dar ekranda 1 sütun
+boş-havuz mesajı md:col-span-2 kuralı kaynakta korunur
+editör AÇIKKEN buton etiketi 'Kapat' (üye sayaç metni yerine) + vurgu rengi (text-slate-400 DEĞİL)
+AYNI butona 2. tıklama editörü KAPATIR (ui.istekUyeId = null · taslak boş · panel DOM'da YOK)
+editör KAPALIYKEN buton metni eski hâline döner: 'Grup üyelerini ekle/çıkar (N)' (sayaç + soluk renk geri gelir)
+başka kartın butonu → önceki editör KAPANIR, hedef AÇILIR (ui.istekUyeId = hedef · taslak hedefin üyeleri)
+DOM'da TEK editör paneli + TEK 'Kapat' etiketi; ikisi de HEDEF kartın hücresinde (önceki kartta editör YOK)
+editörde 'Öğrenci ara…' arama kutusu VAR (id=istek-uye-arama + placeholder + oninput=istekUyeAra(this.value))
+arama normalize kuralı TEK fonksiyonda: istekUyeAramaNorm → merkezi trNormalize (NFC + İ/I/ı→i, diyakritik katlama); hem sorguya hem ada uygulanır (1 tanım + 2 kullanım)
+sorgu BOŞKEN görünür liste bugünkü hâliyle BİREBİR (tüm öğrenciler + satır markup'ı aynı, filtre YOK)
+SORGU: eşleşen SEÇİLMEMİŞ öğrenci görünür · eşleşmeyen SEÇİLMEMİŞ öğrenci GİZLİ (ecr → Ecrin VAR, Yusuf YOK)
+eşleşmeyen SEÇİLİ üyeler listede KALIR ve İŞARETLİ kalır (zzz → 4 seçili satır + 4 checked)
+filtre değişince ui.istekUyeTaslak SIFIRLANMAZ (4 üye aynen korunur)
+yazarken TÜM editör yeniden çizilmez: istekUyeAra gövdesi YALNIZ #istek-uye-liste içeriğini tazeler (renderHavuz() ÇAĞRISI YOK)
+tazeleme SADECE liste konteynerinde: liste DIŞINDAKİ editör DOM'u byte-birebir AYNI (arama input'u yeniden ÜRETİLMEZ → odak/imleç korunur)
+'N üye seçili' sayacı SEÇİLİ TOPLAMI gösterir, filtreyi YOK SAYAR (ecr → görünür 5 satır, sayaç 4)
+eşleşme yok ve SEÇİLİ de yok → listenin yerine 'Sonuç yok' satırı
+İptal'de arama TEMİZLENİR (ui.istekUyeArama = "" + editör kapanır)
+toggle kapanışta VE kart değişiminde arama TEMİZLENİR (bayat sorgu taşınmaz)
+Kaydet sonrası chip sayısı doğru + arama TEMİZLENDİ + editör kapandı (sorgu dışı seçili üye de kaydedilir)

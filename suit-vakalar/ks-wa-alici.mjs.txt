@@ -1,0 +1,70 @@
+boot hatasız
+#waAlici app.js üretiminde tam 1 kez
+index.html'de waAlici YOK (bar app.js'ten, duplicate imkânsız)
+waAliciTipi başlangıç 'ogrenci'
+waAliciBilgisi tam 1 tanım
+waAc sonrası alici = ogrenci
+waAc sonrası aktif öğrenci null (henüz önizleme yok)
+ogrenci → tel
+anne → anneTel
+baba → babaTel
+telefon trim/normalize YOK (kayıtlı string aynen)
+bilinmeyen tip → ogrenci fallback tipi
+anne seçimi bellekte
+boş telefonda window.open çağrılmadı
+boş telefonda URL üretilmedi (fallback yok)
+anne gönderimi anneTel numarasını kullanır
+anne gönderiminde window.open 1 kez
+baba gönderimi babaTel numarasını kullanır
+ogrenci gönderimi tel numarasını kullanır
+waUrl formatı korunmuş
+waUrl boş tel → wa.me/?text
+waUrl imzası değişmedi (metin, tel)
+waUrl idempotent: '905321234567' DEĞİŞMEZ (zaten tam uluslararası)
+waUrl '+90 532 123 45 67' → '905321234567' (rakam + baştaki 0 yok)
+waUrl '0532 123 45 67' → '905321234567' (baştaki 0 atılır + 90 eklenir)
+önizleme metni = ogrenciMesajMetni (birebir)
+waOnizle gövdesinde etiket/telefon MESAJA eklenmiyor
+alıcı üst bilgi kutusu ayrı (#waAliciBilgi)
+waAliciUyari metni kaynakta
+öğrenci değişince alici seçimi korunur (baba)
+waKapat → yeni waAc'te alici = ogrenci
+waKapat state temizledi (aktif öğrenci null)
+waSatir waGonder yolunu kullanıyor (kaynak)
+waGonder kaynakta a.telefon çözücüsü var
+waSatir gövdesi değişmedi (tel/anneTel/babaTel referansı yok)
+kopyala gövdesinde telefon/etiket YOK
+kopyala yalnız ogrenciMesajMetni + kopyalaMetin
+D25: durum cümlesi kaynaktan KALDIRILDI
+D25: üye satırı kaynaktan KALDIRILDI
+waAc iptal filtresi korunur
+D25 numaralı başlık + saat aralığı korunur
+yeni localStorage key eklenmedi
+alıcı değişimlerinde localStorage hâlâ aynı
+anneTel değerleri değişmedi
+babaTel değerleri değişmedi
+waAc innerHTML yolu waAlici markup'ı taşımıyor (mini-DOM innerHTML parse etmez → duplicate imkânsız kanıt)
+waAc gövdesinde waAliciSeciciHTML çağrısı tam 1 nokta (tekrarlı açılışta markup tazelenir, çoğalmaz)
+app.js'te waAliciSeciciHTML tam 1 tanım
+süit test.mjs'te tam 1 kez
+D41: waAliciSatirHTML telefonsuz satırda 'Telefon kayıtlı değil' rozeti üretir
+D41: telefonsuz satırın Gönder butonu disabled (waGonder bağı korunur, tıklama engelli)
+D41: telefonlu satırda rozet YOK + Gönder butonu ETKİN (disabled değil)
+D41/D42: satır markup'ı TEK üreticiden (waAliciSatirHTML tanım 1 · tek çağrı waAliciListeHTML içinde)
+D41: waAc satırı telefonsuz üyeyi listede TUTAR (waGonder bağı kalır)
+D41: rozet sayısı = devre dışı Gönder sayısı (birebir)
+D41: telefonsuz satır yalnız KENDİ gönderimini kapatır (diğer satırlar etkin)
+D42: öğrenci teli BOŞ + veli teli VAR → alıcı=Öğrenci'de 'Telefon kayıtlı değil' + disabled
+D42: aynı kayıt alıcı=Anne → satır ETKİN (rozet yok, Gönder açık; D41 regresyonu onarıldı)
+D42: ters yön — öğrenci teli VAR + veli teli BOŞ → Öğrenci etkin, Anne seçiliyken disabled + rozet
+D42: waAliciDegistir listeyi TEK kez yeniler (waAliciListeTazele · tek innerHTML)
+D42: tazeleme ÇİFT SATIR üretmez (satır sayısı sabit)
+D42: waGonder çözücü yolu korunur (!a.varMi → toast; fallback yok)
+D56: index.html'de waGunBar kapsayıcısı tam 1 kez (tek üretici)
+D56: waGunKaynak 'tumu' seçiminde null döner (pencere genişletilmez)
+D56: waGunBarHTML Tümü + varsa tarihli pill'ler üretir ve Tümü veriliyor
+D56: ui.waGun='tumu' iken Tümü aktif gösterilir
+D56: ui.waGun='bugun' iken uygun tarihli secici aktif (bg-teal-600 text-white) gösterilir
+D56: waAc her açılışta #waGunBar'ı yeniden çizer (en az Tümü)
+D56: Bugün filtresi yalnız bugünün planlı dersini verir (iptal elenir)
+D56: Yarın filtresi yalnız yarının planlı dersini verir (iptal elenir)

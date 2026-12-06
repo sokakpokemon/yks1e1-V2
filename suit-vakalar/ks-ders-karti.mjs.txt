@@ -1,0 +1,121 @@
+boot hatasız
+dersKartiUygun(birebir) true
+dersKartiUygun(grup) false
+dersKartiUygun(iptal) true (DÖNGÜ-15: iptal ARTIK dışlanmaz)
+dersKartiUygun(null) false
+kart ad alanı öğrenci adı
+kart ders alanı
+kart konu alanı
+kart öğretmen alanı
+kart tarih+saat alanı
+kart sınıf alanı (sinif dolu)
+D16 kart SAAT alanı slot-numarasız: '15:30-16:10' VAR
+D16 kart SAAT alanında '8 · ' öneki YOK
+D16 öğrenci kartı HTML'inde footer metni YOK
+D16 öğrenci kartı SAAT kutusunda '8 · ' YOK ve '15:30-16:10' VAR
+D16/D25 WA mesajında slot numarası YOK + gerçek aralık VAR
+D16 öğretmen tek-ders kartında footer + '8 · ' HÂLÂ VAR
+D17 öğretmen günlük PNG: footer YOK + Mola VAR + 12 kolon; TEK-DERS kartı footer + '8 · ' KORUNDU
+D16 fallback: KISA_KOD dışı saat → String(saat)
+kart sınıf alanı boş → tam 'Sınıf belirtilmemiş' (uydurma YOK)
+konu boş → tam 'Genel tekrar' (HTML)
+kart bento zemin #f4f6fa taşıyor
+D30 kart başlığı 'Birebir Ders Kartı' VAR + 'Formül Kurs' METİN alt yazısı YOK + fk-logo VAR
+D33 logo master birebir: inline-flex sarmalayıcı · relative/flex marka kutusu · 'formul' 2.25rem · -1.05px · 0.85 · #d31d24 · çift #f29222 çizgi width 21 · right 8 · top 0.5 · viewBox 0 0 100 40 · stroke-width 14 · 'kurs merkezi' 0.74rem · -0.4px · margin-top 0 (çakışma) · margin-right 14 · #1a1a1a · padding 5px · nowrap/flex-shrink:0/min-width:0/margin-left:12px
+D30 logo stroke literal #f29222 (var() YOK) + xmlns VAR
+D33 logo master kaynağı logo-master/formul-kurs-logo.html VAR (8.5rem tabanı · kilitli path/viewBox/stroke-width/renkler/900-italik) + kademe = master × 0.2647 (2.25rem ≈ 8.5×0.2647)
+D47 logo hiza: 'kurs merkezi' marka kutusunun DIŞINDA (brand-container <div>/</div> dengesi) — sarmalayıcının 2. çocuğu
+D47 logo hiza: iki path #f29222 + fk-logo SVG marka kutusunda + görünürlük engeli YOK (overflow:hidden yok · z-index var · height:8.4px)
+D49 logo ince ayar: alt yazı 2px aşağı (kart margin-top:2px · master 7.56px = 2/0.2647 · ölçek 0.2647 korunur)
+D49 footer modern: 5 cümle + imza AYRI blok hâlinde (6 display:block) · birleşik metin BİREBİR
+D49 footer imza: ince ayraç (hairline border-top) + harf aralıklı (letter-spacing) satır
+D52 SVG yükseklik: style'da height:auto YOK + açık yükseklik (kart 8.4px · master 32px = width × 40/100) — html2canvas PNG yolu
+D53 SVG raster: html2canvas onclone VAR + klonda YALNIZ #fk-logo hedeflenir + img konum stili klondaki SVG'den AYNEN (yedek literal kart SVG style'ıyla birebir)
+D53 SVG raster: standalone data-URI SVG'de position/right/top/overflow/height:auto YOK + width 21 + height 8.4 + viewBox AÇIK + 2 path #f29222 stroke-width 14 linecap round
+D33 gömülü font ailesi = MontsKart (italic 900 base64 @font-face) · Montserrat/CDN referansı YOK
+D30 etiket 'Değerli Öğrencimiz' VAR + düz 'ÖĞRENCİ' etiketi YOK
+D30 FROZEN not şeridi TEK tam-dizi eşitliği (6 cümle birebir, • ayracı yok)
+D30 not şeridi stili (10.5px · slate-500 #64748b · border-top #e2e8f0 · sol hizalı)
+D30 dersKartiAc document.fonts.ready bekliyor (font render güvencesi)
+D30 etki-sınırı: öğretmen TEK-DERS kartında 'Değerli Öğrencimiz' YOK + fk-logo YOK + öğrenci not şeridi YOK
+kart markup'ında class= YOK (Tailwind bağımsız)
+kart markup'ında fa- ikonu YOK
+kart markup'ında harici CDN URL YOK (D30: tüm xmlns girdileri muaf — kartta 2 SVG var)
+nötr inline SVG ikon VAR
+bento bölümleri: TARİH/SAAT/DERS/KONU/ÖĞRETMEN/SINIF etiketleri VAR
+ogrenciMesajMetni iptal filtresi kaynakta (WA korunumu)
+dersKartiAc WhatsApp metin akışı AÇMAZ (window.open yok)
+dersKartiAc offscreen finally cleanup kaynakta
+html2canvas bento ayarları (backgroundColor #f4f6fa · useCORS false · allowTaint false · foreignObjectRendering false · uydurma option YOK)
+dersKartiAc TEK tanım
+planlandi → 'Planlandı'
+tamamlandi → 'Yapıldı'
+iptal → 'İptal Edildi'
+durumsuz kayıt → 'Planlandı'
+kart HTML'i planlandi rozetini taşıyor (gerçek HTML)
+kart HTML'i tamamlandi rozetini taşıyor (gerçek HTML)
+kart HTML'i iptal rozetini taşıyor (gerçek HTML)
+rozet 'Kısmen tamamlandı' öğrenci kartında ÜRETİLMİYOR (planlı/tamamlanmış/iptal)
+rozet sayı eki '(n)' YASAK (üç durum)
+rozet rengi planlandi: bg #ecfdf5 / fg #047857 (gerçek HTML)
+rozet rengi tamamlandi: bg #eff6ff / fg #1d4ed8 (gerçek HTML)
+rozet rengi iptal: bg #fef2f2 / fg #b91c1c (gerçek HTML)
+bento kutu renkleri: tarih #f0f4fa · saat #fff8f2 · ders #eff9f7 · konu #f9f5fc · öğretmen slate-50 (gerçek HTML)
+kart HTML esc() ile üretiliyor (HTML enjeksiyon güvencesi)
+dersKartiVeri TEK tanım
+dersKartiHTML TEK tanım
+kart ogrenciMesajMetni'ni DURUM cümlesi kaynağı olarak kullanmıyor (türetme satırı var)
+waAliciBilgisi ogrenci→tel
+waAliciBilgisi anne→anneTel
+waAliciBilgisi baba→babaTel
+kartta telefon YOK
+kartta başka öğrenci adı GEÇMEZ
+telefon yoksa akış çökmez
+D46 kart bento etiketleri emoji önekli (TARİH/SAAT/DERS/KONU/ÖĞRETMEN/SINIF altısı da)
+D46 bento etiket metinleri KORUNDU (emoji yalnız önek — 'TARİH'…'SINIF' tam etiketler hâlâ VAR; D30 etiket kapısı bozulmadı)
+D46 kartta TAM 2 inline SVG (nötr ikon + fk-logo) — emoji SVG'nin YERİNE GEÇMEDİ, fk-logo id sabit
+telefon yoksa html2canvas ÇAĞRILMAZ
+telefon yoksa localStorage değişmedi
+canShare dalı: navigator.share çağrıldı
+her durumda PNG indirme çağrıldı
+dosya adı ders-karti-<ogrenci>-<tarih>.png
+dosya adında telefon YOK
+paylaşım + indirme yolu localStorage'a YAZMADI
+canShare false → share çağrılmaz
+ClipboardItem yolu denenir (pano write)
+fallback yolunda da PNG indirilir
+clipboard yolu localStorage'a YAZMADI
+ISLEM satır şablonunda kart butonu koşulla sarılı (dersKartiUygun(l) guard'ı — DERS-KARTI-TASIMA-YAMASI)
+grup dersi ISLEM satırında dersKartiAc ÜRETİLMEZ (grup fixture, koşulsuz)
+grup dersi ISLEM satırında dersKartiBtnHTML/fa-image ÜRETİLMEZ
+grup dersi dersKartiUygun false (fixture)
+btnHTML TEK tanım
+btnHTML artık tablolarda DEĞİL, ISLEM alanında koşulla çağrılıyor
+iptal derste dersKartiUygun true (DÖNGÜ-15: PNG üretilebilir)
+iptal ders WhatsApp MESAJ üretmiyor (ogrenciMesajMetni filtresi davranışla)
+Sınıf Dersi (rose) hücresi btn çağrısı İÇERMİYOR (rose dalı ayrı)
+Ek Ders (amber) hücresi btn çağrısı İÇERMİYOR
+Kapalı hücre btn çağrısı İÇERMİYOR
+tüm süit boyunca localStorage byte-birebir
+test.mjs'te tam 1 kez kayıtlı
+V2 buton draggable=false
+V2 buton onmousedown stopPropagation
+V2 buton onclick stopPropagation + preventDefault
+V2 birebir td draggable korunuyor (2 kaynak satır)
+V2 buton tıkı td dragstart'ı tetiklemez (stopPropagation köprüyü keser)
+V2 td dragstart bağımsız çalışır
+V2 td dragend bağımsız çalışır
+app.js süit sayısı değişmedi (43 eski + 1 yeni)
+file://: canShare true olsa bile share çağrılmaz
+file://: pano denenmez
+file://: PNG yine iner (her durumda indir garantisi)
+localhost/https: share denenir (reject edilse de)
+localhost/https: pano denenir (izin reddedilse de)
+reject yollarında PNG tek kez iner (tekrar indirme YOK)
+localhost/https boyunca localStorage byte-birebir
+dosya adı birebir: ders-karti-ayse-nur-colak-2030-01-07.png
+dosya adında '/' ve ':' YOK
+kartta grup üyesi adı YOK (grup dersten kart üretilmez)
+kartta telefon YOK (tel/anneTel/babaTel)
+kart yalnız kendi adını taşıyor
+dersKartiHTML id'li veri kaynağı TEK öğrenci (dersOgrenciIds[0])

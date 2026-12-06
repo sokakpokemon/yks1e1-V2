@@ -1,0 +1,53 @@
+boot hatasız
+grupOgrenciAdlari → 3 üye, ana ilk
+grupUyeEtiketleri → yalnız ek üyeler
+birebirde yardımcılar boş
+dersOgrenciIds bozuk kayıt → []
+2 ek üye: tümü görünür (2 badge)
+2 ek üye: +N özeti YOK
+2 ek üye: baş harfler ZK·EA
+tam ad yok (yalnız baş harf)
+3 ek üye: 2 badge + '+1' özeti
++N title'da tüm ilk adlar
+4 ek üyede '+2'
+açık: tüm üye adları TAM ad olarak alt alta (block w-max)
+açık: daralt düğmesi (−)
+grupUyeToggle('') daraltır + tabloyu yeniden çizer
+grup satırında ana ad + badge'ler
+birebir satırında grup-badges YOK
+grup hücresinde üye TAM ADLARI (DÖNGÜ-26: baş harf → tam ad)
+grup ders hücresinde TAM AD var, ders adı YOK
+birebir hücresinde baş harf satırı yok (eski)
+tablo çizildi
+grup mesajı D25 sabit şablonla üretilir (üye satırı YOK)
+birebir mesajda 👥 yok (eski metin)
+PNG grup satırında tüm adlar
+PNG birebir satırında tek ad (virgülle birleşme yok)
+PNG rapor başlıkları: 7 <th> emoji ÖNEKLİ ve SIRASI birebir (📅 TARİH · ⏰ SAAT · 🎒 ÖĞRENCİ · 📚 DERS · 📝 EKSİK KONU · 👤 ÖĞRETMEN · 🚦 DURUM)
+PNG rapor başlık METİNLERİ önek öncesiyle AYNI (emoji çıkarılınca 7 kelime sırasıyla TARİH|SAAT|ÖĞRENCİ|DERS|EKSİK KONU|ÖĞRETMEN|DURUM)
+her üye analizde görünüyor
+grup üyelerine ders dağıtıldı (n ≥ 2)
+özet: ders tek kez sayılır (donut merkezi)
+D18 havuz adı 12px + font-semibold
+D18 havuz adı eski 13px değil
+D19 havuz adı ortak formatter'dan (birebir-etiket) + kırpmasız + sınıf etiketi VAR
+D18 görsel ad 'Ayşe Demir' biçiminde (DB ham adı değişmeden)
+D18 gorselAd('SONER AÇIKGÖZ') → 'Soner Açıkgöz' (Türkçe güvenli)
+D18 grup üye badge'i ad'dan küçük ölçekte (text-[10px])
+D19 havuz kartı metadata ölçeği kompakt (ders 11px/600 · konu truncate YOK)
+D19 birebirEtiketHTML tek tanım (grep TAM 1)
+D19 sinif=null → sınıf spanı YOK ('Sınıf belirtilmemiş' üretilmez)
+D19 sinif='' → 'Sınıf belirtilmemiş' + 10px/500 gri etiket
+D19 sinif dolu → sınıf adın yanında (gap-2 wrapper)
+D19 serbest metin havuz isteğinde sınıf EKLENMEZ (gerçek DOM)
+D19 tüm autocomplete hostları TEK renderer (ksSugListeHTML · 3 host · ks-sug-liste)
+D22 chip+banner formatter'dan (ad+sınıf; serbest metinde sınıf uydurulmaz)
+D21 grup paneli satırında sınıf yalnız formatter'dan BİR kez (ikinci sinifTag yok)
+D21 arama kontrolü kırpılmıyor (liste kapsayıcısı w-full + min-w-0, min-w-[280px] YOK)
+D21/D23 öneri satırları 13px/500 + kesme yok (ks-sug-satir + Eşleşme yok)
+D21 havuz kartı adı gorselAd ile normal biçimde (ham büyük harf DB adı render'da düzelir)
+D23 öğrenci öneri satırı formatter'dan (gorselAd + gerçek sınıf; ham ad değeri korunur)
+D23 öneri satırı kesilmez (button min-w-0 whitespace-normal break-words)
+D23 öğretmen öneri satırı SINIFSIZ kalır (D19 kilidi; öğrenci satırından ayrı üretim)
+D24 havuz kartı ad-soyad sade chip sarmalayıcıda (formatter tek kaynak; X butonu yok)
+D22 öneri popup'ı input hostuna in-flow absolute bağlı (top-full + relative host)
