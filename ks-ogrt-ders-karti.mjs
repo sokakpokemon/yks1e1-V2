@@ -142,8 +142,8 @@ const hB1 = dersKartiOgrtGunlukHTML(ogrt.id, gelecekSali);
 /* YASAK taraması kart segmentiyle sınırlı: başlık alt satırı branşı meşru basar; birebir kartına sızarsa kırmızı */
 const segB = hB1.slice(hB1.indexOf('title="Birebir"'), hB1.indexOf("</td>", hB1.indexOf('title="Birebir"')));
 t("(c-öncesi) birebir kartında DERS adı YOK (birebirHucreHTML ile aynı)", segB.includes(ogr.ad) && segB.includes("Limit ve Süreklilik") && !segB.includes("MATEMATİK"), "DERS adı birebir kartına sızarsa kırmızı (başlıktaki branş adı sayılmaz)");
-t("(c-öncesi) konu boş → 'Genel tekrar' dalı", (() => { const kayit = DB.dersler.find(l => l.id === "ks-ogrt-1"); kayit.konu = ""; const h = dersKartiOgrtGunlukHTML(ogrt.id, gelecekSali); kayit.konu = "Limit ve Süreklilik"; return h.includes("Genel tekrar"); })());
-t("(c-öncesi) konu = ders adı ile aynıysa → 'Genel tekrar' (birebirHucreHTML konu kuralı)", (() => { const kayit = DB.dersler.find(l => l.id === "ks-ogrt-1"); kayit.konu = "MATEMATİK"; const r = ogrtGunlukSatirlar(ogrt.id, gelecekSali); kayit.konu = "Limit ve Süreklilik"; return r[0].konu === "Genel tekrar"; })());
+t("(c) konu boş → 'Genel tekrar' uydurulmaz", (() => { const kayit = DB.dersler.find(l => l.id === "ks-ogrt-1"); kayit.konu = ""; const h = dersKartiOgrtGunlukHTML(ogrt.id, gelecekSali); kayit.konu = "Limit ve Süreklilik"; return !h.includes("Genel tekrar"); })());
+t("(c) konu = ders adı ile aynıysa → konu boş (uydurma yok)", (() => { const kayit = DB.dersler.find(l => l.id === "ks-ogrt-1"); kayit.konu = "MATEMATİK"; const r = ogrtGunlukSatirlar(ogrt.id, gelecekSali); kayit.konu = "Limit ve Süreklilik"; return r[0].konu === ""; })());
 t("(c-öncesi) öğrenci sinif alanı boşsa 'Sınıf belirtilmemiş'", (() => { const eski = ogr.sinif; ogr.sinif = ""; const r = ogrtGunlukSatirlar(ogrt.id, gelecekSali); ogr.sinif = eski; return r[0].sinif === "Sınıf belirtilmemiş"; })());
 
 /* ---- 4) Fixture (b) yalnız sınıf dersi ---- */

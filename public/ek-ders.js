@@ -232,7 +232,7 @@ if (
     if (!liste.length) return baslik + "Ek ders kaydı yok.";
     var satir = liste.map(function (l) {
       var D = DERS[l.dersId] || DERS.tur;
-      return fmtTR(l.tarih) + " " + saatEtiket(l.saat) + " | " + l.sinif + " | " + D.ad + " | " + (l.konu || "Genel tekrar") + " | " + l.ogretmenAd + " | " + l.durum;
+      return fmtTR(l.tarih) + " " + saatEtiket(l.saat) + " | " + l.sinif + " | " + D.ad + " | " + (l.konu || "") + " | " + l.ogretmenAd + " | " + l.durum;
     }).join("\n");
     return baslik + satir;
   };
@@ -365,7 +365,7 @@ if (
         '<td class="px-4 py-3 text-[13px] font-bold text-slate-600 whitespace-nowrap" style="font-variant-numeric:tabular-nums">' + esc(saatEtiket(l.saat)) + "</td>" +
         '<td class="px-4 py-3"><div class="flex items-center gap-2">' + avatar(l.sinif, 0) + '<span class="text-[13px] font-semibold text-slate-700 truncate max-w-[140px]">' + esc(l.sinif) + "</span></div></td>" +
         '<td class="px-4 py-3 hidden md:table-cell"><span class="inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap ' + D.bg + " " + D.tx + '">' + D.ad + "</span></td>" +
-        '<td class="px-4 py-3 text-[12.5px] text-slate-500 max-w-[180px] truncate hidden md:table-cell">' + (l.konu ? esc(l.konu) : '<span class="italic text-slate-300">Genel tekrar</span>') + "</td>" +
+        '<td class="px-4 py-3 text-[12.5px] text-slate-500 max-w-[180px] truncate hidden md:table-cell">' + (l.konu ? esc(l.konu) : "") + "</td>" +
         '<td class="px-4 py-3 text-[12.5px] font-semibold text-slate-600 truncate max-w-[140px] hidden md:table-cell">' + esc(l.ogretmenAd) + "</td>" +
         '<td class="px-4 py-3"><div class="flex items-center gap-1">' +
           '<button title="Tamamlandı işaretle" onclick="ekDurumTik(\'' + l.id + '\',\'tamamlandi\')" class="w-7 h-7 rounded-full flex items-center justify-center border transition-colors ' + (durum === "tamamlandi" ? "bg-emerald-500 border-emerald-500 text-white shadow-sm" : "border-slate-200 text-slate-300 hover:border-emerald-300 hover:text-emerald-500") + '"><i class="fa-solid fa-check text-[11px]"></i></button>' +

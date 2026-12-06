@@ -2025,7 +2025,7 @@ window.__sysAnalizAra = function() {
                 '<div style="flex:1; min-width:0;">' +
                     '<div style="font-weight:700; color:#1e293b;">' + sinavEsc(String(d.tarih || "-")) +
                         ' <span style="background:#f1f5f9; padding:2px 6px; border-radius:4px; font-size:10px; color:#475569;">' + birebirDersAdi(d) + '</span></div>' +
-                    '<div style="color:#64748b; font-size:11px; margin-top:2px;">' + sinavEsc(String(d.konu || 'Genel tekrar')) + ' · ' + sinavEsc(String(d.ogretmenAd || '')) + '</div>' +
+                    '<div style="color:#64748b; font-size:11px; margin-top:2px;">' + (d.konu ? sinavEsc(String(d.konu)) + ' · ' : '') + sinavEsc(String(d.ogretmenAd || '')) + '</div>' +
                 '</div>' +
                 '<div style="font-weight:700; color:' + durumRenk + '; display:flex; align-items:center; flex-wrap:wrap; gap:4px;">' + durumLbl + '</div>' +
                 '</div>';

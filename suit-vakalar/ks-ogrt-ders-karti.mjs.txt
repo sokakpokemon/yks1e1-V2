@@ -20,8 +20,8 @@ dersKartiOgrtGunlukAc tanımlı
 (a) başlık 3 satırlı ve b/e EŞİT stil (PNG)
 (b-öncesi) sınıf kartı içinde YALNIZ sınıf adı; DERS/KONU uydurma YOK
 (c-öncesi) birebir kartında DERS adı YOK (birebirHucreHTML ile aynı)
-(c-öncesi) konu boş → 'Genel tekrar' dalı
-(c-öncesi) konu = ders adı ile aynıysa → 'Genel tekrar' (birebirHucreHTML konu kuralı)
+(c) konu boş → 'Genel tekrar' uydurulmaz
+(c) konu = ders adı ile aynıysa → konu boş (uydurma yok)
 (c-öncesi) öğrenci sinif alanı boşsa 'Sınıf belirtilmemiş'
 (b) yalnız sınıf dersi ögesi (birebir YOK)
 (b) HTML'de sınıf dersi basılıyor (yalnız-sınıf mutasyonu kırmızı olur)

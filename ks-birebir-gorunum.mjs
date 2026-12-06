@@ -202,7 +202,7 @@ DB.dersler = DB.dersler.filter(l => l.id !== "ks-bgb-eski");
 console.log("7) Freeze korumaları:");
 const { createHash } = await import("node:crypto");
 const sha = (s) => createHash("sha256").update(s).digest("hex");
-t("ek-ders.js değişmedi (bilinen hash)", sha(readFileSync("ek-ders.js", "utf8")) === "3c4d3278e69b760b01c913ac62dffadf6f9452270a7a9f927a15d632154d6011");
+t("ek-ders.js değişmedi (bilinen hash)", sha(readFileSync("ek-ders.js", "utf8")) === "44b1333237f02f63ede36cb01678387d338457125d49e6d88f40e34ab572b835");
 t("bu süit test.mjs'te tam 1 kez", (readFileSync("test.mjs", "utf8").match(/ks-birebir-gorunum\.mjs/g) || []).length === 1);
 
 console.log(fail ? "BAŞARISIZ" : "HEPSİ GEÇTİ");

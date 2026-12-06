@@ -4,8 +4,8 @@ Wrapper DOM'da tam bir kez
 Plan kartı tam bir kez
 İstek havuzu tam bir kez
 Wrapper TAM 2 çocuklu (üst→alt, kaynak sırası) → ["ks-kart-kolon-sol","ks-kart-kolon-sag"]
-Plan kartı ÜST panelde (statik parent) → sol=11209 plan=11265 sag=17070
-İstek havuzu ALT panelde (statik parent) → sag=17070 havuz=17179 kapa=22020
+Plan kartı ÜST panelde (statik parent) → sol=11227 plan=11283 sag=17088
+İstek havuzu ALT panelde (statik parent) → sag=17088 havuz=17197 kapa=22038
 Üst panel ilk (plan üstte)
 Alt panel ikinci (havuz altta)
 Wrapper CSS TEK kolon (grid-template-columns: minmax(0,1fr) tek değer)

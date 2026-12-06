@@ -5432,7 +5432,7 @@ function renderDersler() {
       '<td class="px-4 py-3 text-[13px] font-bold text-slate-600 whitespace-nowrap" style="font-variant-numeric:tabular-nums">' + esc(saatEtiket(l.saat)) + "</td>" +
       '<td class="px-4 py-3"><div class="flex items-center gap-2">' + avatar(l.ogrenciAd, 0) + '<span class="text-[13px] font-semibold text-slate-700 truncate max-w-[140px]">' + esc(l.ogrenciAd) + "</span>" + grupBadgeHTML(l) + "</div></td>" +
       '<td class="px-4 py-3' + mGizle + '"><span class="inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap ' + D.bg + " " + D.tx + '">' + D.ad + "</span></td>" +
-      '<td class="px-4 py-3 text-[12.5px] text-slate-500 max-w-[180px] truncate' + mGizle + '">' + (l.konu ? esc(l.konu) : '<span class="italic text-slate-300">Genel tekrar</span>') + "</td>" +
+      '<td class="px-4 py-3 text-[12.5px] text-slate-500 max-w-[180px] truncate' + mGizle + '">' + (l.konu ? esc(l.konu) : "") + "</td>" +
       '<td class="px-4 py-3 text-[12.5px] font-semibold text-slate-600 truncate max-w-[140px]' + mGizle + '">' + esc(l.ogretmenAd) + "</td>" +
       (sade
         ? '<td class="px-4 py-3"><span class="rounded-full px-2.5 py-1 text-[10.5px] font-bold whitespace-nowrap ' + durumEtiket[1] + '">' + durumEtiket[0] + "</span></td>"
@@ -5620,7 +5620,7 @@ function listeMetni() {
   if (!liste.length) return baslik + "Bu dönemde ders yok.";
   var satir = liste.map(function (l) {
     var D = DERS[l.dersId] || DERS.tur;
-    return fmtTR(l.tarih) + " " + saatEtiket(l.saat) + " | " + l.ogrenciAd + " | " + D.ad + " | " + (l.konu || "Genel tekrar") + " | " + l.ogretmenAd + " | " + l.durum;
+    return fmtTR(l.tarih) + " " + saatEtiket(l.saat) + " | " + l.ogrenciAd + " | " + D.ad + " | " + (l.konu || "") + " | " + l.ogretmenAd + " | " + l.durum;
   }).join("\n");
   return baslik + satir;
 }
@@ -6031,7 +6031,7 @@ function dersKartiHTML(d) {
       "</div>" +
       '<div style="display:flex;gap:12px;margin-top:12px">' +
         kutu("#eff9f7", "#14b8a6", "📚 DERS", v.ders) +
-        kutu("#f9f5fc", "#8b5cf6", "📝 KONU", v.konu || "Genel tekrar") +
+        kutu("#f9f5fc", "#8b5cf6", "📝 KONU", v.konu || "") +
       "</div>" +
       '<div style="margin-top:12px">' +
         kutu("#f8fafc", "#94a3b8", "👤 ÖĞRETMEN", v.ogr) +
@@ -6163,7 +6163,7 @@ function dersKartiAc(dersId) {
    - Bu özellik VERİ DEĞİŞTİRMEZ: saveDB/localStorage yazımı YOK. */
 function dersKartiOgrtVeri(d) {
   var v = dersKartiVeri(d);
-  return { ogrAd: v.ogr, ad: v.ad, sinif: v.sinif || "Sınıf belirtilmemiş", ders: v.ders, konu: v.konu || "Genel tekrar", saat: v.saat, tarih: v.tarih, durum: d.durum === "tamamlandi" ? "Yapıldı" : "Planlandı" };
+  return { ogrAd: v.ogr, ad: v.ad, sinif: v.sinif || "Sınıf belirtilmemiş", ders: v.ders, konu: v.konu || "", saat: v.saat, tarih: v.tarih, durum: d.durum === "tamamlandi" ? "Yapıldı" : "Planlandı" };
 }
 function dersKartiOgrtHTML(d) {
   var v = dersKartiOgrtVeri(d);
@@ -6258,7 +6258,7 @@ function dersKartiOgrtAc(dersId) {
    hücre markup'ı yeniden yazılmaz: aynı slot modeli (KISA_KOD 1..11), aynı alan kaynakları kullanılır.
    - Ek Ders HARİÇ (ekran ölçütü: l.sinif && !l.ogrenciAd && !l.ogrenciId — gunlukTablo ile aynı).
    - Sınıf dersi: rose kart, içinde YALNIZ sınıf adı (avail.sinif değeri; ders/konu kaynağı yoksa UYDURMA YOK).
-   - Birebir: ad · konu (boşsa "Genel tekrar") · öğrencinin sınıfı (boşsa "Sınıf belirtilmemiş"); DERS adı YOK (ekranla aynı).
+   - Birebir: ad · konu (boşsa boş) · öğrencinin sınıfı (boşsa "Sınıf belirtilmemiş"); DERS adı YOK (ekranla aynı).
    - Sıralama KISA_KOD (1..11); ÖĞLE ARASI (mola/K) kolonu ÇİZİLMEZ; boş hücre boş; Kapalı gri "—".
    - Aynı slotta çoklu kayıt ALT ALTA (ezme/birleştirme YOK); çokluysa her iki ögeye "ÇAKIŞMA".
    - Gün anahtarı dowIdx (Pzt=0) — avail.sinif yazarlarıyla (gridTablo/togOgr*) aynı kural; eski getDay() kayması düzeltildi.
@@ -6300,9 +6300,9 @@ function ogrtGunlukSatirlar(ogrtId, gunKey) {
     var D = DERS[l.dersId] || DERS.tur;
     var dersAdi = (D && D.ad) ? D.ad : "";
     var konu = (typeof l.konu === "string" ? l.konu : "").trim();
-    /* birebirHucreHTML konu-kurallarıyla AYNI geçerlilik: boş/derse-eşit/sınıfa-eşit/ad-eşit → "Genel tekrar" */
+    /* birebirHucreHTML konu-kurallarıyla AYNI geçerlilik: boş/derse-eşit/sınıfa-eşit/ad-eşit → boş */
     var konuGecerli = konu.length > 0 && konu !== dersAdi && konu !== ((o && o.sinif) || "") && konu !== adYazi;
-    satirlar.push({ slot: parseInt(slot.no, 10), saatYazi: saatEtiket(l.saat), tur: "Birebir", ogrenci: adYazi, sinif: (o && o.sinif) ? o.sinif : "Sınıf belirtilmemiş", ders: (D && D.ad) ? D.ad : "—", konu: konuGecerli ? konu : "Genel tekrar", durum: l.durum === "tamamlandi" ? "Yapıldı" : "Planlandı", cakisma: false, dersRef: l.id });
+    satirlar.push({ slot: parseInt(slot.no, 10), saatYazi: saatEtiket(l.saat), tur: "Birebir", ogrenci: adYazi, sinif: (o && o.sinif) ? o.sinif : "Sınıf belirtilmemiş", ders: (D && D.ad) ? D.ad : "—", konu: konuGecerli ? konu : "", durum: l.durum === "tamamlandi" ? "Yapıldı" : "Planlandı", cakisma: false, dersRef: l.id });
   });
   /* Sıralama: slot artan; aynı slot içinde önce sınıf dersi */
   satirlar.sort(function (a, b) { return a.slot - b.slot || (a.tur === b.tur ? 0 : (a.tur === "Sınıf dersi" ? -1 : 1)); });

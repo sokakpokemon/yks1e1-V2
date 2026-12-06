@@ -135,7 +135,7 @@ t("D17 öğretmen günlük PNG: footer YOK + Mola VAR + 12 kolon; TEK-DERS kart�
 t("D16 fallback: KISA_KOD dışı saat → String(saat)", (() => { const v2 = dersKartiVeri(Object.assign({}, birebir, { saat: "06:15" })); return v2.saatKisa === "06:15"; })());
 const bosSinifOgr = Object.assign({}, ogr, { sinif: "" });
 t("kart sınıf alanı boş → tam 'Sınıf belirtilmemiş' (uydurma YOK)", (() => { const kayitli = DB.ogrenciler; const i0 = DB.ogrenciler.findIndex(x => x.id === ogr.id); DB.ogrenciler = kayitli.slice(); DB.ogrenciler[i0] = bosSinifOgr; const v2 = dersKartiVeri(Object.assign({}, birebir, { ogrenciId: ogr.id })); DB.ogrenciler = kayitli; return v2.sinif === "Sınıf belirtilmemiş"; })());
-t("konu boş → tam 'Genel tekrar' (HTML)", dersKartiHTML(Object.assign({}, birebir, { konu: "" })).includes("Genel tekrar"));
+t("konu boş → kartta 'Genel tekrar' uydurulmaz (HTML)", !dersKartiHTML(Object.assign({}, birebir, { konu: "" })).includes("Genel tekrar"));
 t("kart bento zemin #f4f6fa taşıyor", dersKartiHTML(birebir).includes("background:#f4f6fa"));
 t("D30 kart başlığı 'Birebir Ders Kartı' VAR + 'Formül Kurs' METİN alt yazısı YOK + fk-logo VAR", (() => { const h = dersKartiHTML(birebir); return h.includes("Birebir Ders Kartı") && h.includes("fk-logo") && !h.includes(">Formül Kurs</div>"); })());
 /* D33: logo MASTER kod BİREBİR (yalnız 2 değişiklik: gömülü font + ölçek).
