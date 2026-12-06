@@ -9,6 +9,43 @@
      Planlama (planKart) DOM sırasıyla ÜSTTE; havuz (havuzBolum) ALTTA. İki kolon kuralı tamamen kaldırıldı. */
   #ks-kart-kolon { display: grid; grid-template-columns: minmax(0,1fr); gap: 1rem; align-items: start; }
   #ks-kart-kolon > div { min-width: 0; max-width: 100%; overflow-wrap: break-word; }
+  /* GUN-SERIT: Tarih alanı altında bugünden başlayan 7 günlük hap buton şeridi.
+     Dar ekranda butonlar ALT SATIRA DÜŞMEZ; şerit yatay kayar (overflow-x:auto). */
+  .gun-serit {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin-top: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .gun-serit::-webkit-scrollbar { display: none; }
+  .gun-serit-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    cursor: pointer;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #475569;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1;
+    padding: 5px 10px;
+    border-radius: 999px;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .gun-serit-btn:hover { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
+  .gun-serit-btn.secili {
+    background: #10b981;
+    border-color: #10b981;
+    color: #ffffff;
+    box-shadow: 0 1px 3px rgba(16, 185, 129, 0.35);
+  }
+  .gun-serit-btn:focus-visible { outline: 2px solid #10b981; outline-offset: 2px; }
   </style>
 <script src="ek-ders.js?v=44b1333237f02f63" defer></script>
 <meta name="description" content="YKS Kurs/Etüt merkezleri için birebir ders, istek havuzu ve öğrenci eksik takip otomasyonu. Tüm veriler bu bilgisayarda saklanır." />
@@ -275,13 +312,10 @@
           <i class="fa-solid fa-calendar-days text-amber-500"></i> Tarih
         </label>
         <div class="flex gap-1.5">
-          <input id="f-tarih" type="date"
+          <input id="f-tarih" type="date" onchange="gunSeritTazele()"
             class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-teal-400/40 focus:border-teal-400" />
         </div>
-        <div class="flex gap-1 mt-1.5">
-          <button onclick="bugunTarih()" class="text-[10px] font-semibold text-teal-600 hover:bg-teal-50 border border-teal-200 rounded-full px-2 py-0.5 transition-colors">Bugün</button>
-          <button onclick="yarinTarih()" class="text-[10px] font-semibold text-teal-600 hover:bg-teal-50 border border-teal-200 rounded-full px-2 py-0.5 transition-colors">Yarın</button>
-        </div>
+        <div id="gunSerit" class="gun-serit" role="group" aria-label="Hızlı tarih seçimi (bugünden 7 gün)"></div>
       </div>
       <div class="lg:col-span-1">
         <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide flex items-center gap-1.5 mb-1.5">
@@ -393,7 +427,7 @@
 <!-- ============ BİLDİRİM ============ -->
 <div id="toastAlan" class="no-print fixed bottom-5 right-5 z-[60] flex flex-col gap-2 items-end"></div>
 
-<script src="app.js?v=fdf5cc6e075dc6fd"></script>
+<script src="app.js?v=3e1af01be09eef4c"></script>
 
 <script>
 /* ============ TAKİP SEKME DESTEĞİ — SINIF BAZLI YOKLAMA (eklendi — mevcut fonksiyonlara dokunmaz) ============ */

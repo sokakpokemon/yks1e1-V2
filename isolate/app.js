@@ -3918,6 +3918,7 @@ function formaAktar(id) {
   if (ui.panelSecim) { ui.panelSecim.acik = _istekUyeleri.length > 0; ui.panelSecim.arama = ""; ui.panelSecim.sinif = ""; ui.panelSecim.anaId = r.ogrenciId; }
   duzenleBannerGuncelle();
   $("f-tarih").value = todayKey();
+  gunSeritTazele(); /* istekten planlama bugüne döner → "Bugün" hapı seçili kalır */
   $("f-saat").value = "15:30";
   $("planKart").scrollIntoView({ behavior: "smooth", block: "start" });
   setTimeout(function () { $("planKart").classList.add("ring-2", "ring-teal-300"); }, 500);
@@ -4025,6 +4026,7 @@ function istekSil(id) {
 // -- Havuz kartı, planlama formu kartına sürüklenip bırakıldığında isteği forma aktar --
 // ===== SECTION: BOOT VE DERS PLANLAMA =====
 document.addEventListener("DOMContentLoaded", function () {
+  gunSeritOlustur();
   var pk = $("planKart");
   if (!pk) return;
   pk.addEventListener("dragover", function (e) {
@@ -4344,8 +4346,49 @@ function grupPanelCiz() {
 }
 
 function hizliSec(ad) { $("f-ogretmen").value = ad; }
-function bugunTarih() { $("f-tarih").value = todayKey(); }
-function yarinTarih() { $("f-tarih").value = addDaysKey(todayKey(), 1); }
+/* GUN-SERIT: Tarih alanının altındaki hızlı seçim şeridi — bugünden başlayan 7 gün.
+   İlk iki buton "Bugün (Paz 6)" / "Yarın (Pzt 7)", kalan 5 gün "Sal 8" biçiminde.
+   Tıklama yalnız #f-tarih değerini yazar (gg.aa.yyyy karşılığı YYYY-MM-DD); seçili hap yeşil. */
+var GUN_SERIT_ADLAR = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
+function gunSeritEtiket(i, k) {
+  var d = new Date(k + "T12:00:00");
+  var ad = GUN_SERIT_ADLAR[d.getDay()] + " " + d.getDate();
+  if (i === 0) return "Bugün (" + ad + ")";
+  if (i === 1) return "Yarın (" + ad + ")";
+  return ad;
+}
+function gunSeritOlustur() {
+  var kap = $("gunSerit");
+  if (!kap) return;
+  var bugun = todayKey();
+  var html = "";
+  for (var i = 0; i < 7; i++) {
+    var k = addDaysKey(bugun, i);
+    html += '<button type="button" class="gun-serit-btn" data-tarih="' + k + '" onclick="gunSeritSec(this)">' + gunSeritEtiket(i, k) + "</button>";
+  }
+  kap.innerHTML = html;
+  var inp = $("f-tarih");
+  /* Varsayılan: tarih alanı boşsa bugüne yazılır — "Bugün" hapı seçili gelir. */
+  if (inp && !/^\d{4}-\d{2}-\d{2}$/.test(inp.value || "")) inp.value = bugun;
+  gunSeritTazele();
+}
+function gunSeritSec(btn) {
+  if (!btn) return;
+  var inp = $("f-tarih");
+  if (inp) inp.value = btn.getAttribute("data-tarih") || "";
+  gunSeritTazele();
+}
+function gunSeritTazele() {
+  var kap = $("gunSerit");
+  var inp = $("f-tarih");
+  if (!kap || !kap.querySelectorAll || !inp) return;
+  var secili = inp.value || "";
+  Array.prototype.forEach.call(kap.querySelectorAll(".gun-serit-btn"), function (b) {
+    var sec = !!secili && b.getAttribute("data-tarih") === secili;
+    b.classList.toggle("secili", sec);
+    b.setAttribute("aria-pressed", sec ? "true" : "false");
+  });
+}
 function duzenleBannerGuncelle() {
   var banner = $("duzenleBanner");
   if (ui.editId) {
@@ -4381,6 +4424,7 @@ function temizleForm() {
   $("f-konu").value = "";
   $("f-ogretmen").value = "";
   $("f-tarih").value = "";
+  gunSeritTazele(); /* tarih boşaldı → hap vurgusu da kalkar */
   $("f-saat").value = "15:30";
   $("f-yoksay").checked = false;
   $("cakismaUyari").classList.add("hidden");
