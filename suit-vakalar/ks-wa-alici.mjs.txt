@@ -2,7 +2,7 @@ boot hatasız
 #waAlici app.js üretiminde tam 1 kez
 index.html'de waAlici YOK (bar app.js'ten, duplicate imkânsız)
 waAliciTipi başlangıç 'ogrenci' (varsayılan taslak: plan)
-D65: plan taslağı rozeti 'Alıcı: Öğrenci'
+D66: plan taslağı rozeti açılır listede 'Öğrenci' seçili
 D65: yapildi/katilmadi taslağı 'veli'ye çözülür (tek türetme noktası)
 D65: 'Öğrenci seçilmedi' metni arayüzden kaldırıldı
 D65: eski alıcı bilgi kutusu/seçici kaldırıldı (#waAliciBilgi + waAliciDegistir YOK)
@@ -30,7 +30,7 @@ waUrl '+90 532 123 45 67' → '905321234567' (rakam + baştaki 0 yok)
 waUrl '0532 123 45 67' → '905321234567' (baştaki 0 atılır + 90 eklenir)
 önizleme metni = ogrenciMesajMetni (birebir)
 waOnizle gövdesinde etiket/telefon MESAJA eklenmiyor
-D65: alıcı rozeti tek satır (Alıcı: …) — ayrı bilgi kutusu YOK
+D66: alıcı rozeti açılır liste — ayrı bilgi kutusu YOK
 D65: eksik numara uyarısı dinamik etiketle (Öğrenci/Veli numarası eksik)
 katilmadi taslağı → alıcı Veli (öğrenci önizlemesi değişmez)
 plan taslağına dönüş → alıcı Öğrenci
@@ -79,3 +79,15 @@ D64: gönderilen satır 'Gönderildi' + tik işareti gösterir
 D64: veli numarası yoksa satır 'Veli numarası eksik' + disabled
 D64: 'hafta:' filtresi o haftanın tüm derslerini verir (iptal hariç)
 D64: tablodaki WP ikonu dersin haftasını filtreler (kaynak)
+D66: rozet tıklanabilir açılır liste (select + iki seçenek + onchange)
+D66: elle seçim alıcıyı değiştirir (plan taslağında Veli)
+D66: gönderim EKRANDAKİ alıcıya gider (elle Veli → veli zinciri)
+D66: elle Öğrenci seçilince gönderim öğrenci numarasına döner
+D66: taslak değişince varsayılana dönüş (yapildi → Veli)
+D66: yapildi taslağında elle Öğrenci seçilebilir
+D66: taslak yeniden seçilince elle seçim sıfırlanır (varsayılan Veli)
+D66: yeni açılışta elle seçim yok (plan → Öğrenci)
+D66: elle Veli + veli numarası yok → 'Veli numarası eksik' + disabled
+D66: panel uyarısı anında yeni alıcıya göre
+D66: Öğrenci'ye dönünce uyarı da Öğrenci'ye döner
+D66: waGonder varsayılanı zorlamaz (ekrandaki seçim öncelikli)

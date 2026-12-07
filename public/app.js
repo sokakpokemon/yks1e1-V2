@@ -5923,6 +5923,9 @@ var waAktifOgrenciId = null;
 /* D65-DINAMIK-ALICI: alıcı ARTIK SEÇİLMİYOR — seçili taslak türünden türetilir.
    plan → ÖĞRENCİNİN KENDİ numarası (o.tel) · yapildi/katilmadi → VELİ (veliTel→anneTel→babaTel). */
 function waTaslakAliciTipi(kod) { return waTaslakKodu(kod) === "plan" ? "ogrenci" : "veli"; }
+/* D66-ALICI-OVERRIDE: null → taslağın varsayılanı; "ogrenci"/"veli" → kullanıcının elle seçimi.
+   Taslak değişince varsayılana döner (waTaslakSec); gönderim her zaman EKRANDA seçili alıcıya gider. */
+var waAliciTipiElle = null;
 var waAliciTipi = waTaslakAliciTipi("plan");
 function waAliciBilgisi(ogrenciId, aliciTipi) {
   var o = DB.ogrenciler.find(function (x) { return x.id === ogrenciId; });
@@ -5937,22 +5940,38 @@ function waAliciBilgisi(ogrenciId, aliciTipi) {
 /* D65-DINAMIK-ALICI: alıcı kısmında YALNIZ "Alıcı: Öğrenci" / "Alıcı: Veli" rozeti (+ eksik numara
    uyarısı) kalır; eski bilgi kutusu, "seçilmedi" yer tutucusu ve seçici kalıntıları kaldırıldı. */
 function waAliciPanelGuncelle() {
-  var rozet = document.getElementById("waAlici");
+  var sec = document.getElementById("waAlici");
   var uyariKutu = document.getElementById("waAliciUyari");
   var a = waAktifOgrenciId ? waAliciBilgisi(waAktifOgrenciId, waAliciTipi) : null;
-  var etiket = (a && a.etiket) || (waAliciTipi === "ogrenci" ? "Öğrenci" : "Veli");
-  if (rozet) {
-    rozet.textContent = "Alıcı: " + etiket;
-    rozet.title = waAliciTipi === "ogrenci"
-      ? "Birebir ders planı öğrencinin kendi numarasına gönderilir"
-      : "Yapıldı / katılmadı bilgilendirmeleri öğrencinin veli numarasına gönderilir";
+  if (sec) {
+    if (sec.value !== undefined) sec.value = waAliciTipi; /* select açıkken seçimi varsayılana döndür */
+    sec.title = waAliciTipiElle
+      ? "Alıcı elle değiştirildi — gönderim bu seçime gider"
+      : (waAliciTipi === "ogrenci"
+        ? "Varsayılan: birebir ders planı öğrencinin kendi numarasına gönderilir"
+        : "Varsayılan: yapıldı / katılmadı bilgilendirmeleri veli numarasına gönderilir");
   }
   if (uyariKutu) uyariKutu.textContent = a && a.ogrenci && !a.varMi ? a.etiket + " numarası eksik" : "";
 }
+/* D66-ALICI-OVERRIDE: rozetteki açılır listeden elle seçim — uyarı, satır gönder butonları ve
+   önizleme ANINDA yeni alıcıya göre tazelenir (varsayılan kural yalnızca başlangıç değeridir). */
+function waAliciSec(tip) {
+  waAliciTipiElle = (tip === "veli") ? "veli" : "ogrenci";
+  waAliciTipi = waAliciTipiElle;
+  waAliciListeTazele();
+  if (waAktifOgrenciId) waOnizle(waAktifOgrenciId); else waAliciPanelGuncelle();
+}
 function waAliciSeciciHTML() {
-  var etiket = waAliciTipi === "ogrenci" ? "Öğrenci" : "Veli";
+  var secenek = [["ogrenci", "Öğrenci"], ["veli", "Veli"]].map(function (t) {
+    var secili = t[0] === waAliciTipi ? " selected" : "";
+    return '<option value="' + t[0] + '"' + secili + ">" + t[1] + "</option>";
+  }).join("");
   return '<div class="flex flex-wrap items-center gap-2 px-3 pt-3" id="waAliciBar">' +
-    '<span id="waAlici" class="rounded-lg border border-green-200 bg-green-50 px-2.5 py-1.5 text-[12px] font-bold text-green-700">Alıcı: ' + etiket + "</span>" +
+    '<label for="waAlici" class="text-[10.5px] font-extrabold uppercase tracking-wide text-slate-400 whitespace-nowrap">Alıcı:</label>' +
+    '<span class="relative inline-flex">' +
+    '<select id="waAlici" onchange="waAliciSec(this.value)" class="appearance-none cursor-pointer rounded-lg border border-green-200 bg-green-50 pl-2.5 pr-7 py-1.5 text-[12px] font-bold text-green-700 focus:outline-none focus:ring-2 focus:ring-green-200">' + secenek + "</select>" +
+    '<i class="fa-solid fa-chevron-down absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-green-700 pointer-events-none"></i>' +
+    "</span>" +
     '<span id="waAliciUyari" class="text-[11px] font-semibold text-rose-500"></span>' +
     "</div>";
 }
@@ -6089,7 +6108,9 @@ function waTaslakBarHTML() {
 }
 function waTaslakSec(kod) {
   waAktifTaslak = waTaslakKodu(kod);
-  waAliciTipi = waTaslakAliciTipi(waAktifTaslak); /* D65: alıcı rozeti + satır kuralları taslağa göre */
+  /* D66: taslak değişince elle seçim SIFIRLANIR — alıcı varsayılana (plan→öğrenci · yapildi/katilmadi→veli) döner. */
+  waAliciTipiElle = null;
+  waAliciTipi = waTaslakAliciTipi(waAktifTaslak);
   waTaslakTazele();
   if (waAktifOgrenciId) waOnizle(waAktifOgrenciId);
 }
@@ -6124,7 +6145,8 @@ function waAc() {
   });
   var dizi = Object.keys(sayac).map(function (k) { return sayac[k]; }).sort(function (a, b) { return b.n - a.n; });
   $("waAlt").textContent = pencereAdi() + waGunFiltreEtiket() + " · " + dizi.length + " öğrenci";
-  /* D65-DINAMIK-ALICI: alıcı seçili taslaktan türer (plan→öğrenci · yapildi/katilmadi→veli). */
+  /* D65/D66: her açılışta elle seçim sıfırlanır; alıcı taslağın varsayılanıdır. */
+  waAliciTipiElle = null;
   waAliciTipi = waTaslakAliciTipi(waAktifTaslak);
   waAktifOgrenciId = null;
   waSonDizi = dizi; /* D42-WA-ALICI-TIP: alıcı değişince satırlar bu diziden YENİDEN çizilir (sayaç korunur) */
@@ -6145,6 +6167,7 @@ function waKapat() {
   $("waModal").classList.add("hidden");
   /* WA-ALICI-YAMASI: state temizle — alici seçimi yalnız bellek içi, kalıcı kayıt YOK */
   waAktifOgrenciId = null;
+  waAliciTipiElle = null;
   waAliciTipi = waTaslakAliciTipi(waAktifTaslak);
 }
 
@@ -6176,7 +6199,8 @@ function waOnizlemeSifirla() {
   metinKutu.textContent = "Önizlemek için bir öğrenci seçin";
 }
 function waGonder(ogrenciId) {
-  waAliciTipi = waTaslakAliciTipi(waAktifTaslak); /* D65: gönderim alıcısı her zaman seçili taslağa göre */
+  /* D66: gönderim EKRANDA seçili alıcıya gider (elle değiştirilmişse o; yoksa taslak varsayılanı). */
+  waAliciTipi = waAliciTipiElle || waTaslakAliciTipi(waAktifTaslak);
   var metin = ogrenciMesajMetni(ogrenciId);
   if (!metin) { toast("Bu öğrencinin seçili dönemde dersi yok.", "uyari"); return; }
   var a = waAliciBilgisi(ogrenciId, waAliciTipi); /* WA-ALICI-YAMASI: seçili alıcı — fallback YOK */

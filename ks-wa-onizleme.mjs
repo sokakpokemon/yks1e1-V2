@@ -132,7 +132,7 @@ t("waUrl formatı korunmuş", url === (function () { var n = String(tel || "").r
 t("encodeURIComponent aynı davranış", url.includes(encodeURIComponent(m)));
 
 /* 7) waGonder ve waKopyalaMesaj hâlâ bağlı (kaynak + davranış) */
-t("waGonder ogrenciMesajMetni'ni çağırıyor (kaynak)", /function waGonder\(ogrenciId\)\s*\{[\s\S]{0,160}?var metin = ogrenciMesajMetni\(ogrenciId\);/.test(appKaynak));
+t("waGonder ogrenciMesajMetni'ni çağırıyor (kaynak)", /function waGonder\(ogrenciId\)\s*\{[\s\S]{0,400}?var metin = ogrenciMesajMetni\(ogrenciId\);/.test(appKaynak));
 t("waKopyalaMesaj ogrenciMesajMetni'ni çağırıyor (kaynak)", /function waKopyalaMesaj\(ogrenciId\)\s*\{\s*var metin = ogrenciMesajMetni\(ogrenciId\);/.test(appKaynak));
 t("geciciKopyala değişmedi (kaynak)", /function geciciKopyala\(metin, cb\)\s*\{\s*var ta = document\.createElement\("textarea"\);/.test(appKaynak));
 /* WA-ALICI-YAMASI: waGonder artık waAliciBilgisi çözücüsünü kullanır; varsayılan alici="ogrenci" → davranış o.tel ile aynı.

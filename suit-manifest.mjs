@@ -42,7 +42,7 @@ export const manifest = {
   "ks-excel-ui-kontrol.mjs": 34,
   "ks-wa-sablon.mjs": 54, /* D64-TASLAK: +5 (yapildi/katilmadi varsayılanları + tek depo + kart seçimi) */
   "ks-wa-onizleme.mjs": 36,
-  "ks-wa-durum.mjs": 38,  "ks-wa-alici.mjs": 81, /* D64-MODAL/HAFTA: +5 · D65-DINAMIK-ALICI: +6 (rozet Öğrenci/Veli + Öğrenci tel yolu + veli zinciri + seçici kalıntılarının kaldırılması) */
+  "ks-wa-durum.mjs": 38,  "ks-wa-alici.mjs": 93, /* D64-MODAL/HAFTA: +5 · D65-DINAMIK-ALICI: +6 · D66-ALICI-OVERRIDE: +12 (açılır liste + elle seçim + varsayılana dönüş + anlık numara/uyarı + gönderim ekrandaki alıcıya) */
  /* D41-TELEFON +7 → 56 (telefonsuz satır rozeti + Gönder disabled); D42-WA-ALICI-TIP +6 → 62 (satır durumu SEÇİLİ ALICIYA göre + liste tazeleme); D56-WA-GUN-FILTRE +7 → 69 (waGunKaynak gün filtresi + waGunBar üretimi/çizimi) */
   "ks-excel-k-import.mjs": 23,
   "ks-kadro-kolon.mjs": 62,
