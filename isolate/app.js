@@ -5920,7 +5920,10 @@ function ogrenciMesajMetni(ogrenciId, taslakKod) {
    Tek çözücü waAliciBilgisi: ogrenci → o.tel | anne → o.anneTel | baba → o.babaTel | veli → o.veliTel || o.anneTel || o.babaTel (D61-VELI-TEL).
    Telefon kayıtlı string AYNEN kullanılır (trim/normalize YOK); yoksa varMi=false (fallback YOK). */
 var waAktifOgrenciId = null;
-var waAliciTipi = "veli"; /* D64-VELI: birebir taslaklar veli numarasına gider */
+/* D65-DINAMIK-ALICI: alıcı ARTIK SEÇİLMİYOR — seçili taslak türünden türetilir.
+   plan → ÖĞRENCİNİN KENDİ numarası (o.tel) · yapildi/katilmadi → VELİ (veliTel→anneTel→babaTel). */
+function waTaslakAliciTipi(kod) { return waTaslakKodu(kod) === "plan" ? "ogrenci" : "veli"; }
+var waAliciTipi = waTaslakAliciTipi("plan");
 function waAliciBilgisi(ogrenciId, aliciTipi) {
   var o = DB.ogrenciler.find(function (x) { return x.id === ogrenciId; });
   /* D60-ALICI-VELI + D61-VELI-TEL: veli → veliTel (canonical) · yoksa anneTel · yoksa babaTel (geriye-uyumlu).
@@ -5931,36 +5934,25 @@ function waAliciBilgisi(ogrenciId, aliciTipi) {
   if (aliciTipi === "ogretmen") { var t = DB.ogretmenler.find(function (x) { return x.id === ogrenciId; }); return { ogrenci: o || null, tip: "ogretmen", etiket: "Öğretmen", telefon: t && t.tel != null ? String(t.tel) : "", varMi: !!(t && t.tel) }; }
   return { ogrenci: o || null, tip: tip, etiket: etiket, telefon: telefon == null ? "" : String(telefon), varMi: !!(o && telefon) };
 }
-function waAliciDegistir(tip) {
-  waAliciTipi = (tip === "anne" || tip === "baba" || tip === "veli") ? tip : "ogrenci";
-  waAliciListeTazele(); /* D42-WA-ALICI-TIP: rozet + Gönder durumu ANINDA seçili alıcıya göre güncellenir */
-  waAliciPanelGuncelle();
-  if (waAktifOgrenciId) waOnizle(waAktifOgrenciId);
-}
+/* D65-DINAMIK-ALICI: alıcı kısmında YALNIZ "Alıcı: Öğrenci" / "Alıcı: Veli" rozeti (+ eksik numara
+   uyarısı) kalır; eski bilgi kutusu, "seçilmedi" yer tutucusu ve seçici kalıntıları kaldırıldı. */
 function waAliciPanelGuncelle() {
-  var sel = document.getElementById("waAlici");
-  if (sel) sel.value = waAliciTipi;
-  var bilgiKutu = document.getElementById("waAliciBilgi");
+  var rozet = document.getElementById("waAlici");
   var uyariKutu = document.getElementById("waAliciUyari");
-  if (!bilgiKutu || !uyariKutu) return;
   var a = waAktifOgrenciId ? waAliciBilgisi(waAktifOgrenciId, waAliciTipi) : null;
-  if (a && a.ogrenci) {
-    bilgiKutu.innerHTML = '<span class="font-bold text-indigo-700">' + a.etiket + "</span>" +
-      '<span class="text-slate-400">·</span>' +
-      '<span class="' + (a.varMi ? "text-slate-600" : "text-rose-500 font-semibold") + '">' +
-      (a.varMi ? esc(a.telefon) : "numara kayıtlı değil") + "</span>";
-    uyariKutu.textContent = a.varMi ? "" : a.etiket + " numarası eksik";
-  } else {
-    bilgiKutu.innerHTML = '<span class="text-slate-400">Öğrenci seçilmedi</span>';
-    uyariKutu.textContent = "";
+  var etiket = (a && a.etiket) || (waAliciTipi === "ogrenci" ? "Öğrenci" : "Veli");
+  if (rozet) {
+    rozet.textContent = "Alıcı: " + etiket;
+    rozet.title = waAliciTipi === "ogrenci"
+      ? "Birebir ders planı öğrencinin kendi numarasına gönderilir"
+      : "Yapıldı / katılmadı bilgilendirmeleri öğrencinin veli numarasına gönderilir";
   }
+  if (uyariKutu) uyariKutu.textContent = a && a.ogrenci && !a.varMi ? a.etiket + " numarası eksik" : "";
 }
 function waAliciSeciciHTML() {
+  var etiket = waAliciTipi === "ogrenci" ? "Öğrenci" : "Veli";
   return '<div class="flex flex-wrap items-center gap-2 px-3 pt-3" id="waAliciBar">' +
-    '<label class="text-[10.5px] font-extrabold uppercase tracking-wide text-slate-400 whitespace-nowrap"><i class="fa-solid fa-address-book mr-1"></i>Alıcı</label>' +
-    /* D64-VELI: birebir taslakların tamamı VELİ numarasına gider; seçim yok — sabit rozet. */
-    '<span id="waAlici" title="Gönderimler öğrencinin veli numarasına yapılır" class="rounded-lg border border-green-200 bg-green-50 px-2.5 py-1.5 text-[12px] font-bold text-green-700">Veli</span>' +
-    '<span id="waAliciBilgi" class="text-[11.5px] inline-flex items-center gap-1.5"></span>' +
+    '<span id="waAlici" class="rounded-lg border border-green-200 bg-green-50 px-2.5 py-1.5 text-[12px] font-bold text-green-700">Alıcı: ' + etiket + "</span>" +
     '<span id="waAliciUyari" class="text-[11px] font-semibold text-rose-500"></span>' +
     "</div>";
 }
@@ -6023,6 +6015,7 @@ function waAliciListeTazele() {
   if (!el) return;
   el.innerHTML = waAliciListeHTML(waSonDizi); /* TEK yenileme */
   if (el.insertAdjacentHTML) el.insertAdjacentHTML("afterbegin", waAliciSeciciHTML());
+  waAliciPanelGuncelle(); /* D65: rozet + uyarı yeni taslağın alıcısına göre */
 }
 
 /* ===== D56-WA-GUN-FILTRE: Bugün/Yarın/Tümü alıcı filtresi =====
@@ -6096,6 +6089,7 @@ function waTaslakBarHTML() {
 }
 function waTaslakSec(kod) {
   waAktifTaslak = waTaslakKodu(kod);
+  waAliciTipi = waTaslakAliciTipi(waAktifTaslak); /* D65: alıcı rozeti + satır kuralları taslağa göre */
   waTaslakTazele();
   if (waAktifOgrenciId) waOnizle(waAktifOgrenciId);
 }
@@ -6106,7 +6100,7 @@ function waTaslakTazele() {
   var bar = $("waTaslakBar");
   if (bar) bar.innerHTML = waTaslakBarHTML();
   waAliciListeTazele();
-  if (waAktifOgrenciId) waOnizle(waAktifOgrenciId);
+  if (waAktifOgrenciId) waOnizle(waAktifOgrenciId); else waAliciPanelGuncelle();
 }
 function waGunSec(g) { ui.waGun = g; waAc(); }
 /* ===== /D56-WA-GUN-FILTRE ===== */
@@ -6130,8 +6124,8 @@ function waAc() {
   });
   var dizi = Object.keys(sayac).map(function (k) { return sayac[k]; }).sort(function (a, b) { return b.n - a.n; });
   $("waAlt").textContent = pencereAdi() + waGunFiltreEtiket() + " · " + dizi.length + " öğrenci";
-  /* D64-VELI: her açılışta alıcı "veli"; D42: satır durumu bu alıcıya göre çizilir. */
-  waAliciTipi = "veli";
+  /* D65-DINAMIK-ALICI: alıcı seçili taslaktan türer (plan→öğrenci · yapildi/katilmadi→veli). */
+  waAliciTipi = waTaslakAliciTipi(waAktifTaslak);
   waAktifOgrenciId = null;
   waSonDizi = dizi; /* D42-WA-ALICI-TIP: alıcı değişince satırlar bu diziden YENİDEN çizilir (sayaç korunur) */
   $("waIcerik").innerHTML = waAliciListeHTML(dizi);
@@ -6151,7 +6145,7 @@ function waKapat() {
   $("waModal").classList.add("hidden");
   /* WA-ALICI-YAMASI: state temizle — alici seçimi yalnız bellek içi, kalıcı kayıt YOK */
   waAktifOgrenciId = null;
-  waAliciTipi = "veli";
+  waAliciTipi = waTaslakAliciTipi(waAktifTaslak);
 }
 
 /* WA-ONIZLEME-YAMASI: Ortak tekil onizleme paneli (id sabit; mesaj metni ASLA burada yeniden üretilmez,
@@ -6182,6 +6176,7 @@ function waOnizlemeSifirla() {
   metinKutu.textContent = "Önizlemek için bir öğrenci seçin";
 }
 function waGonder(ogrenciId) {
+  waAliciTipi = waTaslakAliciTipi(waAktifTaslak); /* D65: gönderim alıcısı her zaman seçili taslağa göre */
   var metin = ogrenciMesajMetni(ogrenciId);
   if (!metin) { toast("Bu öğrencinin seçili dönemde dersi yok.", "uyari"); return; }
   var a = waAliciBilgisi(ogrenciId, waAliciTipi); /* WA-ALICI-YAMASI: seçili alıcı — fallback YOK */

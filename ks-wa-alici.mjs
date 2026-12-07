@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır (catch-only dahil, kosan=beklenen manifest) */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 75) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-wa-alici.mjs kosan=" + __kosan + " beklenen=75"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-wa-alici.mjs:" + __kosan + ":75"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 81) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-wa-alici.mjs kosan=" + __kosan + " beklenen=81"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-wa-alici.mjs:" + __kosan + ":81"); } });
 import { readFileSync } from "node:fs";
 
 const html = readFileSync("index.html", "utf8");
@@ -43,14 +43,14 @@ const t = (name, cond, extra) => { __kosan++;  console.log((cond ? "  ✓" : "  
 const scripts = [appKaynak, ...[...html.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1])].join("\n;\n");
 let P;
 try {
-  P = new Function(scripts + "\n  return { DB, ui, waAc, waOnizle, waGonder, waKopyalaMesaj, waUrl, waKapat, waAliciDegistir, waAliciBilgisi, waAliciTipiOf: () => waAliciTipi, waAktifIdOf: () => waAktifOgrenciId, waSatir, ogrenciMesajMetni, penceredeDersler, waGunKaynak, waGunBarHTML, todayKey, addDaysKey, haftaBasiKey, waTaslakKoduOf: () => waAktifTaslak };")();
+  P = new Function(scripts + "\n  return { DB, ui, waAc, waOnizle, waGonder, waKopyalaMesaj, waUrl, waKapat, waTaslakSec, waAliciSeciciHTML, waAliciBilgisi, waAliciTipiOf: () => waAliciTipi, waAktifIdOf: () => waAktifOgrenciId, waSatir, ogrenciMesajMetni, penceredeDersler, waGunKaynak, waGunBarHTML, todayKey, addDaysKey, haftaBasiKey, waTaslakKoduOf: () => waAktifTaslak };")();
   t("boot hatasız", true);
 } catch (e) {
   /* beklenmeyen catch: THROW — SAYAÇ KAPISI kuralları */
   console.error(e.stack ? e.stack.split("\n").slice(0, 6).join("\n") : e);
   throw e;
 }
-const { DB, ui, waAc, waOnizle, waGonder, waUrl, waKapat, waAliciDegistir, waAliciBilgisi, waAliciTipiOf, waAktifIdOf, waSatir, ogrenciMesajMetni, waGunKaynak, waGunBarHTML, todayKey, addDaysKey, haftaBasiKey } = P;
+const { DB, ui, waAc, waOnizle, waGonder, waUrl, waKapat, waTaslakSec, waAliciSeciciHTML, waAliciBilgisi, waAliciTipiOf, waAktifIdOf, waSatir, ogrenciMesajMetni, waGunKaynak, waGunBarHTML, todayKey, addDaysKey, haftaBasiKey } = P;
 
 /* ---- test verisi: tel/anneTel/babaTel doldur (yalnız bellek içi; kayıt atılmaz) ---- */
 const ogr1 = DB.ogrenciler[0], ogr2 = DB.ogrenciler[1];
@@ -65,13 +65,17 @@ const BABA_ONCE = JSON.stringify(DB.ogrenciler.map(o => [o.id, o.babaTel]));
 console.log("1) Modal-genel alici secici:");
 t("#waAlici app.js üretiminde tam 1 kez", (appKaynak.match(/id="waAlici"/g) || []).length === 1);
 t("index.html'de waAlici YOK (bar app.js'ten, duplicate imkânsız)", !html.includes('id="waAlici"'));
-t("waAliciTipi başlangıç 'veli'", waAliciTipiOf() === "veli");
+t("waAliciTipi başlangıç 'ogrenci' (varsayılan taslak: plan)", waAliciTipiOf() === "ogrenci");
+t("D65: plan taslağı rozeti 'Alıcı: Öğrenci'", waAliciSeciciHTML().includes("Alıcı: Öğrenci"));
+t("D65: yapildi/katilmadi taslağı 'veli'ye çözülür (tek türetme noktası)", appKaynak.includes('waTaslakKodu(kod) === "plan" ? "ogrenci" : "veli"'));
+t("D65: 'Öğrenci seçilmedi' metni arayüzden kaldırıldı", !appKaynak.includes("Öğrenci seçilmedi"));
+t("D65: eski alıcı bilgi kutusu/seçici kaldırıldı (#waAliciBilgi + waAliciDegistir YOK)", !appKaynak.includes('id="waAliciBilgi"') && !appKaynak.includes("function waAliciDegistir"));
 t("waAliciBilgisi tam 1 tanım", (appKaynak.match(/function waAliciBilgisi\(/g) || []).length === 1);
 
 /* 2) waAc her açılışta ogrenci */
 console.log("2) waAc varsayılanı:");
 waAc();
-t("waAc sonrası alici = veli", waAliciTipiOf() === "veli");
+t("waAc sonrası alici = plan varsayılanı (öğrenci)", waAliciTipiOf() === "ogrenci");
 t("waAc sonrası aktif öğrenci null (henüz önizleme yok)", waAktifIdOf() === null);
 
 /* 3) waAliciBilgisi eşleşmesi */
@@ -93,31 +97,36 @@ t("bilinmeyen tip → ogrenci fallback tipi", waAliciBilgisi(ogr1.id, "yok").tip
 /* 4) Eksik telefonda gönderim engellenir */
 console.log("4) Eksik telefon: engel + fallback YOK:");
 const openOnce = window._waOpenSayisi || 0;
-/* alıcıyı anne'e al; anne telefonu dolu → açılır */
-waAliciDegistir("anne");
-t("anne seçimi bellekte", waAliciTipiOf() === "anne");
+/* plan taslağı → ÖĞRENCİ numarası; ogr2 (tüm telefonlar boş) engellenir */
+waTaslakSec("plan");
+t("plan taslağı → alıcı Öğrenci", waAliciTipiOf() === "ogrenci");
 /* ogr2 (tüm telefonlar boş) önizle + gönder */
 waOnizle(ogr2.id);
 const openOnceO2 = window._waOpenSayisi || 0;
 waGonder(ogr2.id);
 t("boş telefonda window.open çağrılmadı", (window._waOpenSayisi || 0) === openOnceO2);
 t("boş telefonda URL üretilmedi (fallback yok)", !window._sonWaUrl || window._sonWaUrl === "");
-/* ogr1 anne'e gönder → doğru numara */
+/* ogr1 plan → kendi numarası (o.tel) */
+waOnizle(ogr1.id);
+const urlOgr = "https://web.whatsapp.com/send?phone=" + ("90" + T1.replace(/\D/g, "").replace(/^0+/, "")) + "&text=" + encodeURIComponent(ogrenciMesajMetni(ogr1.id));
+waGonder(ogr1.id);
+t("plan gönderimi öğrencinin KENDİ numarasını kullanır (o.tel)", window._sonWaUrl === urlOgr);
+t("plan gönderiminde window.open 1 kez", (window._waOpenSayisi || 0) === openOnceO2 + 1);
+/* yapildi → VELİ zinciri: veliTel yok → anneTel */
+waTaslakSec("yapildi");
+t("yapildi taslağı → alıcı Veli", waAliciTipiOf() === "veli");
+ogr1.veliTel = "";
 waOnizle(ogr1.id);
 const urlAnne = "https://web.whatsapp.com/send?phone=" + ("90" + A1.replace(/\D/g, "").replace(/^0+/, "")) + "&text=" + encodeURIComponent(ogrenciMesajMetni(ogr1.id));
 waGonder(ogr1.id);
-t("anne gönderimi anneTel numarasını kullanır", window._sonWaUrl === urlAnne, JSON.stringify(window._sonWaUrl && window._sonWaUrl.slice(0, 30)));
-t("anne gönderiminde window.open 1 kez", (window._waOpenSayisi || 0) === openOnceO2 + 1);
-/* baba */
-waAliciDegistir("baba");
+t("veli zinciri: veliTel yoksa anneTel kullanılır", window._sonWaUrl === urlAnne, JSON.stringify(window._sonWaUrl && window._sonWaUrl.slice(0, 30)));
+/* anneTel de yok → babaTel */
+ogr1.anneTel = "";
+waOnizle(ogr1.id);
 const urlBaba = "https://web.whatsapp.com/send?phone=" + ("90" + B1.replace(/\D/g, "").replace(/^0+/, "")) + "&text=" + encodeURIComponent(ogrenciMesajMetni(ogr1.id));
 waGonder(ogr1.id);
-t("baba gönderimi babaTel numarasını kullanır", window._sonWaUrl === urlBaba);
-/* ogrenci */
-waAliciDegistir("ogrenci");
-const urlOgr = "https://web.whatsapp.com/send?phone=" + ("90" + T1.replace(/\D/g, "").replace(/^0+/, "")) + "&text=" + encodeURIComponent(ogrenciMesajMetni(ogr1.id));
-waGonder(ogr1.id);
-t("ogrenci gönderimi tel numarasını kullanır", window._sonWaUrl === urlOgr);
+t("veli zinciri: anneTel yoksa babaTel kullanılır", window._sonWaUrl === urlBaba);
+ogr1.anneTel = A1; ogr1.veliTel = A1;
 
 /* 5) encodeURIComponent davranışı korunur */
 console.log("5) waUrl / encodeURIComponent:");
@@ -130,23 +139,26 @@ t("waUrl '0532 123 45 67' → '905321234567' (baştaki 0 atılır + 90 eklenir)"
 
 /* 6) Önizleme = gönderilecek metin (birebir) + üst bilgi */
 console.log("6) Önizleme birebirliği:");
-waAliciDegistir("anne");
+waTaslakSec("plan");
 waOnizle(ogr1.id);
 const metinKutu = reg.get("waOnizlemeMetin");
 t("önizleme metni = ogrenciMesajMetni (birebir)", metinKutu.textContent === ogrenciMesajMetni(ogr1.id));
 const govde = appKaynak.split("function waOnizle(")[1].split("\nfunction ")[0];
 t("waOnizle gövdesinde etiket/telefon MESAJA eklenmiyor", !govde.includes("etiket") && !govde.includes("a.telefon"));
-t("alıcı üst bilgi kutusu ayrı (#waAliciBilgi)", appKaynak.includes('id="waAliciBilgi"'));
-t("waAliciUyari metni kaynakta", appKaynak.includes("telefonu kayitli degil"));
+t("D65: alıcı rozeti tek satır (Alıcı: …) — ayrı bilgi kutusu YOK", !appKaynak.includes('id="waAliciBilgi"') && appKaynak.includes('"Alıcı: " + etiket'));
+t("D65: eksik numara uyarısı dinamik etiketle (Öğrenci/Veli numarası eksik)", /a\.etiket \+ " numarası eksik"/.test(appKaynak));
 
 /* 7) Öğrenci değişince seçim korunur; yeni açılışta ogrenci */
 console.log("7) Seçim korunumu + yeni açılış:");
-waAliciDegistir("baba");
+waTaslakSec("katilmadi");
 waOnizle(ogr2.id);
-t("öğrenci değişince alici seçimi korunur (baba)", waAliciTipiOf() === "baba");
+t("katilmadi taslağı → alıcı Veli (öğrenci önizlemesi değişmez)", waAliciTipiOf() === "veli");
+waTaslakSec("plan");
+waOnizle(ogr2.id);
+t("plan taslağına dönüş → alıcı Öğrenci", waAliciTipiOf() === "ogrenci");
 waKapat();
 waAc();
-t("waKapat → yeni waAc'te alici = veli", waAliciTipiOf() === "veli");
+t("waKapat → yeni waAc'te alıcı seçili taslağa göre (plan→öğrenci)", waAliciTipiOf() === "ogrenci");
 t("waKapat state temizledi (aktif öğrenci null)", waAktifIdOf() === null);
 
 /* 8) Hızlı butonlar öğrenci tel yolunu korur */
@@ -178,7 +190,7 @@ t("D25 numaralı başlık + saat aralığı korunur", appKaynak.includes('(i + 1
 /* 11) localStorage: yeni key YOK, anne/baba tel değişmez */
 console.log("11) localStorage + DB alanları:");
 t("yeni localStorage key eklenmedi", JSON.stringify(Object.keys(store)) === JSON.stringify(LS_ONCE), JSON.stringify(Object.keys(store)));
-waAc(); waAliciDegistir("anne"); waAliciDegistir("baba"); waKapat();
+waAc(); waTaslakSec("yapildi"); waTaslakSec("katilmadi"); waKapat();
 t("alıcı değişimlerinde localStorage hâlâ aynı", JSON.stringify(Object.keys(store)) === JSON.stringify(LS_ONCE));
 t("anneTel değerleri değişmedi", JSON.stringify(DB.ogrenciler.map(o => [o.id, o.anneTel])) === ANNE_ONCE);
 t("babaTel değerleri değişmedi", JSON.stringify(DB.ogrenciler.map(o => [o.id, o.babaTel])) === BABA_ONCE);
@@ -197,7 +209,7 @@ t("süit test.mjs'te tam 1 kez", (testKaynak.match(/ks-wa-alici\.mjs/g) || []).l
 console.log("13) D41 telefonsuz satır:");
 ui.filtre = "tumu"; /* liste deterministik: tüm dönem dersleri görünür */
 waAc();
-waAliciDegistir("ogrenci"); /* D64-VELI: waAc veli ile açar; satır kuralları alıcı seçimine göre test edilir */
+waTaslakSec("plan"); /* D65: plan → öğrenci; satır kuralları seçili taslağa göre test edilir */
 const h13 = reg.get("waIcerik").innerHTML;
 const parca13 = (id) => (h13.split('data-wa-satir="' + id + '"')[1] || "").split('data-wa-satir="')[0];
 const pEtkin = parca13(ogr1.id); /* ogr1: tel DOLU */
@@ -213,26 +225,26 @@ t("D41: telefonsuz satır yalnız KENDİ gönderimini kapatır (diğer satırlar
 /* 14) D42-WA-ALICI-TIP: satır durumu SEÇİLİ ALICIYA göre (anne→anneTel · baba→babaTel · tel) */
 console.log("14) D42 seçili alıcıya göre satır:");
 ui.filtre = "tumu";
-/* Senaryo A: ÖĞRENCI teli BOŞ + ANNESİNİN teli VAR */
-ogr2.tel = ""; ogr2.anneTel = "05339998877";
-waAc(); waAliciDegistir("ogrenci"); /* dizi sabitlenir; alıcı=öğrenci */
+/* Senaryo A: ÖĞRENCİ teli BOŞ + VELİ teli VAR */
+ogr2.tel = ""; ogr2.anneTel = "05339998877"; ogr2.veliTel = "";
+waAc(); waTaslakSec("plan"); /* dizi sabitlenir; alıcı=öğrenci */
 const pA = () => (reg.get("waIcerik").innerHTML.split('data-wa-satir="' + ogr2.id + '"')[1] || "").split('data-wa-satir="')[0];
-t("D42: öğrenci teli BOŞ + veli teli VAR → alıcı=Öğrenci'de 'Öğrenci numarası eksik' + disabled", pA().includes("Öğrenci numarası eksik") && pA().includes("disabled"));
-waAliciDegistir("anne");
-t("D42: aynı kayıt alıcı=Anne → satır ETKİN (rozet yok, Gönder açık; D41 regresyonu onarıldı)", !pA().includes("numarası eksik") && !pA().includes("disabled") && pA().includes("waGonder('" + ogr2.id + "')"));
-/* Senaryo B (ters yön): ÖĞRENCI teli VAR + ANNESİNİN teli BOŞ */
-ogr1.tel = "05551110000"; ogr1.anneTel = "";
-waAc(); waAliciDegistir("ogrenci"); /* alıcı=öğrenci */
+t("D65: plan (alıcı Öğrenci) — öğrenci teli BOŞ → 'Öğrenci numarası eksik' + disabled", pA().includes("Öğrenci numarası eksik") && pA().includes("disabled"));
+waTaslakSec("yapildi");
+t("D65: aynı kayıt 'yapildi' (alıcı Veli) → satır ETKİN (veli numarası var)", !pA().includes("numarası eksik") && !pA().includes("disabled") && pA().includes("waGonder('" + ogr2.id + "')"));
+/* Senaryo B (ters yön): ÖĞRENCİ teli VAR + VELİ zinciri BOŞ */
+ogr1.tel = "05551110000"; ogr1.anneTel = ""; ogr1.babaTel = ""; ogr1.veliTel = "";
+waAc(); waTaslakSec("plan"); /* alıcı=öğrenci */
 const pB = () => (reg.get("waIcerik").innerHTML.split('data-wa-satir="' + ogr1.id + '"')[1] || "").split('data-wa-satir="')[0];
 const bEtkin = !pB().includes("disabled") && pB().includes("waGonder('" + ogr1.id + "')");
-waAliciDegistir("anne");
-t("D42: ters yön — öğrenci teli VAR + veli teli BOŞ → Öğrenci etkin, Anne seçiliyken disabled + rozet", bEtkin && pB().includes("disabled") && pB().includes("Anne numarası eksik"));
-t("D42: waAliciDegistir listeyi TEK kez yeniler (waAliciListeTazele · tek innerHTML)", (appKaynak.match(/function waAliciListeTazele\(/g) || []).length === 1 && (appKaynak.split("function waAliciDegistir(tip) {")[1] || "").split("\nfunction ")[0].includes("waAliciListeTazele()") && ((appKaynak.split("function waAliciListeTazele() {")[1] || "").split("\nfunction ")[0].match(/innerHTML/g) || []).length === 1);
+waTaslakSec("yapildi");
+t("D65: ters yön — öğrenci teli VAR + veli teli BOŞ → plan etkin, yapildi disabled + 'Veli numarası eksik'", bEtkin && pB().includes("disabled") && pB().includes("Veli numarası eksik"));
+t("D65: waTaslakSec listeyi TEK kez yeniler (waTaslakTazele → tek waAliciListeTazele · tek innerHTML)", (appKaynak.match(/function waAliciListeTazele\(/g) || []).length === 1 && (appKaynak.split("function waTaslakTazele() {")[1] || "").split("\nfunction ")[0].split("waAliciListeTazele()").length === 2 && ((appKaynak.split("function waAliciListeTazele() {")[1] || "").split("\nfunction ")[0].match(/innerHTML/g) || []).length === 1);
 const waSatirSay = () => (reg.get("waIcerik").innerHTML.match(/data-wa-satir="/g) || []).length;
 const sOnce = waSatirSay();
-waAliciDegistir("baba"); waAliciDegistir("ogrenci");
-t("D42: tazeleme ÇİFT SATIR üretmez (satır sayısı sabit)", waSatirSay() === sOnce && sOnce >= 1, "önce=" + sOnce + " sonra=" + waSatirSay());
-t("D42: waGonder çözücü yolu korunur (!a.varMi → toast; fallback yok)", /var a = waAliciBilgisi\(ogrenciId, waAliciTipi\)/.test(appKaynak) && appKaynak.includes("a.varMi") && appKaynak.includes("telefonu kayitli degil"));
+waTaslakSec("yapildi"); waTaslakSec("katilmadi");
+t("D65: taslak değişimi ÇİFT SATIR üretmez (satır sayısı sabit)", waSatirSay() === sOnce && sOnce >= 1, "önce=" + sOnce + " sonra=" + waSatirSay());
+t("D65: waGonder çözücü yolu korunur (!a.varMi → toast; fallback yok)", /var a = waAliciBilgisi\(ogrenciId, waAliciTipi\)/.test(appKaynak) && appKaynak.includes("a.varMi") && appKaynak.includes("telefonu kayitli degil"));
 
 /* 12) D56-WA-GUN-FILTRE: Bugün/Yarın/Tümü alıcı filtresi + tarihli pill barı */
 console.log("12) D56 gun filtresi:");
@@ -288,11 +300,11 @@ console.log("15) D64 modal/hafta:");
 const g15Gof = (appKaynak.match(/function waGonder\(ogrenciId\) \{[\s\S]*?\n\}/) || [""])[0];
 t("D64: waGonder pencereyi kapatmaz (gövdede waKapat çağrısı yok)", !!g15Gof && !g15Gof.includes("waKapat"));
 ogr1.tel = T1; ogr1.anneTel = A1; ogr1.babaTel = B1; ogr1.veliTel = A1;
-waAc(); waGonder(ogr1.id);
+waTaslakSec("plan"); waAc(); waGonder(ogr1.id);
 const h15 = reg.get("waIcerik").innerHTML;
 t("D64: gönderilen satır 'Gönderildi' + tik işareti gösterir", h15.includes("Gönderildi") && h15.includes("fa-check"));
 ogr2.tel = ""; ogr2.anneTel = ""; ogr2.babaTel = ""; ogr2.veliTel = "";
-waAc();
+waTaslakSec("yapildi"); waAc();
 const p15 = (reg.get("waIcerik").innerHTML.split('data-wa-satir="' + ogr2.id + '"')[1] || "").split('data-wa-satir="')[0];
 t("D64: veli numarası yoksa satır 'Veli numarası eksik' + disabled", p15.includes("Veli numarası eksik") && p15.includes("disabled"));
 const hb15 = haftaBasiKey(bugunK);

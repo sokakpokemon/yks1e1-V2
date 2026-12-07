@@ -1,22 +1,27 @@
 boot hatasız
 #waAlici app.js üretiminde tam 1 kez
 index.html'de waAlici YOK (bar app.js'ten, duplicate imkânsız)
-waAliciTipi başlangıç 'veli'
+waAliciTipi başlangıç 'ogrenci' (varsayılan taslak: plan)
+D65: plan taslağı rozeti 'Alıcı: Öğrenci'
+D65: yapildi/katilmadi taslağı 'veli'ye çözülür (tek türetme noktası)
+D65: 'Öğrenci seçilmedi' metni arayüzden kaldırıldı
+D65: eski alıcı bilgi kutusu/seçici kaldırıldı (#waAliciBilgi + waAliciDegistir YOK)
 waAliciBilgisi tam 1 tanım
-waAc sonrası alici = veli
+waAc sonrası alici = plan varsayılanı (öğrenci)
 waAc sonrası aktif öğrenci null (henüz önizleme yok)
 ogrenci → tel
 anne → anneTel
 baba → babaTel
 telefon trim/normalize YOK (kayıtlı string aynen)
 bilinmeyen tip → ogrenci fallback tipi
-anne seçimi bellekte
+plan taslağı → alıcı Öğrenci
 boş telefonda window.open çağrılmadı
 boş telefonda URL üretilmedi (fallback yok)
-anne gönderimi anneTel numarasını kullanır
-anne gönderiminde window.open 1 kez
-baba gönderimi babaTel numarasını kullanır
-ogrenci gönderimi tel numarasını kullanır
+plan gönderimi öğrencinin KENDİ numarasını kullanır (o.tel)
+plan gönderiminde window.open 1 kez
+yapildi taslağı → alıcı Veli
+veli zinciri: veliTel yoksa anneTel kullanılır
+veli zinciri: anneTel yoksa babaTel kullanılır
 waUrl formatı korunmuş
 waUrl boş tel → wa.me/?text
 waUrl imzası değişmedi (metin, tel)
@@ -25,10 +30,11 @@ waUrl '+90 532 123 45 67' → '905321234567' (rakam + baştaki 0 yok)
 waUrl '0532 123 45 67' → '905321234567' (baştaki 0 atılır + 90 eklenir)
 önizleme metni = ogrenciMesajMetni (birebir)
 waOnizle gövdesinde etiket/telefon MESAJA eklenmiyor
-alıcı üst bilgi kutusu ayrı (#waAliciBilgi)
-waAliciUyari metni kaynakta
-öğrenci değişince alici seçimi korunur (baba)
-waKapat → yeni waAc'te alici = veli
+D65: alıcı rozeti tek satır (Alıcı: …) — ayrı bilgi kutusu YOK
+D65: eksik numara uyarısı dinamik etiketle (Öğrenci/Veli numarası eksik)
+katilmadi taslağı → alıcı Veli (öğrenci önizlemesi değişmez)
+plan taslağına dönüş → alıcı Öğrenci
+waKapat → yeni waAc'te alıcı seçili taslağa göre (plan→öğrenci)
 waKapat state temizledi (aktif öğrenci null)
 waSatir waGonder yolunu kullanıyor (kaynak)
 waGonder kaynakta a.telefon çözücüsü var
@@ -54,12 +60,12 @@ D41/D42: satır markup'ı TEK üreticiden (waAliciSatirHTML tanım 1 · tek ça�
 D41: waAc satırı telefonsuz üyeyi listede TUTAR (waGonder bağı kalır)
 D41: rozet sayısı = devre dışı Gönder sayısı (birebir)
 D41: telefonsuz satır yalnız KENDİ gönderimini kapatır (diğer satırlar etkin)
-D42: öğrenci teli BOŞ + veli teli VAR → alıcı=Öğrenci'de 'Öğrenci numarası eksik' + disabled
-D42: aynı kayıt alıcı=Anne → satır ETKİN (rozet yok, Gönder açık; D41 regresyonu onarıldı)
-D42: ters yön — öğrenci teli VAR + veli teli BOŞ → Öğrenci etkin, Anne seçiliyken disabled + rozet
-D42: waAliciDegistir listeyi TEK kez yeniler (waAliciListeTazele · tek innerHTML)
-D42: tazeleme ÇİFT SATIR üretmez (satır sayısı sabit)
-D42: waGonder çözücü yolu korunur (!a.varMi → toast; fallback yok)
+D65: plan (alıcı Öğrenci) — öğrenci teli BOŞ → 'Öğrenci numarası eksik' + disabled
+D65: aynı kayıt 'yapildi' (alıcı Veli) → satır ETKİN (veli numarası var)
+D65: ters yön — öğrenci teli VAR + veli teli BOŞ → plan etkin, yapildi disabled + 'Veli numarası eksik'
+D65: waTaslakSec listeyi TEK kez yeniler (waTaslakTazele → tek waAliciListeTazele · tek innerHTML)
+D65: taslak değişimi ÇİFT SATIR üretmez (satır sayısı sabit)
+D65: waGonder çözücü yolu korunur (!a.varMi → toast; fallback yok)
 D56: index.html'de waGunBar kapsayıcısı tam 1 kez (tek üretici)
 D56: waGunKaynak 'tumu' seçiminde null döner (pencere genişletilmez)
 D56: waGunBarHTML Tümü + varsa tarihli pill'ler üretir ve Tümü veriliyor
