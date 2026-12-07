@@ -1198,6 +1198,7 @@ function yenile() {
   renderFormDestek();
   donemHostOnarZincir();
   gunSeritTazele(); /* şerit dolu/boş noktaları ders değişiminde tazelenir */
+  renderBirebirKatilimOzet(); /* D70-KATILIM: Takip kartı ders/katılım değişiminde anında tazelenir */
 }
 
 /* ---- DONEM-SECICI-UI-YAMASI: kalıcı dönem kontrolü (host onarımı) ----
@@ -5331,6 +5332,93 @@ function dersBurak(ogrtId, tarih, saat) {
 }
 
 
+/* ===== D70-BIREBIR-KATILIM: katılım / yoklama takibi =====
+   Veri modeli: ders kaydında `katilimDurumu` ∈ "yapildi" | "katilmadi" | null.
+   Alan YOKSA null sayılır (eski kayıtlar ve yeni planlanan dersler bozulmaz; normalize dokunmaz).
+   Mevcut `durum` (planlandi/tamamlandi/iptal) planlama durumudur — katılım ondan BAĞIMSIZDIR. */
+var KATILIM_GECERLI = ["yapildi", "katilmadi"];
+function katilimDurumu(d) {
+  if (!d || typeof d !== "object") return null;
+  return KATILIM_GECERLI.indexOf(d.katilimDurumu) >= 0 ? d.katilimDurumu : null;
+}
+function katilimTik(id, durum) {
+  var l = DB.dersler.find(function (x) { return x.id === id; });
+  if (!l) return;
+  durum = durum === "katilmadi" ? "katilmadi" : "yapildi";
+  l.katilimDurumu = katilimDurumu(l) === durum ? null : durum;
+  toast(l.katilimDurumu === "yapildi" ? "Ders yapıldı olarak işaretlendi ✓" : l.katilimDurumu === "katilmadi" ? "Derse katılım sağlanmadı olarak işaretlendi." : "Katılım işareti kaldırıldı.");
+  yenile(); /* saveDB + liste/kart tazeleme tek kapıdan */
+}
+/* Günün tüm İŞARETLENMEMİŞ derslerini "yapildi" yapar; katilmadi ve iptal KORUNUR, başka güne dokunulmaz. */
+function gununTumunuYapildi() {
+  var gun = ui.gunSecim || todayKey();
+  var n = 0;
+  aktifDonemKayitlari(DB.dersler).forEach(function (l) {
+    if (!l || l.tarih !== gun || l.durum === "iptal") return;
+    if (katilimDurumu(l) != null) return; /* yalnız İŞARETLENMEMİŞLER — yapildi/katilmadi korunur */
+    l.katilimDurumu = "yapildi";
+    n++;
+  });
+  toast(n ? n + " ders yapıldı olarak işaretlendi ✓" : "İşaretlenecek ders yok.", n ? undefined : "uyari");
+  yenile();
+}
+function katilimOzetVerisi(gun) {
+  gun = gun || todayKey();
+  var liste = aktifDonemKayitlari(DB.dersler).filter(function (l) { return l && l.tarih === gun && l.durum !== "iptal"; });
+  return {
+    toplam: liste.length,
+    yapildi: liste.filter(function (l) { return katilimDurumu(l) === "yapildi"; }).length,
+    katilmadi: liste.filter(function (l) { return katilimDurumu(l) === "katilmadi"; }).length
+  };
+}
+function katilimOzetMetni(gun) {
+  var v = katilimOzetVerisi(gun);
+  return "Bugün planlanan " + v.toplam + " dersten " + v.yapildi + " tanesi yapıldı, " + v.katilmadi + " tanesine katılım sağlanmadı";
+}
+function katilimHucreHTML(l, sade) {
+  var k = katilimDurumu(l);
+  var y = k === "yapildi", x = k === "katilmadi";
+  if (sade) {
+    var et = y ? ["Yapıldı", "bg-emerald-100 text-emerald-700"] : x ? ["Katılmadı", "bg-rose-100 text-rose-600"] : ["—", ""];
+    return '<td class="px-4 py-3"><span class="rounded-full px-2.5 py-1 text-[10.5px] font-bold whitespace-nowrap ' + et[1] + '">' + et[0] + "</span></td>";
+  }
+  return '<td class="px-4 py-3"><div class="flex items-center gap-1">' +
+    '<button type="button" data-katilim="yapildi" title="Yapıldı işaretle" onclick="katilimTik(\'' + esc(l.id) + '\',\'yapildi\')" class="w-7 h-7 rounded-full flex items-center justify-center border transition-colors ' + (y ? "bg-emerald-500 border-emerald-500 text-white shadow-sm" : "border-slate-200 text-slate-300 hover:border-emerald-300 hover:text-emerald-500") + '"><i class="fa-solid fa-check text-[11px]"></i></button>' +
+    '<button type="button" data-katilim="katilmadi" title="Katılmadı işaretle" onclick="katilimTik(\'' + esc(l.id) + '\',\'katilmadi\')" class="w-7 h-7 rounded-full flex items-center justify-center border transition-colors ' + (x ? "bg-rose-500 border-rose-500 text-white shadow-sm" : "border-slate-200 text-slate-300 hover:border-rose-300 hover:text-rose-400") + '"><i class="fa-solid fa-xmark text-[11px]"></i></button>' +
+    (k ? '<button type="button" data-katilim-wa="' + k + '" title="' + (y ? "Veliye birebir ders yapıldı mesajı" : "Veliye birebir derse katılmadı mesajı") + '" onclick="waDurumKisayol(\'' + esc(l.id) + '\',\'' + k + '\')" class="w-7 h-7 rounded-full text-green-500 hover:bg-green-50 transition-colors"><i class="fa-brands fa-whatsapp text-[12px]"></i></button>' : "") +
+  "</div></td>";
+}
+/* Takip sekmesindeki özet kartı — bugünün tarihini baz alır; tıklanınca günün listesine gider. */
+function renderBirebirKatilimOzet() {
+  var el = null;
+  try { el = document.getElementById("birebirKatilimOzet"); } catch (e) { el = null; }
+  if (!el) return;
+  var v = katilimOzetVerisi(todayKey());
+  el.innerHTML = '<button type="button" onclick="birebirGununeGit()" title="Bugünün ders listesine git" class="w-full text-left rounded-2xl border border-slate-200 bg-white hover:border-teal-300 transition-colors px-5 py-4 flex items-center gap-4">' +
+    '<div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-clipboard-check"></i></div>' +
+    '<div class="min-w-0 flex-1"><div class="text-[13.5px] font-extrabold text-slate-800">Birebir Ders Katılımı</div>' +
+    '<p class="text-[11.5px] text-slate-500 mt-0.5">' + esc(katilimOzetMetni(todayKey())) + '</p></div>' +
+    '<span class="text-[11px] font-bold text-teal-600 whitespace-nowrap">' + (v.toplam ? "Listeye git" : "Planla") + ' <i class="fa-solid fa-arrow-right"></i></span></button>';
+}
+/* Özet kartından bugünün günlük listesine gidiş (ana sayfa tek sayfa akışı: filtre + kaydırma). */
+function birebirGununeGit(gun) {
+  ui.filtre = "gun";
+  ui.anchor = gun || todayKey();
+  ui.gunSecim = null;
+  ui.sayfa = 1;
+  renderOzet();
+  renderAnaliz();
+  renderDersler();
+  try { var b = document.getElementById("derslerBolum"); if (b && typeof b.scrollIntoView === "function") b.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {}
+}
+/* Katılım işaretli satırdaki WhatsApp kısayolu: doğru taslağı seçip mevcut waSatir akışını açar. */
+function waDurumKisayol(lid, kod) {
+  var l = DB.dersler.find(function (x) { return x.id === lid; });
+  if (!l) return;
+  waTaslakSec(kod === "katilmadi" ? "katilmadi" : "yapildi");
+  waSatir(lid);
+}
+
 /* BIREBIR-GORUNUM-ORTAK-YAMASI: günlük + haftalık birebir hücresi TEK kaynak.
    Satır sırası: (1) TAM AD, (2) gerçek konu (yalnız dolu + ders adı/sınıf adından farklıysa),
    (3) sınıf. Ders adı (DERS[dersId].ad) ASLA gösterilmez; konu asla ders adından türetilmez. */
@@ -5615,6 +5703,7 @@ function renderDersler() {
   if (!guncelMi()) oklar += '<button onclick="buguneDon()" class="text-[11px] font-bold text-teal-600 hover:bg-teal-50 border border-teal-200 rounded-full px-3 py-1.5 transition-colors"><i class="fa-solid fa-rotate-left mr-1"></i>Bugüne dön</button>';
 
   var aksiyon =
+    '<button onclick="gununTumunuYapildi()" title="' + esc(fmtTR(ui.gunSecim || todayKey())) + ' günündeki işaretlenmemiş tüm dersleri yapıldı işaretle" class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-[12px] font-bold text-emerald-700 px-3.5 py-2 transition-colors"><i class="fa-solid fa-check-double text-emerald-500"></i><span class="hidden md:inline">Günün Tüm Derslerini Yapıldı İşaretle</span></button>' +
     '<button onclick="window.print()" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-bold text-slate-600 px-3.5 py-2 transition-colors"><i class="fa-solid fa-print text-slate-400"></i><span class="hidden md:inline">Yazdır / PDF Al</span></button>' +
     '<button onclick="pngAc()" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-bold text-slate-600 px-3.5 py-2 transition-colors"><i class="fa-solid fa-image text-violet-400"></i><span class="hidden md:inline">Rapor Görseli (PNG)</span></button>' +
     '<button onclick="waAc()" class="inline-flex items-center gap-1.5 rounded-full bg-green-500 hover:bg-green-600 text-white text-[12px] font-bold px-3.5 py-2 shadow-sm transition-colors"><i class="fa-brands fa-whatsapp"></i><span class="hidden md:inline">WhatsApp Bilgilendirmesi</span></button>' +
@@ -5641,8 +5730,8 @@ function renderDersler() {
 
   if (!liste.length) {
     satirlar = ui.aramaMetni
-      ? '<tr><td colspan="8"><div class="py-14 text-center"><div class="text-3xl mb-2">🔍</div><p class="text-[13px] font-semibold text-slate-500">Aramanızla eşleşen ders yok</p><p class="text-[11.5px] text-slate-400 mt-1">“' + esc(ui.aramaMetni) + '” için sonuç bulunamadı — arama çubuğunu temizleyin</p></div></td></tr>'
-      : '<tr><td colspan="8"><div class="py-14 text-center"><div class="text-3xl mb-2">🗓️</div><p class="text-[13px] font-semibold text-slate-500">Bu dönemde ders yok</p><p class="text-[11.5px] text-slate-400 mt-1">Yukarıdaki formdan yeni bir birebir ders planlayın</p></div></td></tr>';
+      ? '<tr><td colspan="9"><div class="py-14 text-center"><div class="text-3xl mb-2">🔍</div><p class="text-[13px] font-semibold text-slate-500">Aramanızla eşleşen ders yok</p><p class="text-[11.5px] text-slate-400 mt-1">“' + esc(ui.aramaMetni) + '” için sonuç bulunamadı — arama çubuğunu temizleyin</p></div></td></tr>'
+      : '<tr><td colspan="9"><div class="py-14 text-center"><div class="text-3xl mb-2">🗓️</div><p class="text-[13px] font-semibold text-slate-500">Bu dönemde ders yok</p><p class="text-[11.5px] text-slate-400 mt-1">Yukarıdaki formdan yeni bir birebir ders planlayın</p></div></td></tr>';
   }
   /* DERS-LISTE-SAYFALAMA: satır üreticisi tek yerde — ekran dilimi ve PDF (tam liste) AYNI markup'ı kullanır */
   function satirHTML(l, sade) {
@@ -5654,7 +5743,10 @@ function renderDersler() {
        Tarih hücresi yatay kaydırmada sabitlenir. sade=true (PDF/yazdırma) TÜM sütunları korur. */
     var mGizle = sade ? "" : " hidden md:table-cell";
     var mTarih = sade ? "" : " sticky left-0 z-10 bg-white shadow-[2px_0_5px_rgba(0,0,0,0.05)]";
-    return '<tr class="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">' +
+    /* D70-KATILIM: tüm satır hafif yeşil/kırmızı zemin alır (işaretsiz satır nötr kalır). */
+    var kat = katilimDurumu(l);
+    var katSatir = kat === "yapildi" ? " katilim-yapildi bg-emerald-50/60" : kat === "katilmadi" ? " katilim-katilmadi bg-rose-50/60" : "";
+    return '<tr class="border-b border-slate-50 hover:bg-slate-50/50 transition-colors' + katSatir + '">' +
       '<td class="px-4 py-3 whitespace-nowrap' + mTarih + '"><div class="text-[13px] font-semibold text-slate-700" style="font-variant-numeric:tabular-nums">' + fmtTR(l.tarih) + '</div><div class="text-[10px] text-slate-400 font-semibold">' + gunAd + "</div></td>" +
       '<td class="px-4 py-3 text-[13px] font-bold text-slate-600 whitespace-nowrap" style="font-variant-numeric:tabular-nums">' + esc(saatEtiket(l.saat)) + "</td>" +
       '<td class="px-4 py-3"><div class="flex items-center gap-2">' + avatar(l.ogrenciAd, 0) + '<span class="text-[13px] font-semibold text-slate-700 truncate max-w-[140px]">' + esc(l.ogrenciAd) + "</span>" + grupBadgeHTML(l) + "</div></td>" +
@@ -5667,6 +5759,7 @@ function renderDersler() {
           '<button title="Tamamlandı işaretle" onclick="durumTik(\'' + l.id + '\',\'tamamlandi\')" class="w-7 h-7 rounded-full flex items-center justify-center border transition-colors ' + (durum === "tamamlandi" ? "bg-emerald-500 border-emerald-500 text-white shadow-sm" : "border-slate-200 text-slate-300 hover:border-emerald-300 hover:text-emerald-500") + '"><i class="fa-solid fa-check text-[11px]"></i></button>' +
           '<button title="İptal et" onclick="durumTik(\'' + l.id + '\',\'iptal\')" class="w-7 h-7 rounded-full flex items-center justify-center border transition-colors ' + (durum === "iptal" ? "bg-rose-500 border-rose-500 text-white shadow-sm" : "border-slate-200 text-slate-300 hover:border-rose-300 hover:text-rose-400") + '"><i class="fa-solid fa-xmark text-[11px]"></i></button>' +
           '<span class="ml-1.5 rounded-full px-2.5 py-1 text-[10.5px] font-bold whitespace-nowrap ' + durumEtiket[1] + '">' + durumEtiket[0] + "</span></div></td>") +
+      katilimHucreHTML(l, sade) +
       (sade
         ? '<td class="px-4 py-3 text-slate-300 select-none">—</td>'
         : '<td class="px-4 py-3"><div class="flex items-center gap-1">' +
@@ -5720,6 +5813,7 @@ function renderDersler() {
       "<th class='px-4 py-2.5 text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider" + g + "'>Eksik Konu</th>" +
       "<th class='px-4 py-2.5 text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider" + g + "'>Öğretmen</th>" +
       "<th class='px-4 py-2.5 text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider'>Durum</th>" +
+      "<th class='px-4 py-2.5 text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider'>Katılım</th>" +
       "<th class='px-4 py-2.5 text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider'>İşlem</th>" +
     "</tr></thead>";
   }
