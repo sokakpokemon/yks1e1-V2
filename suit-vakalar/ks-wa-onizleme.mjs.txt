@@ -15,8 +15,8 @@ en az 2 öğrenci
 önizleme ≠ önceki öğrencinin mesajı
 satır sonları korunuyor
 D25: emoji YOK (negatif kanıt)
-literal { } üretimde YOK (D25 sabit şablon; gerçek ad literal)
-HTML markup yok (textContent saf; <b> markup üretilmez)
+taslak alanı mesaja girer (bilinen yer tutucu doldurulur, bilinmeyen literal kalır)
+taslak metni textContent ile basılır (DOM element enjekte edilmez)
 waOnizle innerHTML ATAMASI kullanmıyor (kaynak kanıtı)
 waUrl formatı korunmuş
 encodeURIComponent aynı davranış

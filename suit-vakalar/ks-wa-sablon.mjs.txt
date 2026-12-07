@@ -6,14 +6,14 @@ boş alanlı şablon nesnesi de varsayılan
 D25 tam şablon: giriş + numaralı ders + saat aralığı
 null/undefined alanlarda da varsayılan
 D25 negatif: emoji YOK ve eski slot biçimi 'N) ' YOK
-özel baslik yoksayılır (D25 sabit şablon)
-özel giris yoksayılır
-özel kapanış yoksayılır
-özel imza yoksayılır
-imza = FORMÜL KURS REHBERLİK SERVİSİ
-eski varsayılan metin parçaları yok
-yer tutucu üretimde YOK (D25; çıktı gerçek ad içerir)
-yer tutucu şablonu çıktıyı değiştirmez (sabit şablon)
+özel başlık mesajın başına eklenir
+özel giriş yer tutucusuyla mesaja girer
+özel kapanış yer tutucusuyla mesaja girer
+özel imza son satır olur
+varsayılan imza = FORMÜL KURS REHBERLİK SERVİSİ
+varsayılan metinde eski parçalar yok
+bilinmeyen yer tutucu literal kalır, bilinen doldurulur
+yer tutuculu şablon çıktıyı değiştirir (tek merkez)
 ders listesi satırları var (1. )
 ders listesi şablona ALINMIYOR
 birebir mesajda 👥 YOK
@@ -24,10 +24,10 @@ grup sahibi üye mesajında 👥 YOK (D25)
 grup test dersi kaldırıldı (temizlik)
 tek localStorage anahtarı (yeni anahtar YOK)
 DB.ayarlar.whatsappSablon saveDB'ye yazıldı
-loadDB sonrası mesaj stabil (D25: şablon alanları yoksayılır)
-round-trip sonrası mesaj stabil (D25 sabit şablon)
+loadDB sonrası özel şablon korunur
+round-trip sonrası özel şablon korunur
 eski yedek (ayarlar yok) → varsayılan çalışır
-'WhatsApp Mesaj Şablonu' bölümü var
+'WhatsApp Mesaj Taslakları' bölümü var
 bölüm tam 1 kez (duplicate yok)
 alan wa-sablon-baslik tam 1 kez
 alan wa-sablon-giris tam 1 kez
@@ -47,3 +47,8 @@ waUrl/waGonder/waSatir/waKopyalaMesaj tanımlı
 D25 saat aralığı KISA_KOD'dan (kaynakta)
 ks-wa-sablon.mjs test.mjs'te tam 1 kez
 mevcut 34 süit listede korundu
+D64: 'Birebir Ders Yapıldı' taslağı varsayılan metniyle üretilir
+D64: 'Birebir Derse Katılmadı' taslağı varsayılan metniyle üretilir
+D64: bilinmeyen taslak kodu plan'a düşer
+D64: taslaklar tek depoda (DB.ayarlar.waTaslaklar) ve boş alan varsayılana düşer
+D64: Ayarlar kartı seçili taslağı aynı depodan düzenler

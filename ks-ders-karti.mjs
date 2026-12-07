@@ -329,7 +329,7 @@ t("kart ogrenciMesajMetni'ni DURUM cümlesi kaynağı olarak kullanmıyor (türe
 /* 4) Alıcı seçimi + gizlilik */
 console.log("4) Alıcı/gizlilik:");
 const T1 = "05321112233", A1 = "05332223344", B1 = "05343334455";
-ogr.tel = T1; ogr.anneTel = A1; ogr.babaTel = B1;
+ogr.tel = T1; ogr.anneTel = A1; ogr.babaTel = B1; ogr.veliTel = A1; /* D64-VELI: kart alıcısı veli numarası */
 t("waAliciBilgisi ogrenci→tel", waAliciBilgisi(ogr.id, "ogrenci").telefon === T1);
 t("waAliciBilgisi anne→anneTel", waAliciBilgisi(ogr.id, "anne").telefon === A1);
 t("waAliciBilgisi baba→babaTel", waAliciBilgisi(ogr.id, "baba").telefon === B1);
@@ -341,7 +341,7 @@ t("kartta başka öğrenci adı GEÇMEZ", !digerAd || !kartHTML.includes(digerAd
 /* 5) Telefon yoksa paylaşım denenmez */
 console.log("5) Telefon yoksa engel:");
 DB.dersler.push(birebir, birebirTamam, grupDers, iptalDers);
-ogr.tel = ""; ogr.anneTel = ""; ogr.babaTel = "";
+ogr.tel = ""; ogr.anneTel = ""; ogr.babaTel = ""; ogr.veliTel = "";
 h2cCagrildi = 0;
 const LS_ONCE = JSON.stringify(store);
 let akisHata=null;
@@ -360,7 +360,7 @@ setTimeout(() => {
 
   /* 6) Buton davranışı — canShare dalı */
   console.log("6) Buton davranışı (canShare + indirme):");
-  ogr.tel = T1;
+  ogr.tel = T1; ogr.veliTel = A1;
   paylasCagrildi = 0; panoCagrildi = 0; indirmeSayisi = 0; sonIndirmeAdi = "";
   try { dersKartiAc(birebir.id); } catch (e) { /* async */ }
   setTimeout(() => {

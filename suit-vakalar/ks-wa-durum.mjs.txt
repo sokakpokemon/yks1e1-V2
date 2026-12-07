@@ -20,7 +20,7 @@ D25: iptal filtresi kaynakta korunur (durum !== 'iptal')
 grup üyesi listede ama iptal dersi gösterilmiyor
 önizleme metni = ogrenciMesajMetni çıktısı (birebir)
 boş telefonda waGonder engellenir (window.open yok)
-waGonder waUrl metni = ogrenciMesajMetni (TEK-KAYNAK şablonu yoksayıldı)
+waGonder waUrl metni = ogrenciMesajMetni (tek kaynak)
 waKopyalaMesaj metni = ogrenciMesajMetni
 önizleme=gonderme (waUrl query birebir)
 boş ayar → D25 kapanış bloğu

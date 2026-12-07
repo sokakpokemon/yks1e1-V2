@@ -1,9 +1,9 @@
 boot hatasız
 #waAlici app.js üretiminde tam 1 kez
 index.html'de waAlici YOK (bar app.js'ten, duplicate imkânsız)
-waAliciTipi başlangıç 'ogrenci'
+waAliciTipi başlangıç 'veli'
 waAliciBilgisi tam 1 tanım
-waAc sonrası alici = ogrenci
+waAc sonrası alici = veli
 waAc sonrası aktif öğrenci null (henüz önizleme yok)
 ogrenci → tel
 anne → anneTel
@@ -28,7 +28,7 @@ waOnizle gövdesinde etiket/telefon MESAJA eklenmiyor
 alıcı üst bilgi kutusu ayrı (#waAliciBilgi)
 waAliciUyari metni kaynakta
 öğrenci değişince alici seçimi korunur (baba)
-waKapat → yeni waAc'te alici = ogrenci
+waKapat → yeni waAc'te alici = veli
 waKapat state temizledi (aktif öğrenci null)
 waSatir waGonder yolunu kullanıyor (kaynak)
 waGonder kaynakta a.telefon çözücüsü var
@@ -47,14 +47,14 @@ waAc innerHTML yolu waAlici markup'ı taşımıyor (mini-DOM innerHTML parse etm
 waAc gövdesinde waAliciSeciciHTML çağrısı tam 1 nokta (tekrarlı açılışta markup tazelenir, çoğalmaz)
 app.js'te waAliciSeciciHTML tam 1 tanım
 süit test.mjs'te tam 1 kez
-D41: waAliciSatirHTML telefonsuz satırda 'Telefon kayıtlı değil' rozeti üretir
+D41: waAliciSatirHTML telefonsuz satırda 'Öğrenci numarası eksik' rozeti üretir
 D41: telefonsuz satırın Gönder butonu disabled (waGonder bağı korunur, tıklama engelli)
 D41: telefonlu satırda rozet YOK + Gönder butonu ETKİN (disabled değil)
 D41/D42: satır markup'ı TEK üreticiden (waAliciSatirHTML tanım 1 · tek çağrı waAliciListeHTML içinde)
 D41: waAc satırı telefonsuz üyeyi listede TUTAR (waGonder bağı kalır)
 D41: rozet sayısı = devre dışı Gönder sayısı (birebir)
 D41: telefonsuz satır yalnız KENDİ gönderimini kapatır (diğer satırlar etkin)
-D42: öğrenci teli BOŞ + veli teli VAR → alıcı=Öğrenci'de 'Telefon kayıtlı değil' + disabled
+D42: öğrenci teli BOŞ + veli teli VAR → alıcı=Öğrenci'de 'Öğrenci numarası eksik' + disabled
 D42: aynı kayıt alıcı=Anne → satır ETKİN (rozet yok, Gönder açık; D41 regresyonu onarıldı)
 D42: ters yön — öğrenci teli VAR + veli teli BOŞ → Öğrenci etkin, Anne seçiliyken disabled + rozet
 D42: waAliciDegistir listeyi TEK kez yeniler (waAliciListeTazele · tek innerHTML)
@@ -68,3 +68,8 @@ D56: ui.waGun='bugun' iken uygun tarihli secici aktif (bg-teal-600 text-white) g
 D56: waAc her açılışta #waGunBar'ı yeniden çizer (en az Tümü)
 D56: Bugün filtresi yalnız bugünün planlı dersini verir (iptal elenir)
 D56: Yarın filtresi yalnız yarının planlı dersini verir (iptal elenir)
+D64: waGonder pencereyi kapatmaz (gövdede waKapat çağrısı yok)
+D64: gönderilen satır 'Gönderildi' + tik işareti gösterir
+D64: veli numarası yoksa satır 'Veli numarası eksik' + disabled
+D64: 'hafta:' filtresi o haftanın tüm derslerini verir (iptal hariç)
+D64: tablodaki WP ikonu dersin haftasını filtreler (kaynak)

@@ -3109,39 +3109,173 @@ function cakismaRaporuHTML() {
 }
 
 /* WA-SABLON-YAMASI: WhatsApp Mesaj Şablonu — TEK nesne DB.ayarlar.whatsappSablon; yeni localStorage anahtarı YOK. */
-var WA_SABLON_ALANLAR = [
-  ["baslik", "Pencere başlığı", "Ders listesinden önceki başlık satırı. Yer tutucular: {pencereAdi}, {dersSayisi}"],
-  ["giris", "Açılış", "Öğrenciye hitap. Yer tutucular: {ogrenciAdi}, {pencereAdi}, {dersSayisi}"],
+/* WA-TASLAK-MERKEZ: tüm WhatsApp mesaj taslakları TEK kaynaktan okunur/yazılır — DB.ayarlar.waTaslaklar.
+   Ayarlar kartı ve WhatsApp Bilgilendirmesi penceresi aynı nesneyi kullanır; yeni localStorage anahtarı YOK.
+   Bir alan BOŞ bırakılırsa o taslağın varsayılan metni kullanılır; yer tutucular: {ogrenciAdi}, {pencereAdi}, {dersSayisi}. */
+var WA_TASLAK_LISTE = [
+  ["plan", "Birebir Ders Planı"],
+  ["yapildi", "Birebir Ders Yapıldı"],
+  ["katilmadi", "Birebir Derse Katılmadı"]
+];
+var WA_TASLAK_ALANLAR = [
+  ["baslik", "Pencere başlığı", "Ders listesinden önceki başlık satırı. Boş bırakılırsa başlık yazılmaz."],
+  ["giris", "Açılış", "Öğrenciye/veliye hitap. Yer tutucular: {ogrenciAdi}, {pencereAdi}, {dersSayisi}"],
   ["kapanis", "Kapanış", "Ders listesinden sonraki kapanış cümlesi. Yer tutucular: {ogrenciAdi}, {pencereAdi}, {dersSayisi}"],
   ["imza", "İmza", "Son satır. Yer tutucular: {ogrenciAdi}, {pencereAdi}, {dersSayisi}"]
 ];
+/* Geriye-uyum: eski boş şablon nesnesi (tüm alanlar boş → varsayılan metin). */
 function waSablonVarsayilan() { return { baslik: "", giris: "", kapanis: "", imza: "" }; }
-function waSablonKaydet() {
+function waTaslakKodu(k) { return WA_TASLAK_LISTE.some(function (a) { return a[0] === k; }) ? k : "plan"; }
+function waTaslakAdi(k) {
+  k = waTaslakKodu(k);
+  var ad = WA_TASLAK_LISTE[0][1];
+  WA_TASLAK_LISTE.forEach(function (a) { if (a[0] === k) ad = a[1]; });
+  return ad;
+}
+/* Varsayılan metinler — hiçbir alan kaydedilmemişse mesaj bu metinlerle üretilir (eski D25 metni birebir korunur). */
+function waTaslakVarsayilan(k) {
+  k = waTaslakKodu(k);
+  var imza = "— FORMÜL KURS REHBERLİK SERVİSİ";
+  if (k === "yapildi") {
+    return {
+      baslik: "",
+      giris: "Değerli velimiz,\n{ogrenciAdi} adlı öğrencimizin aşağıdaki birebir dersi yapıldı.",
+      kapanis: "Katılımı için teşekkür eder, iyi çalışmalar dileriz.",
+      imza: imza
+    };
+  }
+  if (k === "katilmadi") {
+    return {
+      baslik: "",
+      giris: "Değerli velimiz,\n{ogrenciAdi} adlı öğrencimiz aşağıdaki birebir derse katılmadı.",
+      kapanis: "Bilgilerinize sunar, iyi çalışmalar dileriz.",
+      imza: imza
+    };
+  }
+  return {
+    baslik: "",
+    giris: "Değerli öğrencimiz {ogrenciAdi},\nBirebir ders programın aşağıdaki gibidir:",
+    kapanis: "Bu dersler, eksiklerini tamamlaman ve hedeflerine biraz daha yaklaşman için planlandı.\n" +
+      "Ders saatinden birkaç dakika önce hazır olman yeterli. Anlamadığın veya zorlandığın konuları öğretmeninle paylaşmayı unutma.\n" +
+      "Sen çalışmaya devam et, biz de bu süreçte yanında olalım.\n" +
+      "Güzel çalışmalar, başarılar dileriz.",
+    imza: imza
+  };
+}
+/* Depo: DB.ayarlar.waTaslaklar. Eski tek şablon (whatsappSablon) varsa plan taslağına BİR KEZ taşınır. */
+function waTaslakDepo() {
   if (!DB.ayarlar || typeof DB.ayarlar !== "object") DB.ayarlar = {};
+  var depo = DB.ayarlar.waTaslaklar;
+  if (!depo || typeof depo !== "object") { depo = {}; DB.ayarlar.waTaslaklar = depo; }
+  /* Eski tek-şablon alanı (whatsappSablon) hâlâ yazılıyorsa plan taslağının aynası kabul edilir;
+     kaydetme iki alanı birlikte günceller, böylece eski yedekler/araçlar da tutarlı kalır. */
+  var eski = DB.ayarlar.whatsappSablon;
+  if (eski && typeof eski === "object") {
+    depo.plan = { baslik: eski.baslik || "", giris: eski.giris || "", kapanis: eski.kapanis || "", imza: eski.imza || "" };
+  }
+  return depo;
+}
+/* Etkin alanlar: kayıtlı alan DOLUYSA o, boş/yoksa taslağın varsayılanı. */
+function waTaslakAlanlar(kod) {
+  var vars = waTaslakVarsayilan(kod);
+  var kayit = waTaslakDepo()[waTaslakKodu(kod)] || {};
+  var sonuc = {};
+  WA_TASLAK_ALANLAR.forEach(function (a) {
+    var v = kayit[a[0]];
+    sonuc[a[0]] = (v == null || v === "") ? vars[a[0]] : String(v);
+  });
+  return sonuc;
+}
+function waTaslakDoldur(metin, o, dersSayisi) {
+  if (!metin) return "";
+  return String(metin)
+    .replace(/\{ogrenciAdi\}/g, o && o.ad ? o.ad : "")
+    .replace(/\{pencereAdi\}/g, typeof pencereAdi === "function" ? pencereAdi() : "")
+    .replace(/\{dersSayisi\}/g, String(dersSayisi || 0));
+}
+/* TEK mesaj üreticisi: başlık + açılış + ders listesi + kapanış + imza.
+   Ders listesi daima koddan gelir (şablona alınmaz); kapanış ve imza tek blok gibi bitişik yazılır. */
+function waTaslakMetni(kod, o, satirlar) {
+  var a = waTaslakAlanlar(kod);
+  var n = (satirlar || []).length;
+  var parcalar = [];
+  var bas = waTaslakDoldur(a.baslik, o, n);
+  var giris = waTaslakDoldur(a.giris, o, n);
+  var kapanis = waTaslakDoldur(a.kapanis, o, n);
+  var imza = waTaslakDoldur(a.imza, o, n);
+  if (bas) parcalar.push(bas);
+  if (giris) parcalar.push(giris);
+  if (n) parcalar.push(satirlar.join("\n"));
+  if (kapanis) parcalar.push(kapanis + (imza ? "\n" + imza : ""));
+  else if (imza) parcalar.push(imza);
+  return parcalar.join("\n\n");
+}
+/* D64-TASLAK: "WhatsApp Mesaj Taslakları" penceresi (takip-sistem.js) birebir sekmesi
+   bu köprüden AYNI depoyu okur; {dersler} yer tutucusu ders listesinin yerini gösterir. */
+function waTaslakSablonMetni(kod) {
+  var a = waTaslakAlanlar(kod);
+  var parcalar = [];
+  if (a.baslik) parcalar.push(a.baslik);
+  if (a.giris) parcalar.push(a.giris);
+  parcalar.push("{dersler}");
+  var son = a.kapanis ? (a.imza ? a.kapanis + "\n" + a.imza : a.kapanis) : a.imza;
+  if (son) parcalar.push(son);
+  return parcalar.join("\n\n");
+}
+window.waTaslakOnizle = function (kod) { return waTaslakSablonMetni(kod); };
+/* Takip > "WhatsApp Mesaj Taslakları" birebir sekmesindeki düğme: tek düzenleme noktasına götürür. */
+window.waTaslakDuzenle = function () {
+  var ov = document.getElementById("__waTaslakOverlay");
+  if (ov && ov.remove) ov.remove();
+  if (typeof sec === "function") sec("ayar");
+  setTimeout(function () {
+    var k = document.getElementById("waSablonKart");
+    if (k && k.scrollIntoView) k.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, 60);
+};
+var waSablonKod = "plan";   /* Ayarlar kartında düzenlenen taslak (bellek içi) */
+var waAktifTaslak = "plan"; /* WhatsApp penceresinde seçili taslak */
+function waSablonSec(kod) {
+  waSablonKod = waTaslakKodu(kod);
+  var kap = document.getElementById("waSablonKart");
+  if (kap) kap.innerHTML = waSablonKartHTML(); /* aynı merkezden tazeleme — duplicate yok */
+}
+function waSablonKaydet() {
+  var depo = waTaslakDepo();
   var sab = {};
-  WA_SABLON_ALANLAR.forEach(function (a) {
+  WA_TASLAK_ALANLAR.forEach(function (a) {
     var el = document.getElementById("wa-sablon-" + a[0]);
     sab[a[0]] = el && el.value != null ? el.value : "";
   });
-  DB.ayarlar.whatsappSablon = sab;
+  depo[waSablonKod] = sab;
+  /* Geriye-uyum: plan taslağı eski tek-şablon alanına da yazılır (eski yedekler okunabilir kalsın). */
+  if (waSablonKod === "plan") DB.ayarlar.whatsappSablon = { baslik: sab.baslik, giris: sab.giris, kapanis: sab.kapanis, imza: sab.imza };
   saveDB();
-  toast("WhatsApp mesaj şablonu kaydedildi ✓");
+  var mesajEl = document.getElementById("waSablonMesaj");
+  if (mesajEl) mesajEl.textContent = waTaslakAdi(waSablonKod) + " taslağı kaydedildi ✓";
+  toast("WhatsApp mesaj taslağı kaydedildi ✓");
+  waTaslakTazele(); /* modal açıksa değişiklik ANINDA yansır */
 }
 function waSablonKartHTML() {
-  var sab = (DB.ayarlar && DB.ayarlar.whatsappSablon && typeof DB.ayarlar.whatsappSablon === "object") ? DB.ayarlar.whatsappSablon : {};
+  var a = waTaslakAlanlar(waSablonKod);
   var deger = function (alan) {
-    var v = sab[alan];
+    var v = a[alan];
     return v == null ? "" : String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
   };
-  var kutular = WA_SABLON_ALANLAR.map(function (a) {
-    return '<div><label for="wa-sablon-' + a[0] + '" class="text-[11.5px] font-bold text-slate-600 block mb-1">' + a[1] + '</label>' +
-      '<textarea id="wa-sablon-' + a[0] + '" rows="2" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-[12.5px] text-slate-700 focus:border-teal-400 focus:outline-none">' + deger(a[0]) + '</textarea>' +
-      '<p class="text-[10px] text-slate-400 mt-1">' + a[2] + '</p></div>';
+  var secim = WA_TASLAK_LISTE.map(function (t) {
+    var aktif = t[0] === waSablonKod;
+    return '<button type="button" onclick="waSablonSec(\'' + t[0] + '\')" class="rounded-full px-3 py-1.5 text-[11.5px] font-bold border transition-colors ' + (aktif ? "bg-green-500 text-white border-green-500" : "text-slate-500 border-slate-200 hover:bg-slate-50") + '">' + t[1] + '</button>';
   }).join("");
-  return '<div class="rounded-2xl border border-slate-100 p-5 mb-4">' +
+  var kutular = WA_TASLAK_ALANLAR.map(function (x) {
+    return '<div><label for="wa-sablon-' + x[0] + '" class="text-[11.5px] font-bold text-slate-600 block mb-1">' + x[1] + '</label>' +
+      '<textarea id="wa-sablon-' + x[0] + '" rows="2" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-[12.5px] text-slate-700 focus:border-teal-400 focus:outline-none">' + deger(x[0]) + '</textarea>' +
+      '<p class="text-[10px] text-slate-400 mt-1">' + x[2] + '</p></div>';
+  }).join("");
+  return '<div id="waSablonKart" class="rounded-2xl border border-slate-100 p-5 mb-4">' +
     '<div class="w-11 h-11 rounded-2xl bg-green-100 text-green-600 flex items-center justify-center text-lg mb-3"><i class="fa-brands fa-whatsapp"></i></div>' +
-    '<h4 class="text-[14px] font-bold text-slate-900">WhatsApp Mesaj Şablonu</h4>' +
-    '<p class="text-[12px] text-slate-500 mt-1.5 leading-relaxed">Öğrenci bilgilendirme mesajının metin parçalarını düzenleyebilirsiniz. Ders listesi ve grup üyeleri (&#128101;) koddan otomatik üretilir. <b>Yer tutucular:</b> {ogrenciAdi}, {pencereAdi}, {dersSayisi} — bilinmeyen yer tutucular olduğu gibi kalır. Bir alanı <b>boş bırakırsanız varsayılan metin</b> kullanılır.</p>' +
+    '<h4 class="text-[14px] font-bold text-slate-900">WhatsApp Mesaj Taslakları</h4>' +
+    '<p class="text-[12px] text-slate-500 mt-1.5 leading-relaxed">Tüm taslaklar TEK merkezde tutulur: burada yaptığınız değişiklik WhatsApp Bilgilendirmesi penceresine anında yansır. Ders listesi koddan otomatik üretilir. <b>Yer tutucular:</b> {ogrenciAdi}, {pencereAdi}, {dersSayisi} — bilinmeyen yer tutucular olduğu gibi kalır. Bir alanı <b>boş bırakırsanız varsayılan metin</b> kullanılır.</p>' +
+    '<div class="flex flex-wrap gap-2 mt-3">' + secim + '</div>' +
     '<div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">' + kutular + '</div>' +
     '<button onclick="waSablonKaydet()" class="rounded-full bg-green-500 hover:bg-green-600 text-white text-[13px] font-bold px-5 py-2.5 shadow-sm transition-colors mt-4"><i class="fa-solid fa-floppy-disk mr-1.5"></i>Şablonu Kaydet</button>' +
     '<span id="waSablonMesaj" class="text-[11.5px] text-slate-400 ml-3"></span>' +
@@ -5733,7 +5867,7 @@ function geciciKopyala(metin, cb) {
 }
 
 /* ---- WhatsApp ---- */
-function ogrenciMesajMetni(ogrenciId) {
+function ogrenciMesajMetni(ogrenciId, taslakKod) {
   var o = DB.ogrenciler.find(function (s) { return s.id === ogrenciId; });
   if (!o) return null;
   /* DONGU-27: ek grup üyesi için grup dersi (l.ogrenciId = ana) bu filtrede görünmüyordu;
@@ -5778,20 +5912,15 @@ function ogrenciMesajMetni(ogrenciId) {
       "\n" + fmtTR(l.tarih) + " " + GUNLER[dowIdx(l.tarih)] +
       "\n" + saatAralik;
   });
-  /* D25: onaylı tek kapanış bloğu + imza; emoji yok. */
-  var kapanis =
-    "Bu dersler, eksiklerini tamamlaman ve hedeflerine biraz daha yaklaşman için planlandı.\n" +
-    "Ders saatinden birkaç dakika önce hazır olman yeterli. Anlamadığın veya zorlandığın konuları öğretmeninle paylaşmayı unutma.\n" +
-    "Sen çalışmaya devam et, biz de bu süreçte yanında olalım.\n" +
-    "Güzel çalışmalar, başarılar dileriz.\n" +
-    "— FORMÜL KURS REHBERLİK SERVİSİ";
-  return "Değerli öğrencimiz " + o.ad + ",\nBirebir ders programın aşağıdaki gibidir:\n\n" + satirlar.join("\n") + "\n\n" + kapanis;
+  /* WA-TASLAK-MERKEZ: metin seçili taslaktan üretilir (varsayılan: plan → eski D25 metni birebir). */
+  var kod = waTaslakKodu(taslakKod || waAktifTaslak);
+  return waTaslakMetni(kod, o, satirlar);
 }
 /* WA-ALICI-YAMASI: modal-genel alici secici (bellek içi state — localStorage'a YAZILMAZ).
    Tek çözücü waAliciBilgisi: ogrenci → o.tel | anne → o.anneTel | baba → o.babaTel | veli → o.veliTel || o.anneTel || o.babaTel (D61-VELI-TEL).
    Telefon kayıtlı string AYNEN kullanılır (trim/normalize YOK); yoksa varMi=false (fallback YOK). */
 var waAktifOgrenciId = null;
-var waAliciTipi = "ogrenci";
+var waAliciTipi = "veli"; /* D64-VELI: birebir taslaklar veli numarasına gider */
 function waAliciBilgisi(ogrenciId, aliciTipi) {
   var o = DB.ogrenciler.find(function (x) { return x.id === ogrenciId; });
   /* D60-ALICI-VELI + D61-VELI-TEL: veli → veliTel (canonical) · yoksa anneTel · yoksa babaTel (geriye-uyumlu).
@@ -5819,8 +5948,8 @@ function waAliciPanelGuncelle() {
     bilgiKutu.innerHTML = '<span class="font-bold text-indigo-700">' + a.etiket + "</span>" +
       '<span class="text-slate-400">·</span>' +
       '<span class="' + (a.varMi ? "text-slate-600" : "text-rose-500 font-semibold") + '">' +
-      (a.varMi ? esc(a.telefon) : "telefon kayıtlı değil") + "</span>";
-    uyariKutu.textContent = a.varMi ? "" : a.etiket + " telefonu kayitli degil";
+      (a.varMi ? esc(a.telefon) : "numara kayıtlı değil") + "</span>";
+    uyariKutu.textContent = a.varMi ? "" : a.etiket + " numarası eksik";
   } else {
     bilgiKutu.innerHTML = '<span class="text-slate-400">Öğrenci seçilmedi</span>';
     uyariKutu.textContent = "";
@@ -5829,8 +5958,8 @@ function waAliciPanelGuncelle() {
 function waAliciSeciciHTML() {
   return '<div class="flex flex-wrap items-center gap-2 px-3 pt-3" id="waAliciBar">' +
     '<label class="text-[10.5px] font-extrabold uppercase tracking-wide text-slate-400 whitespace-nowrap"><i class="fa-solid fa-address-book mr-1"></i>Alıcı</label>' +
-    '<select id="waAlici" onchange="waAliciDegistir(this.value)" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-green-400/40">' +
-    '<option value="ogrenci">Öğrenci</option><option value="veli">Veli</option></select>' + /* D60-ALICI-VELI */
+    /* D64-VELI: birebir taslakların tamamı VELİ numarasına gider; seçim yok — sabit rozet. */
+    '<span id="waAlici" title="Gönderimler öğrencinin veli numarasına yapılır" class="rounded-lg border border-green-200 bg-green-50 px-2.5 py-1.5 text-[12px] font-bold text-green-700">Veli</span>' +
     '<span id="waAliciBilgi" class="text-[11.5px] inline-flex items-center gap-1.5"></span>' +
     '<span id="waAliciUyari" class="text-[11px] font-semibold text-rose-500"></span>' +
     "</div>";
@@ -5849,20 +5978,26 @@ function waUrl(metin, tel) {
    Gönder butonu disabled olur (tarayıcı tıklamayı engeller) — yalnız O kişinin gönderimi
    kapanır, DİĞER satırlar etkilenmez. Buton waGonder'e bağlı kalır (markup tekilliği).
    Grup üyeleri/sayaçlar ile mesaj şablonu DEĞİŞMEZ; yalnız satır markup'ı. */
-function waAliciSatirHTML(s, telVar) {
+function waAliciSatirHTML(s, telVar, gonderildi) {
+  /* D64-VELI: eksik numara uyarısı seçili alıcının adıyla ("Veli numarası eksik"). */
+  var uyari = waAliciBilgisi(s.id, waAliciTipi).etiket + " numarası eksik";
   return '<div class="flex items-center gap-3 rounded-xl border border-slate-100 hover:border-green-200 px-3.5 py-2.5 transition-colors" data-wa-satir="' + s.id + '">' +
     avatar(s.ad, 0) +
     '<div class="flex-1 min-w-0"><b class="text-[13px] text-slate-800 block truncate">' + esc(s.ad) + "</b>" +
     '<span class="text-[11px] text-slate-400 font-semibold">' + s.n + " ders · " + pencereAdi() + "</span>" +
-    (telVar ? "" : '<span class="ml-2 text-[10.5px] font-bold text-rose-500">Telefon kayıtlı değil</span>') +
+    (telVar ? "" : '<span class="ml-2 text-[10.5px] font-bold text-rose-500">' + uyari + "</span>") +
     "</div>" +
     (telVar
-      ? '<button onclick="waGonder(\'' + s.id + '\')" class="rounded-full bg-green-500 hover:bg-green-600 text-white text-[11.5px] font-bold px-3.5 py-2 shadow-sm transition-colors"><i class="fa-brands fa-whatsapp mr-1"></i>Gönder</button>'
-      : '<button onclick="waGonder(\'' + s.id + '\')" disabled title="' + esc(s.ad) + ' telefonu kayıtlı değil" class="rounded-full bg-slate-200 text-slate-400 cursor-not-allowed text-[11.5px] font-bold px-3.5 py-2"><i class="fa-brands fa-whatsapp mr-1"></i>Gönder</button>') +
+      ? (gonderildi
+        ? '<button onclick="waGonder(\'' + s.id + '\')" title="Bu oturumda gönderildi" class="rounded-full bg-green-100 text-green-700 border border-green-300 text-[11.5px] font-bold px-3.5 py-2 transition-colors"><i class="fa-solid fa-check mr-1"></i>Gönderildi</button>'
+        : '<button onclick="waGonder(\'' + s.id + '\')" class="rounded-full bg-green-500 hover:bg-green-600 text-white text-[11.5px] font-bold px-3.5 py-2 shadow-sm transition-colors"><i class="fa-brands fa-whatsapp mr-1"></i>Gönder</button>')
+      : '<button onclick="waGonder(\'' + s.id + '\')" disabled title="' + esc(uyari) + '" class="rounded-full bg-slate-200 text-slate-400 cursor-not-allowed text-[11.5px] font-bold px-3.5 py-2"><i class="fa-brands fa-whatsapp mr-1"></i>Gönder</button>') +
     '<button onclick="waOnizle(\'' + s.id + '\')" title="Mesaj önizlemesi" class="w-8 h-8 rounded-full border border-slate-200 text-slate-400 hover:text-indigo-600 hover:border-indigo-300 transition-colors"><i class="fa-regular fa-eye text-[12px]"></i></button>' +
     '<button onclick="waKopyalaMesaj(\'' + s.id + '\')" title="Mesaj metnini kopyala" class="w-8 h-8 rounded-full border border-slate-200 text-slate-400 hover:text-teal-600 hover:border-teal-300 transition-colors"><i class="fa-regular fa-copy text-[12px]"></i></button></div>';
 }
 
+/* D64-MODAL: bu oturumda gönderilen satırlar "Gönderildi ✓" görünümünde kalır (kalıcı kayıt YOK). */
+var waGonderilen = {};
 /* D42-WA-ALICI-TIP: son çizilen alıcı listesi (alıcı değişince satırlar bu diziden YENİDEN çizilir;
    sayaç/ders listesi YENİDEN hesaplanmaz — "N ders" ve seçim korunur). */
 var waSonDizi = [];
@@ -5874,10 +6009,10 @@ function waAliciListeHTML(dizi) {
     return '<div class="text-center py-10"><p class="text-3xl mb-2">💬</p><p class="text-[13px] text-slate-400 font-medium">Bu dönemde bilgilendirme yapılacak ders yok.</p></div>';
   }
   var icerik = dizi.map(function (s) {
-    return waAliciSatirHTML(s, waAliciBilgisi(s.id, waAliciTipi).varMi); /* seçili alıcı çözücüsü */
+    return waAliciSatirHTML(s, waAliciBilgisi(s.id, waAliciTipi).varMi, !!waGonderilen[waAktifTaslak + ":" + s.id]);
   }).join("");
   var telVarMi = dizi.some(function (x) { return waAliciBilgisi(x.id, waAliciTipi).varMi; });
-  if (!telVarMi) icerik += '<p class="text-[10.5px] text-slate-300 mt-3 text-center">Seçili alıcı için telefon kaydedilmedi — WhatsApp’ta göndermek istediğiniz kişiyi seçersiniz. Telefon eklemek için Öğrenciler sekmesini kullanın.</p>';
+  if (!telVarMi) icerik += '<p class="text-[10.5px] text-slate-300 mt-3 text-center">Seçili alıcının numarası kayıtlı değil — gönderim kapalı. Numarayı Öğrenciler sekmesinden ekleyebilirsiniz.</p>';
   return icerik;
 }
 
@@ -5893,11 +6028,22 @@ function waAliciListeTazele() {
 /* ===== D56-WA-GUN-FILTRE: Bugün/Yarın/Tümü alıcı filtresi =====
    waAc akışı korunur: filtre yalnız waGunKaynak() ile ders kaynağını daraltır;
    satır üretimi TEK waAliciListeHTML, mesaj ogrenciMesajMetni — D25/D41/D42 dokunulmadı. */
+function haftaBasiKey(k) { return addDaysKey(k, -dowIdx(k)); } /* Pazartesi başlangıçlı hafta */
+function waHaftaEtiket(b) {
+  var d1 = fromKey(b), d2 = fromKey(addDaysKey(b, 6));
+  var m1 = AYLAR[d1.getMonth()].slice(0, 3), m2 = AYLAR[d2.getMonth()].slice(0, 3);
+  return d1.getDate() + " " + m1 + " – " + d2.getDate() + " " + m2;
+}
 function waGunKaynak() {
-  /* D60-WA-GUN-DATES: 'bugun'/'yarin' geriye-uyumlu; ayrica bir TARIH (YYYY-AA-GG) seciliyse yalniz o gun. */
+  /* D60-WA-GUN-DATES: 'bugun'/'yarin' geriye-uyumlu; TARIH (YYYY-AA-GG) tek günü,
+     'hafta:YYYY-AA-GG' ise o Pazartesi'den başlayan 7 günü filtreler (haftalık toplu gönderim). */
   var g = ui.waGun || "tumu";
   if (g === "bugun") g = todayKey();
   else if (g === "yarin") g = addDaysKey(todayKey(), 1);
+  if (String(g).indexOf("hafta:") === 0) {
+    var b = String(g).slice(6), e = addDaysKey(b, 6);
+    return penceredeDersler().filter(function (l) { return l.durum !== "iptal" && l.tarih >= b && l.tarih <= e; });
+  }
   if (/^\d{4}-\d{2}-\d{2}$/.test(g)) return penceredeDersler().filter(function (l) { return l.durum !== "iptal" && l.tarih === g; });
   return null;
 }
@@ -5913,18 +6059,54 @@ function waGunEtiket(k) {
   var d = fromKey(k);
   return GUN_KISA[dowIdx(k)] + " " + d.getDate() + " " + AYLAR[d.getMonth()].slice(0, 3);
 }
-function waGunBarHTML() {
-  /* D60B-BAR-UYUM: eski 'bugun'/'yarin' degerleri tarihe cevrilir; ilgili tarih pill'i aktif olur. */
+/* Seçili filtrenin alt başlık etiketi (Tümü → boş). */
+function waGunFiltreEtiket() {
   var g = ui.waGun || "tumu";
   if (g === "bugun") g = todayKey();
   else if (g === "yarin") g = addDaysKey(todayKey(), 1);
+  if (String(g).indexOf("hafta:") === 0) return " · Hafta " + waHaftaEtiket(String(g).slice(6));
+  if (/^\d{4}-\d{2}-\d{2}$/.test(g)) return " · " + waGunEtiket(g);
+  return "";
+}
+function waPillHTML(deger, etiket, aktif, ekBaslik) {
   var cls = "text-[10px] font-semibold border rounded-full px-2 py-1 mr-1 mb-1 inline-block ";
-  var h = "<button data-gun=\"tumu\" onclick='waGunSec(this.getAttribute(\"data-gun\"))' class=\"" + cls + (g === "tumu" ? "bg-teal-600 text-white border-teal-600" : "text-slate-500 border-slate-200 hover:bg-slate-50") + "\">Tümü</button>";
+  return "<button data-gun=\"" + deger + "\" onclick='waGunSec(this.getAttribute(\"data-gun\"))'" + (ekBaslik ? ' title="' + ekBaslik + '"' : "") + ' class="' + cls + (aktif ? "bg-teal-600 text-white border-teal-600" : "text-slate-500 border-slate-200 hover:bg-slate-50") + '">' + etiket + "</button>";
+}
+function waGunBarHTML() {
+  /* D60B-BAR-UYUM: eski 'bugun'/'yarin' değerleri tarihe çevrilir.
+     D64-HAFTA: Tümü · Bu Hafta · (başka hafta seçiliyse o hafta) · tarihli gün pill'leri. */
+  var g = ui.waGun || "tumu";
+  if (g === "bugun") g = todayKey();
+  else if (g === "yarin") g = addDaysKey(todayKey(), 1);
+  var buHafta = "hafta:" + haftaBasiKey(todayKey());
+  var h = waPillHTML("tumu", "Tümü", g === "tumu");
+  h += waPillHTML(buHafta, "Bu Hafta", g === buHafta, "Bu haftanın tüm dersleri");
+  if (String(g).indexOf("hafta:") === 0 && g !== buHafta) h += waPillHTML(g, waHaftaEtiket(String(g).slice(6)), true, "Seçili hafta");
   waGunListe().forEach(function (k) {
-    var aktif = g === k;
-    h += "<button data-gun=\"" + k + "\" onclick='waGunSec(this.getAttribute(\"data-gun\"))' title=\"" + gunAdi(k) + "\" class=\"" + cls + (aktif ? "bg-teal-600 text-white border-teal-600" : "text-slate-500 border-slate-200 hover:bg-slate-50") + "\">" + waGunEtiket(k) + "</button>";
+    h += waPillHTML(k, waGunEtiket(k), g === k, gunAdi(k));
   });
   return h;
+}
+/* D64-TASLAK: penceredeki taslak seçici — Ayarlar kartıyla AYNI depoyu kullanır. */
+function waTaslakBarHTML() {
+  return WA_TASLAK_LISTE.map(function (t) {
+    var aktif = t[0] === waAktifTaslak;
+    return "<button data-taslak=\"" + t[0] + "\" onclick='waTaslakSec(this.getAttribute(\"data-taslak\"))' class=\"rounded-full px-2.5 py-1 text-[10.5px] font-bold border transition-colors " + (aktif ? "bg-green-500 text-white border-green-500" : "text-slate-500 border-slate-200 hover:bg-slate-50") + "\">" + t[1] + "</button>";
+  }).join("");
+}
+function waTaslakSec(kod) {
+  waAktifTaslak = waTaslakKodu(kod);
+  waTaslakTazele();
+  if (waAktifOgrenciId) waOnizle(waAktifOgrenciId);
+}
+/* Modal açıksa taslak seçici + satırlar (gönderildi damgaları) + önizleme ANINDA tazelenir. */
+function waTaslakTazele() {
+  var m = $("waModal");
+  if (!m || !m.classList || !m.classList.contains || m.classList.contains("hidden")) return;
+  var bar = $("waTaslakBar");
+  if (bar) bar.innerHTML = waTaslakBarHTML();
+  waAliciListeTazele();
+  if (waAktifOgrenciId) waOnizle(waAktifOgrenciId);
 }
 function waGunSec(g) { ui.waGun = g; waAc(); }
 /* ===== /D56-WA-GUN-FILTRE ===== */
@@ -5947,13 +6129,14 @@ function waAc() {
     });
   });
   var dizi = Object.keys(sayac).map(function (k) { return sayac[k]; }).sort(function (a, b) { return b.n - a.n; });
-  $("waAlt").textContent = pencereAdi() + (/^\d{4}-\d{2}-\d{2}$/.test(ui.waGun || "") ? " · " + waGunEtiket(ui.waGun) : (ui.waGun === "bugun" ? " · Bugün" : (ui.waGun === "yarin" ? " · Yarın" : ""))) + " · " + dizi.length + " öğrenci";
-  /* WA-ALICI-YAMASI: her açılışta alıcı varsayılan "ogrenci"; D42: satır durumu bu alıcıya göre çizilir. */
-  waAliciTipi = "ogrenci";
+  $("waAlt").textContent = pencereAdi() + waGunFiltreEtiket() + " · " + dizi.length + " öğrenci";
+  /* D64-VELI: her açılışta alıcı "veli"; D42: satır durumu bu alıcıya göre çizilir. */
+  waAliciTipi = "veli";
   waAktifOgrenciId = null;
   waSonDizi = dizi; /* D42-WA-ALICI-TIP: alıcı değişince satırlar bu diziden YENİDEN çizilir (sayaç korunur) */
   $("waIcerik").innerHTML = waAliciListeHTML(dizi);
   var __waBar = $("waGunBar"); if (__waBar) __waBar.innerHTML = waGunBarHTML(); /* D42-WA-ALICI-TIP: satır TEK üreticiden + SEÇİLİ ALICIYA göre */
+  var __tBar = $("waTaslakBar"); if (__tBar) __tBar.innerHTML = waTaslakBarHTML(); /* D64-TASLAK */
   /* seçici bar: innerHTML yazımı her açılışta eskiyi temizlediği için yalnız burada TEK kez kurulur
      (duplicate imkânsız); gerçek DOM'da yoksa afterbegin eklenir, mini-DOM stub'larda noop. */
   if (document.getElementById("waIcerik") && document.getElementById("waIcerik").insertAdjacentHTML) {
@@ -5968,7 +6151,7 @@ function waKapat() {
   $("waModal").classList.add("hidden");
   /* WA-ALICI-YAMASI: state temizle — alici seçimi yalnız bellek içi, kalıcı kayıt YOK */
   waAktifOgrenciId = null;
-  waAliciTipi = "ogrenci";
+  waAliciTipi = "veli";
 }
 
 /* WA-ONIZLEME-YAMASI: Ortak tekil onizleme paneli (id sabit; mesaj metni ASLA burada yeniden üretilmez,
@@ -6002,18 +6185,29 @@ function waGonder(ogrenciId) {
   var metin = ogrenciMesajMetni(ogrenciId);
   if (!metin) { toast("Bu öğrencinin seçili dönemde dersi yok.", "uyari"); return; }
   var a = waAliciBilgisi(ogrenciId, waAliciTipi); /* WA-ALICI-YAMASI: seçili alıcı — fallback YOK */
-  if (!a.varMi) { toast(a.etiket + " telefonu kayitli degil", "uyari"); return; }
+  if (!a.varMi) { toast(a.etiket + " numarası eksik", "uyari"); return; }
   window.open(waUrl(metin, a.telefon), "_blank");
-  waKapat();
+  /* D64-MODAL: gönderimden sonra pencere KAPANMAZ (yalnız X / Kapat kapatır);
+     satır açık yeşil + ✓ "Gönderildi" olur, böylece kime yazıldığı görsel olarak izlenir. */
+  waGonderilen[waAktifTaslak + ":" + ogrenciId] = 1;
+  waAliciListeTazele();
 }
 function waSatir(lid) {
   var l = DB.dersler.find(function (x) { return x.id === lid; });
   if (!l) return;
-  waGonder(l.ogrenciId || "");
-  if (!l.ogrenciId) {
-    var o2 = DB.ogrenciler.find(function (x) { return kucuk(x.ad) === kucuk(l.ogrenciAd); });
-    if (o2) waGonder(o2.id);
+  /* D64-HAFTA: tablodaki WP ikonu yalnız o günü değil, dersin HAFTASINI filtreler;
+     tablo de o haftaya gider (ders zaten görünürse değişiklik yok), pencerede mesaj o
+     öğrencinin o haftaki TÜM derslerini düzenli biçimde içerir. */
+  if (l.tarih) {
+    ui.filtre = "hafta";
+    ui.anchor = l.tarih;
+    ui.waGun = "hafta:" + haftaBasiKey(l.tarih);
+    if (typeof yenile === "function") yenile();
   }
+  waAc();
+  if (l.ogrenciId) { waOnizle(l.ogrenciId); return; }
+  var o2 = DB.ogrenciler.find(function (x) { return kucuk(x.ad) === kucuk(l.ogrenciAd); });
+  if (o2) waOnizle(o2.id);
 }
 function waKopyalaMesaj(ogrenciId) {
   var metin = ogrenciMesajMetni(ogrenciId);
@@ -6768,7 +6962,7 @@ donemOnarimPlanla(); /* DONEM-DOM-DÜZELTMESİ: boot'un en son noktası — obse
 /* DONEM-DOM-SELF-CHECK: yalnızca BİR KEZ, onarım zinciri bittikten sonra (setTimeout 0) raporlar — render döngüsünde DEĞİL. */
 setTimeout(donemOzDenetim, 0);
 document.addEventListener("keydown", function (e) {
-  if (e.key === "Escape") { onayKapat(); waKapat(); pngKapat(); }
+  if (e.key === "Escape") { onayKapat(); pngKapat(); } /* D64-MODAL: Escape WhatsApp penceresini kapatmaz */
 });
 
 /* EXCEL-UI-YAMASI: csvYonetimKartHTML içindeki çift artı (unary + → NaN) giderildi ve EK-DERS satırına eksik artı eklendi. Etiket/buton/CSV davranışı değişmedi. */

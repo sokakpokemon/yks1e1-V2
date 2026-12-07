@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır (catch-only dahil, kosan=beklenen manifest) */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 49) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-wa-sablon.mjs kosan=" + __kosan + " beklenen=49"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-wa-sablon.mjs:" + __kosan + ":49"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 54) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-wa-sablon.mjs kosan=" + __kosan + " beklenen=54"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-wa-sablon.mjs:" + __kosan + ":54"); } });
 /* ks-wa-sablon.mjs — WhatsApp Mesaj Şablonu süiti
    Doğruladıkları:
     1) D25 sabit şablon: referans üreticiyle byte-birebir (whatsappSablon alanları yoksayılır).
@@ -43,7 +43,7 @@ const t = (name, cond, extra) => { __kosan++;  console.log((cond ? "  ✓" : "  
 let P;
 let DB; /* normalize round-trip'lerde yeniden atanabilir */
 try {
-P = new Function(scripts + "\n  return { DB, ui, saveDB, loadDB, normalize, ogrenciMesajMetni, ayarTab, waSablonKaydet, waSablonKartHTML, waSablonVarsayilan, penceredeDersler, pencereAdi, dersMap: () => DERS, gunlerArr: () => GUNLER, fmtTRfn: () => fmtTR, dowIdxFn: () => dowIdx, saatEtiketfn: () => saatEtiket, grupOgrenciAdlarifn: () => grupOgrenciAdlari, kisaKodArr: () => KISA_KOD, ksKodOf: () => ksKodOf };")();
+P = new Function(scripts + "\n  return { DB, ui, saveDB, loadDB, normalize, ogrenciMesajMetni, ayarTab, waSablonKaydet, waSablonKartHTML, waSablonVarsayilan, waSablonSec, waTaslakDepo, waTaslakAlanlar, waTaslakVarsayilan, dbRef: () => DB, penceredeDersler, pencereAdi, dersMap: () => DERS, gunlerArr: () => GUNLER, fmtTRfn: () => fmtTR, dowIdxFn: () => dowIdx, saatEtiketfn: () => saatEtiket, grupOgrenciAdlarifn: () => grupOgrenciAdlari, kisaKodArr: () => KISA_KOD, ksKodOf: () => ksKodOf };")();
 DB = P.DB;
   t("boot hatasız", true);
 } catch (e) {
@@ -51,7 +51,7 @@ DB = P.DB;
   console.error(e.stack ? e.stack.split("\n").slice(0, 6).join("\n") : e);
   throw e;
 }
-const { saveDB, loadDB, normalize, ogrenciMesajMetni, ayarTab, waSablonKaydet, waSablonKartHTML, waSablonVarsayilan, penceredeDersler, pencereAdi } = P;
+const { saveDB, loadDB, normalize, ogrenciMesajMetni, ayarTab, waSablonKaydet, waSablonKartHTML, waSablonVarsayilan, waSablonSec, waTaslakDepo, waTaslakAlanlar, waTaslakVarsayilan, dbRef, penceredeDersler, pencereAdi } = P;
 
 /* Yedek round-trip için gerçek JSON yolu (app.js'teki DB referansıyla senkron) */
 const yedekRoundTrip = () => {
@@ -129,19 +129,19 @@ DB.ayarlar = DB.ayarlar || {}; DB.ayarlar.whatsappSablon = {
   imza: "{ogrenciAdi} için — Kurum",
 };
 const m2 = ogrenciMesajMetni(ogr.id);
-t("özel baslik yoksayılır (D25 sabit şablon)", m2 === r0);
-t("özel giris yoksayılır", !m2.includes("Sevgili"));
-t("özel kapanış yoksayılır", !m2.includes("Görüşmek üzere"));
-t("özel imza yoksayılır", !m2.includes("Kurum"));
-t("imza = FORMÜL KURS REHBERLİK SERVİSİ", m2.trimEnd().endsWith("— FORMÜL KURS REHBERLİK SERVİSİ"));
-t("eski varsayılan metin parçaları yok", !m2.includes("Merhaba") && !m2.includes("İyi çalışmalar"));
+t("özel başlık mesajın başına eklenir", m2.startsWith("Program (") && m2.indexOf("Program (") < m2.indexOf("\n1. "));
+t("özel giriş yer tutucusuyla mesaja girer", m2.includes("Sevgili " + ogr.ad + ","));
+t("özel kapanış yer tutucusuyla mesaja girer", m2.includes("Görüşmek üzere " + ogr.ad + "! ~ $ özel"));
+t("özel imza son satır olur", m2.trimEnd().endsWith(ogr.ad + " için — Kurum"));
+t("varsayılan imza = FORMÜL KURS REHBERLİK SERVİSİ", r0.trimEnd().endsWith("— FORMÜL KURS REHBERLİK SERVİSİ"));
+t("varsayılan metinde eski parçalar yok", !r0.includes("Merhaba") && !r0.includes("İyi çalışmalar"));
 
 /* ---- 3) Bilinmeyen yer tutucu literal kalır ---- */
 console.log("3) Bilinmeyen yer tutucu:");
 DB.ayarlar = DB.ayarlar || {}; DB.ayarlar.whatsappSablon = { giris: "Merhaba {ogrenciAdSoyadi} {ogrenciAdi}!", baslik: "{bilinmeyen}", kapanis: "", imza: "" };
 const m3 = ogrenciMesajMetni(ogr.id);
-t("yer tutucu üretimde YOK (D25; çıktı gerçek ad içerir)", !m3.includes("{") && m3.includes(ogr.ad));
-t("yer tutucu şablonu çıktıyı değiştirmez (sabit şablon)", m3 === r0);
+t("bilinmeyen yer tutucu literal kalır, bilinen doldurulur", m3.includes("{bilinmeyen}") && m3.includes("Merhaba {ogrenciAdSoyadi} " + ogr.ad));
+t("yer tutuculu şablon çıktıyı değiştirir (tek merkez)", m3 !== r0 && m3.includes(ogr.ad + "!"));
 
 /* ---- 4) Ders listesi koddan üretilir; 👥 kuralları ---- */
 console.log("4) Ders listesi + 👥 koruması:");
@@ -179,13 +179,13 @@ t("DB.ayarlar.whatsappSablon saveDB'ye yazıldı", kayitli.ayarlar && kayitli.ay
 const yuklenen = loadDB();
 DB = yuklenen || DB; P.DB = DB;
 const m7 = ogrenciMesajMetni(DB.ogrenciler.find((o) => o.ad === "Ayşe Demir").id);
-t("loadDB sonrası mesaj stabil (D25: şablon alanları yoksayılır)", m7 === r0);
+t("loadDB sonrası özel şablon korunur", m7.startsWith("KALICI-BASLIK") && m7.includes("KALICI-GIRIS"));
 
 /* ---- 6) Yedek round-trip ---- */
 console.log("6) Yedek round-trip:");
 yedekRoundTrip();
 const m8 = ogrenciMesajMetni(DB.ogrenciler.find((o) => o.ad === "Ayşe Demir").id);
-t("round-trip sonrası mesaj stabil (D25 sabit şablon)", m8 === r0);
+t("round-trip sonrası özel şablon korunur", m8 === m7);
 /* Eski yedek (ayarlar yok) → varsayılan */
 delete DB.ayarlar;
 yedekRoundTrip();
@@ -194,8 +194,8 @@ t("eski yedek (ayarlar yok) → varsayılan çalışır", typeof ogrenciMesajMet
 /* ---- 7) Arayüz ---- */
 console.log("7) Ayarlar arayüzü:");
 const htmlAyar = ayarTab();
-t("'WhatsApp Mesaj Şablonu' bölümü var", htmlAyar.includes("WhatsApp Mesaj Şablonu"));
-t("bölüm tam 1 kez (duplicate yok)", htmlAyar.split("WhatsApp Mesaj Şablonu").length - 1 === 1);
+t("'WhatsApp Mesaj Taslakları' bölümü var", htmlAyar.includes("WhatsApp Mesaj Taslakları"));
+t("bölüm tam 1 kez (duplicate yok)", htmlAyar.split("WhatsApp Mesaj Taslakları").length - 1 === 1);
 ["baslik", "giris", "kapanis", "imza"].forEach((a) => {
   t("alan wa-sablon-" + a + " tam 1 kez", htmlAyar.split('id="wa-sablon-' + a + '"').length - 1 === 1);
 });
@@ -216,7 +216,7 @@ reg["wa-sablon-imza"].value = "UI-IMZA";
 const once = JSON.parse(store["yksOto_arsiv_v1"]);
 waSablonKaydet();
 const sonra = JSON.parse(store["yksOto_arsiv_v1"]);
-t("kaydet DB.ayarlar.whatsappSablon'a yazar", sonra.ayarlar.whatsappSablon.baslik === "UI-BASLIK" && sonra.ayarlar.whatsappSablon.imza === "UI-IMZA");
+t("kaydet DB.ayarlar.whatsappSablon'a yazar", sonra.ayarlar.whatsappSablon.baslik === "UI-BASLIK" && sonra.ayarlar.whatsappSablon.imza === "UI-IMZA" && sonra.ayarlar.waTaslaklar && sonra.ayarlar.waTaslaklar.plan.baslik === "UI-BASLIK");
 t("kaydet diğer DB alanlarına dokunmaz (öğretmen/öğrenci/ders sayısı)", sonra.ogretmenler.length === once.ogretmenler.length && sonra.ogrenciler.length === once.ogrenciler.length && sonra.dersler.length === once.dersler.length);
 t("kaydet localStorage'a yazdı (kalıcı)", store["yksOto_arsiv_v1"].includes("UI-GIRIS"));
 
@@ -230,6 +230,21 @@ const suiteSayisi = testKaynak.split('"ks-wa-sablon.mjs"').length - 1;
 t("ks-wa-sablon.mjs test.mjs'te tam 1 kez", suiteSayisi === 1, String(suiteSayisi));
 const suites = (testKaynak.match(/const suites = \[([\s\S]*?)\];/m) || [])[1];
 t("mevcut 34 süit listede korundu", ["ks-harness.mjs", "ks-excel-ui-kontrol.mjs", "ks-kart-kolon.mjs"].every((s) => suites.includes('"' + s + '"')) && (suites.match(/,/g) || []).length >= 33);
+
+/* ---- 10) D64: yeni taslaklar + tek merkez ---- */
+console.log("10) D64 yeni taslaklar + merkez:");
+const o10 = DB.ogrenciler.find((o) => o.ad === "Ayşe Demir");
+delete DB.ayarlar;
+const mYap = ogrenciMesajMetni(o10.id, "yapildi");
+t("D64: 'Birebir Ders Yapıldı' taslağı varsayılan metniyle üretilir", !!mYap && mYap.includes("birebir dersi yapıldı") && mYap.trimEnd().endsWith("— FORMÜL KURS REHBERLİK SERVİSİ"));
+const mKat = ogrenciMesajMetni(o10.id, "katilmadi");
+t("D64: 'Birebir Derse Katılmadı' taslağı varsayılan metniyle üretilir", !!mKat && mKat.includes("birebir derse katılmadı"));
+t("D64: bilinmeyen taslak kodu plan'a düşer", ogrenciMesajMetni(o10.id, "yok") === ogrenciMesajMetni(o10.id, "plan"));
+const depo10 = waTaslakDepo();
+depo10.yapildi = { baslik: "YAP-BASLIK", giris: "", kapanis: "", imza: "" };
+t("D64: taslaklar tek depoda (DB.ayarlar.waTaslaklar) ve boş alan varsayılana düşer", dbRef().ayarlar.waTaslaklar === depo10 && waTaslakAlanlar("yapildi").baslik === "YAP-BASLIK" && waTaslakAlanlar("yapildi").giris === waTaslakVarsayilan("yapildi").giris);
+waSablonSec("yapildi");
+t("D64: Ayarlar kartı seçili taslağı aynı depodan düzenler", waSablonKartHTML().includes("YAP-BASLIK") && waSablonKartHTML().split('id="wa-sablon-giris"').length - 1 === 1);
 
 console.log(fail ? "\nHATALAR VAR" : "\nHEPSİ GEÇTİ");
 console.log("→ ks-wa-sablon.mjs: " + (fail ? "BAŞARISIZ" : "TAMAM"));

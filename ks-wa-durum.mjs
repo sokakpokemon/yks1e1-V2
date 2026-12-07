@@ -127,7 +127,7 @@ t("grup üyesi listede ama iptal dersi gösterilmiyor", !(zMesaj || "").includes
 /* 5) Önizleme = gönderme metni (tek kaynak) */
 console.log("5) Önizleme = gönderme:");
 DB.ayarlar = { whatsappSablon: { baslik: "TEK-KAYNAK-BASLIK", giris: "TEK-KAYNAK-GIRIS", kapanis: "TEK-KAYNAK-KAPANIS", imza: "TEK-KAYNAK-IMZA" } };
-const mTek = ogrenciMesajMetni(ayse.id); /* D25: şablon alanları yoksayılır; mTek = sabit şablon */
+const mTek = ogrenciMesajMetni(ayse.id); /* WA-TASLAK-MERKEZ: şablon alanları mesaja girer; mTek = tek kaynak */
 reg["waOnizlemeMetin"] = elStub("waOnizlemeMetin");
 reg["waOnizlemePanel"] = elStub("waOnizlemePanel");
 waOnizle(ayse.id);
@@ -139,10 +139,10 @@ const eskiOpen = global.window.open;
 global.window.open = (u) => { yakalanan.push(u); return null; };
 waGonder(ayse.id);
 t("boş telefonda waGonder engellenir (window.open yok)", yakalanan.length === 0);
-ayse.tel = "05559998877";
+ayse.tel = "05559998877"; ayse.veliTel = "05559998877"; /* D64-VELI: birebir gönderim veli numarasına gider */
 waGonder(ayse.id);
 global.window.open = eskiOpen;
-t("waGonder waUrl metni = ogrenciMesajMetni (TEK-KAYNAK şablonu yoksayıldı)", yakalanan.length === 1 && yakalanan[0].includes(encodeURIComponent(mTek).slice(0, 80)));
+t("waGonder waUrl metni = ogrenciMesajMetni (tek kaynak)", yakalanan.length === 1 && yakalanan[0].includes(encodeURIComponent(mTek).slice(0, 80)));
 /* kopyala akışı stub navigator.clipboard */
 let kopyalanan = null;
 globalThis.navigator.clipboard = { writeText: (s) => { kopyalanan = s; return Promise.resolve(); } };

@@ -113,7 +113,7 @@ t("telefonu olmayan üye davranışı: waGonder varMi=false fallback YOK (kaynak
 function waGonderKaynakKaniti() {
   const src = readFileSync("app.js", "utf8");
   const m = src.match(/function waGonder\(ogrenciId\) \{[\s\S]*?\n\}/);
-  return !!m && m[0].includes("a.varMi") && m[0].includes("telefonu kayitli degil");
+  return !!m && m[0].includes("a.varMi") && m[0].includes("numarası eksik");
 }
 
 /* ================= C) ogrenciMesajMetni: üye mesajları ================= */

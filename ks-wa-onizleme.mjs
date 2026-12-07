@@ -118,9 +118,9 @@ DB.ayarlar = DB.ayarlar || {};
 const eskiSab = DB.ayarlar.whatsappSablon;
 DB.ayarlar.whatsappSablon = { giris: "{ogrenciAdi} <b>kalın değil</b> { }", baslik: "", kapanis: "", imza: "" };
 waOnizle(ilk.id);
-t("literal { } üretimde YOK (D25 sabit şablon; gerçek ad literal)", !metinKutu.textContent.includes("{") && metinKutu.textContent.includes("Değerli öğrencimiz"));
+t("taslak alanı mesaja girer (bilinen yer tutucu doldurulur, bilinmeyen literal kalır)", metinKutu.textContent.includes(ilk.ad + " <b>kalın değil</b>") && metinKutu.textContent.includes("{ }"));
 /* HTML enjeksiyon yok: <b> etiketi DOM'a çocuK element olarak YORUMLANMAZ (textContent saf metin) */
-t("HTML markup yok (textContent saf; <b> markup üretilmez)", !metinKutu.textContent.includes("<b>"));
+t("taslak metni textContent ile basılır (DOM element enjekte edilmez)", metinKutu.children.length === 0 && metinKutu.textContent.includes("<b>"));
 t("waOnizle innerHTML ATAMASI kullanmıyor (kaynak kanıtı)", !/\.innerHTML\s*=/.test((appKaynak.split("function waOnizle(ogrenciId)")[1] || "").split("function waGonder(")[0]));
 DB.ayarlar.whatsappSablon = eskiSab;
 

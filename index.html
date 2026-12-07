@@ -396,7 +396,8 @@
 
 <!-- ============ WHATSAPP MODALI ============ -->
 <div id="waModal" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center p-4">
-  <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onclick="waKapat()"></div>
+  <!-- D64-MODAL: arka plan tıklaması KAPATMAZ; kapatma yalnız X ve Kapat butonuyla. -->
+  <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]"></div>
   <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-lg belir overflow-hidden">
     <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
       <div class="flex items-center gap-2.5">
@@ -408,6 +409,8 @@
       </div>
       <button onclick="waKapat()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-400"><i class="fa-solid fa-xmark"></i></button>
     </div>
+    <!-- D64-TASLAK: pencere taslak seçici — Ayarlar kartıyla AYNI depoyu okur/yazar -->
+      <div id="waTaslakBar" class="px-3 pt-2.5 pb-0 flex flex-wrap gap-1.5 items-center"></div>
     <!-- D56-WA-GUN-FILTRE -->
       <div id="waGunBar" class="px-3 pt-2.5 pb-0.5 flex flex-wrap gap-1.5 items-center"></div>
       <div id="waIcerik" class="p-3 max-h-[60vh] overflow-y-auto"></div>
@@ -418,6 +421,11 @@
           <span id="waOnizlemeBaslik" class="text-[11px] font-bold text-indigo-700 truncate max-w-[60%]"></span>
         </div>
         <pre id="waOnizlemeMetin" class="mx-3 mb-3 rounded-lg bg-white border border-indigo-100 px-3 py-2.5 text-[11.5px] leading-relaxed text-slate-700 whitespace-pre-wrap font-sans overflow-x-auto">Önizlemek için bir öğrenci seçin</pre>
+      </div>
+      <!-- D64-MODAL: tek kapatma yolu — X (üst sağ) ve bu Kapat butonu -->
+      <div class="flex items-center justify-between gap-2 px-5 py-3 border-t border-slate-100">
+        <span class="text-[10.5px] text-slate-400 font-semibold"><i class="fa-solid fa-circle-info mr-1"></i>Gönderimden sonra pencere açık kalır.</span>
+        <button onclick="waKapat()" class="rounded-full px-4 py-2 text-[12.5px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">Kapat</button>
       </div>
   </div>
 </div>
@@ -439,7 +447,7 @@
 <!-- ============ BİLDİRİM ============ -->
 <div id="toastAlan" class="no-print fixed bottom-5 right-5 z-[60] flex flex-col gap-2 items-end"></div>
 
-<script src="app.js?v=caeea2e7422d21b4"></script>
+<script src="app.js?v=734f37f8754e35a6"></script>
 
 <script>
 /* ============ TAKİP SEKME DESTEĞİ — SINIF BAZLI YOKLAMA (eklendi — mevcut fonksiyonlara dokunmaz) ============ */
@@ -1435,7 +1443,7 @@
   gosterAlt("yoklama");
 })();
 </script>
-<script src="takip-sistem.js?v=0e819124d07d7774"></script>
+<script src="takip-sistem.js?v=6db7055c424c44a1"></script>
 <!-- D67-OTOMATIK-YEDEK: D66 sarmalayıcısının EN DIŞINA kurulan IndexedDB yedek katmanı (en son yüklenir) -->
 <script src="depo-indexeddb.js?v=1"></script>
 

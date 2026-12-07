@@ -40,9 +40,9 @@ export const manifest = {
   "ks-kart-kolon.mjs": 56,
   "ks-brans-ders-kurali.mjs": 54,
   "ks-excel-ui-kontrol.mjs": 34,
-  "ks-wa-sablon.mjs": 49,
+  "ks-wa-sablon.mjs": 54, /* D64-TASLAK: +5 (yapildi/katilmadi varsayılanları + tek depo + kart seçimi) */
   "ks-wa-onizleme.mjs": 36,
-  "ks-wa-durum.mjs": 38,  "ks-wa-alici.mjs": 70,
+  "ks-wa-durum.mjs": 38,  "ks-wa-alici.mjs": 75, /* D64-MODAL/HAFTA: +5 (kapanmama + Gönderildi damgası + veli eksik rozeti + hafta filtresi + WP ikonu) */
  /* D41-TELEFON +7 → 56 (telefonsuz satır rozeti + Gönder disabled); D42-WA-ALICI-TIP +6 → 62 (satır durumu SEÇİLİ ALICIYA göre + liste tazeleme); D56-WA-GUN-FILTRE +7 → 69 (waGunKaynak gün filtresi + waGunBar üretimi/çizimi) */
   "ks-excel-k-import.mjs": 23,
   "ks-kadro-kolon.mjs": 62,

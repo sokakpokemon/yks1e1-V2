@@ -352,14 +352,14 @@
     odev: ["yapildi", "yapmadi", "eksik", "gec"],
     kutuphane: ["geldi", "gelmedi", "gec"],
     sinav: ["girdi", "girmedi"],
-    birebir: ["plan"]
+    birebir: ["plan", "yapildi", "katilmadi"]
   };
   var __waTaslakDurumAdlari = {
     yoklama: { geldi: "✅ Geldi", gelmedi: "❌ Gelmedi", gec: "⏰ Geç Kaldı" },
     odev: { yapildi: "✅ Yapıldı", yapmadi: "❌ Yapmadı", eksik: "⚠️ Eksik", gec: "⏰ Geç Teslim" },
     kutuphane: { geldi: "✅ Geldi", gelmedi: "❌ Gelmedi", gec: "⏰ Geç Kaldı" },
     sinav: { girdi: "✅ Girdi", girmedi: "❌ Girmedi" },
-    birebir: { plan: "Ders Planı Bildirimi" }
+    birebir: { plan: "Birebir Ders Planı", yapildi: "Birebir Ders Yapıldı", katilmadi: "Birebir Derse Katılmadı" }
   };
 
   var varsayilanTaslaklar = {
@@ -385,7 +385,9 @@
     },
     /* BIREBIR-TASLAK: tek durum (plan) — {ad}, {sinif}, {dersler} doldurulur. */
     birebir: {
-      plan: "Değerli öğrencimiz {ad},\n\nBirebir ders programın aşağıdaki gibidir:\n\n{dersler}\n\nBu dersler, eksiklerini tamamlaman ve hedeflerine biraz daha yaklaşman için planlandı.\nDers saatinden birkaç dakika önce hazır olman yeterli. Anlamadığın veya zorlandığın konuları öğretmeninle paylaşmayı unutma.\nSen çalışmaya devam et, biz de bu süreçte yanında olalım.\nGüzel çalışmalar, başarılar dileriz.\n— FORMÜL KURS REHBERLİK SERVİSİ"
+      plan: "Değerli öğrencimiz {ad},\n\nBirebir ders programın aşağıdaki gibidir:\n\n{dersler}\n\nBu dersler, eksiklerini tamamlaman ve hedeflerine biraz daha yaklaşman için planlandı.\nDers saatinden birkaç dakika önce hazır olman yeterli. Anlamadığın veya zorlandığın konuları öğretmeninle paylaşmayı unutma.\nSen çalışmaya devam et, biz de bu süreçte yanında olalım.\nGüzel çalışmalar, başarılar dileriz.\n— FORMÜL KURS REHBERLİK SERVİSİ",
+      yapildi: "Değerli velimiz, {ad} adlı öğrencimizin aşağıdaki birebir dersi yapıldı.\n\n{dersler}\n\nKatılımı için teşekkür eder, iyi çalışmalar dileriz.\n— FORMÜL KURS REHBERLİK SERVİSİ",
+      katilmadi: "Değerli velimiz, {ad} adlı öğrencimiz aşağıdaki birebir derse katılmadı.\n\n{dersler}\n\nBilgilerinize sunar, iyi çalışmalar dileriz.\n— FORMÜL KURS REHBERLİK SERVİSİ"
     }
   };
 
@@ -454,11 +456,16 @@
     var govde = document.getElementById("__waTaslakGovde");
     if (!govde) return;
     var html;
-    /* BIREBIR-TASLAK: bu sekmede tek uzun textarea (plan) + {dersler} değişkeni notu. */
+    /* D64-TASLAK: birebir metinleri app.js deposundan CANLI okunur; düzenleme tek noktadan. */
     if (kat === "birebir") {
-      html = '<div style="font-size:11px;color:#64748b;margin-bottom:12px;">Değişkenler: {ad} (Öğrenci Adı), {sinif}, {dersler} (ders listesi). Bu değişkenler gönderim anında otomatik doldurulur.</div>' +
-        '<label style="display:block;font-size:11px;font-weight:700;color:#0f766e;margin-bottom:4px;">' + __waTaslakDurumAdlari.birebir.plan + '</label>' +
-        '<textarea id="__t_birebir_plan" style="width:100%;height:200px;margin-bottom:10px;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-family:inherit;font-size:12px;resize:vertical;">' + __waTaslakEsc((t.birebir && t.birebir.plan) || "") + '</textarea>';
+      var birebirKodlar = [["plan", "Birebir Ders Planı"], ["yapildi", "Birebir Ders Yapıldı"], ["katilmadi", "Birebir Derse Katılmadı"]];
+      html = '<div style="font-size:11px;color:#64748b;margin-bottom:12px;">Bu taslaklar TEK merkezden yönetilir: buradaki metinler WhatsApp Bilgilendirmesi penceresiyle aynı kaynaktan gelir. Düzenleme yaptığınızda iki taraf da anında güncellenir.</div>' +
+        '<button type="button" onclick="window.waTaslakDuzenle()" style="width:100%;background:#14b8a6;color:#fff;padding:9px;border:none;border-radius:8px;font-weight:700;cursor:pointer;margin-bottom:12px;">✏️ Birebir Taslaklarını Düzenle</button>';
+      birebirKodlar.forEach(function (kk) {
+        var metin = (typeof window.waTaslakOnizle === "function") ? window.waTaslakOnizle(kk[0]) : ((t.birebir && t.birebir[kk[0]]) || "");
+        html += '<label style="display:block;font-size:11px;font-weight:700;color:#0f766e;margin-bottom:4px;">' + kk[1] + '</label>' +
+          '<pre style="width:100%;white-space:pre-wrap;margin:0 0 12px;padding:8px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;font-family:inherit;font-size:12px;color:#334155;">' + __waTaslakEsc(metin) + '</pre>';
+      });
     } else {
       html = '<div style="font-size:11px;color:#64748b;margin-bottom:12px;">Değişkenler: {ad} (Öğrenci Adı), {sinif}, {ders}. Bu değişkenler gönderim anında otomatik doldurulur.</div>';
       __waTaslakDurumlari[kat].forEach(function (durum) {
@@ -505,9 +512,8 @@
 
   window.__waTaslakKaydet = function() {
     var t = __waTaslakDegerleriTopla();
-    /* BIREBIR-TASLAK: birebir sekmesi açıkken tek textarea'dan okunur (diğer sekmelerde dokunulmaz). */
-    var birebirEl = document.getElementById("__t_birebir_plan");
-    if (birebirEl) t.birebir = { plan: birebirEl.value };
+    /* D64-TASLAK: birebir taslakları app.js deposunda düzenlenir; buradaki kaydetme onlara DOKUNMAZ. */
+    delete t.birebir;
     __waTaslakKategorileri.forEach(function (kat) {
       __waTaslakDurumlari[kat].forEach(function (durum) {
         if (typeof t[kat][durum] !== "string") t[kat][durum] = varsayilanTaslaklar[kat][durum] || "";
@@ -4457,178 +4463,11 @@ window.__sysAnalizAra = function() {
     window.saveDB.__d66Sarmal = true;
   })();
 
-  // === BİREBİR WHATSAPP TASLAK SARMALAMASI ===
-  // app.js'deki birebir ders satırının yeşil WhatsApp butonu onclick="waSatir('<id>')" ile
-  // eski waGonder()/ogrenciMesajMetni() akışını (bozuk imza + sabit metin) çağırıyor.
-  // app.js DEĞİŞMEZ: waSatir burada sarmalanır ve yeni "Birebir Ders Planı" taslağını kullanır.
-  (function() {
-    if (typeof window.waSatir !== "function" || window.waSatir.__d66Sarmal) return;
-    var orijinalWaSatir = window.waSatir;
-
-    function dersAdi(dersId) {
-      if (window.DERS && window.DERS[dersId] && window.DERS[dersId].ad) return window.DERS[dersId].ad;
-      var liste = window.DERSLER || [];
-      for (var i = 0; i < liste.length; i++) {
-        if (liste[i] && liste[i].id === dersId) return liste[i].ad;
-      }
-      return dersId || "Ders";
-    }
-    function tarihYaz(t) {
-      if (t && typeof window.fmtTR === "function") return window.fmtTR(t);
-      return t || "";
-    }
-    /* D66-KUSUR1: mesaja yalnız başlangıç-bitiş aralığı yazılır; ders kodu ("11", "2", "6")
-       metne GİRMEZ. KISA_KOD "saat" alanı için iki biçimi de çözebilir:
-         • başlangıç saati ("18:00", "09:40") → ksKodOf ile koda çevrilir
-         • eski kayıtlarda doğrudan kod ("11", 2, "6") → doğrudan eşleşir */
-    function saatAraligi(s) {
-      var kodlar = window.KISA_KOD || [];
-      var metin = s == null ? "" : String(s).trim();
-      var i;
-      for (i = 0; i < kodlar.length; i++) {
-        if (kodlar[i] && kodlar[i].no === metin) return kodlar[i].b + "-" + kodlar[i].e;
-      }
-      var no = (typeof window.ksKodOf === "function") ? window.ksKodOf(metin) : "";
-      for (i = 0; i < kodlar.length; i++) {
-        if (kodlar[i] && no && kodlar[i].no === no) return kodlar[i].b + "-" + kodlar[i].e;
-      }
-      return metin;
-    }
-
-    window.waSatir = function(id) {
-      try {
-        var db = window.DB;
-        // ID'den ders kaydını bul
-        var ders = db && db.dersler ? db.dersler.filter(function(d){ return d.id === id; })[0] : null;
-        if (!ders) return orijinalWaSatir.apply(this, arguments);
-
-        // Öğrenciyi bul (grup/ada düşmüş eski kayıtlar için ada göre yedek)
-        var ogr = null;
-        if (db.ogrenciler) {
-          ogr = db.ogrenciler.filter(function(o){ return o.id === ders.ogrenciId; })[0] || null;
-          if (!ogr && ders.ogrenciAd) {
-            var aranan = String(ders.ogrenciAd).trim().toLocaleLowerCase("tr-TR");
-            ogr = db.ogrenciler.filter(function(o){
-              return String(o.ad == null ? "" : o.ad).trim().toLocaleLowerCase("tr-TR") === aranan;
-            })[0] || null;
-          }
-        }
-        if (!ogr) return orijinalWaSatir.apply(this, arguments);
-
-        // Taslağı oku (modalda kaydedilen güncel "Birebir Ders Planı" metni)
-        var t = (typeof window.taslakOku === "function") ? window.taslakOku() : null;
-        if (!t || !t.birebir || !t.birebir.plan) return orijinalWaSatir.apply(this, arguments);
-
-        var mesaj = t.birebir.plan;
-        mesaj = mesaj.replace(/{ad}/g, ogr.adSoyad || ogr.ad || "Öğrenci");
-        mesaj = mesaj.replace(/{sinif}/g, ogr.sinif || "");
-
-        // Ders bilgilerini topla ({dersler} değişkeni için): öğrencinin planlı birebir dersleri
-        var ogrDersleri = db.dersler.filter(function(d){
-          return d.ogrenciId === ogr.id && (d.durum || "planlandi") === "planlandi";
-        }).sort(function(a, b) {
-          var s = String(a.tarih || "").localeCompare(String(b.tarih || ""));
-          return s !== 0 ? s : String(a.saat || "").localeCompare(String(b.saat || ""));
-        });
-        if (!ogrDersleri.length) ogrDersleri = [ders]; /* liste asla boş kalmasın */
-
-        var dersListesi = "";
-        ogrDersleri.forEach(function(d, i) {
-          dersListesi += (i + 1) + ". " + dersAdi(d.dersId) +
-            (d.ogretmenAd ? " (" + d.ogretmenAd + ")" : "") + "\n" +
-            tarihYaz(d.tarih) + " · " + saatAraligi(d.saat) + "\n";
-        });
-        dersListesi = dersListesi.replace(/\s+$/, "");
-        mesaj = mesaj.replace(/{dersler}/g, dersListesi);
-        /* D66-KUSUR2: yerleştirme sonrası metnin sonunda kalan fazladan tire/boşluk temizlenir;
-           taslağın kendi metni aynen korunur (ör. "… REHBERLİK SERVİSİ—" → "… REHBERLİK SERVİSİ"). */
-        mesaj = mesaj.replace(/[\s\-–—]+$/, "");
-
-        // Alıcı: app.js'in alıcı çözümleyicisi (seçili tip korunur), yoksa öğrenci/veli alanları
-        var alici = (typeof window.waAliciBilgisi === "function")
-          ? window.waAliciBilgisi(ogr.id, typeof window.waAliciTipi === "string" ? window.waAliciTipi : "ogrenci")
-          : null;
-        var tel = (alici && alici.telefon) || ogr.veliTel || ogr.anneTel || ogr.babaTel || ogr.tel || "";
-        tel = String(tel).replace(/\D/g, "");
-        if (tel.length < 10) {
-          var uyari = (alici && alici.etiket ? alici.etiket : "Veli") + " telefonu kayitli degil";
-          if (typeof window.toast === "function") window.toast(uyari, "uyari");
-          else alert("Veli telefon numarası kayıtlı değil.");
-          return;
-        }
-
-        /* waUrl varsa app.js'in normalize kuralı kullanılır; yoksa aynı kural burada uygulanır. */
-        var no = tel.replace(/^0+/, "");
-        if (no.slice(0, 2) !== "90") no = "90" + no;
-        var url = (typeof window.waUrl === "function")
-          ? window.waUrl(mesaj, tel)
-          : ("https://wa.me/" + no + "?text=" + encodeURIComponent(mesaj));
-        window.open(url, "_blank");
-      } catch (e) {
-        console.warn("[D66-BİREBİR-WA] Hata:", e);
-        return orijinalWaSatir.apply(this, arguments);
-      }
-    };
-    window.waSatir.__d66Sarmal = true;
-
-    /* D69-TOPLU-WA: tablonun üstündeki yeşil "WhatsApp Bilgilendirmesi" butonu waAc()
-       modalını açar; bu modalın Önizle (göz) / Gönder / Kopyala metni TEK üreticiden gelir:
-       ogrenciMesajMetni(). app.js DEĞİŞMEZ — üretici burada sarmalanır ve tıpkı waSatir
-       sarmalayıcısı gibi "Birebir Ders Planı" taslağını (birebir.plan) kullanır.
-       Taslak okunamazsa / plan boşsa / öğrencinin dersi yoksa eski hardcoded metne dönülür. */
-    if (typeof window.ogrenciMesajMetni === "function" && !window.ogrenciMesajMetni.__d69Sarmal) {
-      var orijinalMesaj = window.ogrenciMesajMetni;
-
-      window.ogrenciMesajMetni = function(ogrenciId) {
-        var varsayilan = orijinalMesaj.apply(this, arguments);
-        if (varsayilan == null) return varsayilan; /* ders yok → mevcut davranış korunur */
-        try {
-          var db = window.DB;
-          if (!db || !db.ogrenciler) return varsayilan;
-          var ogr = db.ogrenciler.filter(function(o){ return o.id === ogrenciId; })[0];
-          if (!ogr) return varsayilan;
-
-          var t = (typeof window.taslakOku === "function") ? window.taslakOku() : null;
-          if (!t || !t.birebir || !String(t.birebir.plan == null ? "" : t.birebir.plan).trim()) return varsayilan;
-
-          /* {dersler}: modalın kendi kapsamı — seçili dönem + gün filtresi, iptal hariç.
-             app.js ogrenciMesajMetni ile aynı liste → satırdaki "N ders" ile metin uyumlu. */
-          var gunSec = (typeof window.waGunKaynak === "function") ? window.waGunKaynak() : null;
-          var kaynak = (typeof window.penceredeDersler === "function") ? window.penceredeDersler() : [];
-          var liste = kaynak.filter(function(l){
-            if (gunSec && gunSec.indexOf(l) === -1) return false;
-            if (l.durum === "iptal") return false;
-            var uyeler = (typeof window.dersOgrenciIds === "function") ? window.dersOgrenciIds(l) : [];
-            return uyeler.indexOf(ogr.id) !== -1 || l.ogrenciAd === ogr.ad;
-          }).sort(function(a, b) {
-            var s = String(a.tarih || "").localeCompare(String(b.tarih || ""));
-            return s !== 0 ? s : String(a.saat || "").localeCompare(String(b.saat || ""));
-          });
-          if (!liste.length) return varsayilan;
-
-          var dersListesi = "";
-          liste.forEach(function(d, i) {
-            dersListesi += (i + 1) + ". " + dersAdi(d.dersId) +
-              (d.ogretmenAd ? " (" + d.ogretmenAd + ")" : "") + "\n" +
-              tarihYaz(d.tarih) + " · " + saatAraligi(d.saat) + "\n";
-          });
-          dersListesi = dersListesi.replace(/\s+$/, "");
-
-          var mesaj = String(t.birebir.plan)
-            .replace(/{ad}/g, ogr.adSoyad || ogr.ad || "Öğrenci")
-            .replace(/{sinif}/g, ogr.sinif || "")
-            .replace(/{dersler}/g, dersListesi);
-          /* yerleştirme sonrası kalan fazladan tire/boşluk temizliği (waSatir ile aynı kural) */
-          mesaj = mesaj.replace(/[\s\-–—]+$/, "");
-          return mesaj || varsayilan;
-        } catch (e) {
-          console.warn("[D69-TOPLU-WA] Hata:", e);
-          return varsayilan;
-        }
-      };
-      window.ogrenciMesajMetni.__d69Sarmal = true;
-    }
-  })();
+  // === BİREBİR WHATSAPP TASLAKLARI (D64) ===
+  // Birebir mesaj metinleri ve gönderim akışı artık app.js'tedir (tek kaynak: DB.ayarlar.waTaslaklar).
+  // Bu dosya yalnız "WhatsApp Mesaj Taslakları" penceresinin birebir sekmesini AYNI kaynaktan okur;
+  // düzenleme app.js'teki tek karttan yapılır. Eski waSatir/ogrenciMesajMetni sarmalları kaldırıldı:
+  // tablodaki WP ikonu artık dersin HAFTASINI süzüp aynı pencereyi açar (app.js waSatir).
 
   // === ÖĞRETMEN ÇİZELGESİ "KAPALI" HÜCRE KOYULAŞTIRMA ===
   (function() {

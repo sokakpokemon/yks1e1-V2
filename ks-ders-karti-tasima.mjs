@@ -162,7 +162,8 @@ if (birebir) {
     const ogrOf2 = DB.ogrenciler.find((x) => x.id === hedefDers.ogrenciId);
     const eskiTel = ogrOf2 ? ogrOf2.tel : undefined;
     if (ogrOf2 && !ogrOf2.tel) ogrOf2.tel = "05551112233";
-    const aliciVarMi = !!(ogrOf2 && ogrOf2.tel); /* dersKartiAc bu şartı geçmeli; değilse pngCagri=0 kalır (tanısal) */
+    if (ogrOf2 && !ogrOf2.veliTel) ogrOf2.veliTel = "05551112233"; /* D64-VELI: kart alıcısı veli numarası */
+    const aliciVarMi = !!(ogrOf2 && (ogrOf2.veliTel || ogrOf2.anneTel || ogrOf2.babaTel)); /* dersKartiAc bu şartı geçmeli; değilse pngCagri=0 kalır (tanısal) */
     let pngCagri = 0;
     const eskiH2C = global.html2canvas;
     global.html2canvas = () => { pngCagri++; const cv = mockEl(); cv.toBlob = (cb) => cb({ arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)) }); return Promise.resolve(cv); };
