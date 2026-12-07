@@ -45,7 +45,7 @@ export const elleManifest = {
   "ks-wa-onizleme.mjs": 36,
   "ks-wa-durum.mjs": 38,
   "ks-wa-alici.mjs": 110,
-  "ks-birebir-katilim.mjs": 44, /* D70-BIREBIR-KATILIM: elle sayım (veri alanı 4 · toggle 7 · toplu 5 · özet 6 · güne gidiş 3 · liste 7 · WA 6 · kalıcılık/statik 5 · boot 1) */ /* D64-MODAL/HAFTA: +5 · D65: +6 · D66-OVERRIDE: +12 · D67-HATIRLAMA: +8 · D68-ROZET-TEL: +5 · D69-GUNLUK: +6 (taslak başına kalıcı alıcı + rozette numara + kalıcı gönderim günlüğü/Son rozeti) */ /* D41-TELEFON 49 → 56; D42-WA-ALICI-TIP 56 → 62 (elle sayım: seçili alıcıya göre satır durumu + alıcı değişince liste tazeleme); D56-WA-GUN-FILTRE 62 → 69 (elle sayım: gün filtresi + gün barı üretimi/çizimi); D60B 69 → 70 (dinamik gün pill'leri + tarihsel etiket aktivasyonu — elle sayım koşumla birebir) */
+  "ks-birebir-katilim.mjs": 44, /* D71-DURUM-BIRLESTIR: elle sayım (boot 1 · eşleme 6 · seçim 7 · toplu 5 · özet 6 · güne gidiş 2 · liste 11 · WA 4 · kalıcılık/statik 2) */ /* D64-MODAL/HAFTA: +5 · D65: +6 · D66-OVERRIDE: +12 · D67-HATIRLAMA: +8 · D68-ROZET-TEL: +5 · D69-GUNLUK: +6 (taslak başına kalıcı alıcı + rozette numara + kalıcı gönderim günlüğü/Son rozeti) */ /* D41-TELEFON 49 → 56; D42-WA-ALICI-TIP 56 → 62 (elle sayım: seçili alıcıya göre satır durumu + alıcı değişince liste tazeleme); D56-WA-GUN-FILTRE 62 → 69 (elle sayım: gün filtresi + gün barı üretimi/çizimi); D60B 69 → 70 (dinamik gün pill'leri + tarihsel etiket aktivasyonu — elle sayım koşumla birebir) */
   "ks-excel-k-import.mjs": 23,
   "ks-kadro-kolon.mjs": 62,
   "ks-kadro-telefon3.mjs": 75, /* D61-VELI-TEL: elle sayım 57 → 75 (veliTel canonical modeli; donmuş liste + koşum ile birebir) */

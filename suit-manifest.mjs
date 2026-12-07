@@ -43,7 +43,7 @@ export const manifest = {
   "ks-wa-sablon.mjs": 54, /* D64-TASLAK: +5 (yapildi/katilmadi varsayılanları + tek depo + kart seçimi) */
   "ks-wa-onizleme.mjs": 36,
   "ks-wa-durum.mjs": 38,  "ks-wa-alici.mjs": 110,
-  "ks-birebir-katilim.mjs": 44, /* D70-BIREBIR-KATILIM: katilimDurumu + tek tık/toplu işaretleme + Takip özeti + WA kısayolu (44 assertion) */ /* D64-MODAL/HAFTA: +5 · D65: +6 · D66-OVERRIDE: +12 · D67-HATIRLAMA: +8 · D68-ROZET-TEL: +5 · D69-GUNLUK: +6 (taslak başına kalıcı alıcı + rozette numara + kalıcı gönderim günlüğü/Son rozeti) */
+  "ks-birebir-katilim.mjs": 44, /* D71-DURUM-BIRLESTIR: tek Durum sütunu + 3'lü segmented kontrol + arka plan eşlemesi + toplu işaretleme + özet + WA (44 assertion) */ /* D64-MODAL/HAFTA: +5 · D65: +6 · D66-OVERRIDE: +12 · D67-HATIRLAMA: +8 · D68-ROZET-TEL: +5 · D69-GUNLUK: +6 (taslak başına kalıcı alıcı + rozette numara + kalıcı gönderim günlüğü/Son rozeti) */
  /* D41-TELEFON +7 → 56 (telefonsuz satır rozeti + Gönder disabled); D42-WA-ALICI-TIP +6 → 62 (satır durumu SEÇİLİ ALICIYA göre + liste tazeleme); D56-WA-GUN-FILTRE +7 → 69 (waGunKaynak gün filtresi + waGunBar üretimi/çizimi) */
   "ks-excel-k-import.mjs": 23,
   "ks-kadro-kolon.mjs": 62,

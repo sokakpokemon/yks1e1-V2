@@ -1,44 +1,44 @@
 boot hatasız
-alan yok → null (eski kayıt bozulmaz)
-'yapildi' geçerli
-'katilmadi' geçerli
-geçersiz değer → null
-yapildi yazar
-localStorage arşivine kaydedildi (yenile → saveDB)
-aynı duruma tekrar tık → null (toggle)
-katilmadi yazar
-katilmadi tekrar tık → null
-başka dersin işareti değişmedi
+alan yok → planlandi (eski kayıt bozulmaz)
+katilimDurumu 'yapildi' → Yapıldı
+katilimDurumu 'katilmadi' → Öğrenci Gelmedi
+eski durum 'tamamlandi' → Yapıldı
+eski durum 'iptal' → Öğrenci Gelmedi
+geçersiz katilimDurumu → planlandi
+Yapıldı → durum=tamamlandi + katilimDurumu=yapildi
+seçim localStorage arşivine kaydedildi
+Öğrenci Gelmedi → durum=iptal + katilimDurumu=katilmadi
+Planlandı → durum=planlandi + katilimDurumu=null
+aynı seçime tekrar tık kalıcı (toggle YOK)
+başka dersin durumu değişmedi
 başka günün dersi değişmedi
-günün işaretsiz dersi yapildi oldu (#1)
-günün null dersi yapildi oldu (#2)
-katilmadi KORUNUR (ezilmez)
-iptal ders işaretlenmez
+günün işaretsiz dersi Yapıldı oldu (#1)
+günün null dersi Yapıldı oldu (#2)
+Öğrenci Gelmedi KORUNUR (ezilmez)
+eski iptal ders işaretlenmez
 başka gün dokunulmaz
-bugün toplam 4 ders (iptal sayılmaz)
-yapıldı sayısı 1
-katılmadı sayısı 1
+bugün toplam 4 ders (eski iptal sayılmaz)
+yapıldı 1 · katılmadı 1
 özet metni BİREBİR
+işaretlenen Öğrenci Gelmedi özete katılmadı olarak girer
 kartta 'Birebir Ders Katılımı' başlığı
 kartta güncel özet metni + tıklama
-filtre gün oldu
-tarih bugüne sabitlendi
+filtre gün + tarih bugüne sabitlendi
 günlük liste bugünü gösteriyor
-'Katılım' sütun başlığı var
-satırda Yapıldı + Katılmadı butonları
+'Katılım' sütunu tamamen kaldırıldı (ekran + PDF)
+'Durum' başlığı iki tabloda
+tablolarda 8 sütun var (16 <th>)
+3'lü segmented grup: Planlandı + Yapıldı + Öğrenci Gelmedi
+aktif buton renkleri: mavi / yeşil / kırmızı
 yapildi satırı yeşil zemin sınıfı
-katilmadi satırı kırmızı zemin sınıfı
-işaretsiz satırlar nötr (ekran + yazdırma: 2 yeşil + 2 kırmızı)
+gelmedi satırı kırmızı zemin sınıfı
+işaretsiz satırlar nötr (ekran + yazdırma: 2 yeşil + 4 kırmızı)
 işaretli satırlarda WhatsApp kısayolu (2 adet)
-ekran + PDF tablosunda Katılım başlığı, PDF'te metin rozeti
-Yapıldı → 'yapildi' taslağı seçilir
-yapildi taslağı veliye gider
+PDF'te üç metin rozeti
+eski ikili Durum/Katılım butonları yok
+Yapıldı → 'yapildi' taslağı + veli alıcı
 mesaj metni 'yapıldı' içerir
-Katılmadı → 'katilmadi' taslağı seçilir
-katilmadi taslağı veliye gider
+Öğrenci Gelmedi → 'katilmadi' taslağı + veli alıcı
 mesaj metni 'katılmadı' içerir
-yeni localStorage anahtarı YOK (yalnız arşiv)
-yedek/arşiv biçimi katilimDurumu'nu taşır
-index.html'de #birebirKatilimOzet tam 1 kez
-app.js'te katilimTik/katilimHucreHTML tek tanım
-test.mjs'te bu süit tam 1 kez
+yeni localStorage anahtarı YOK, arşiv iki alanı taşır
+tek tanım + Katılım sütunu kodu YOK + index/test sözleşmesi
