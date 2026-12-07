@@ -32,7 +32,7 @@ D25 saat aralığı kaynağı (KISA_KOD b - e) app.js'te
 konu mesajda YOK (Kronoloji)
 parantezli öğretmen kalır (konu olsa da olmasa da)
 konulu ders D25 blok düzeninde (başlık+tarih+saat)
-tek localStorage anahtarı yksOto_arsiv_v1
+yalnız arşiv + WA gönderim günlüğü anahtarı
 D25-SABLON-YAMASI işareti app.js'te
 ks-wa-durum.mjs test.mjs'te tam 1 kez
 süit sayısı düşmüyor (≥38)

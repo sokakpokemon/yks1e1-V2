@@ -10,7 +10,7 @@ process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 38) { console.e
      - iptal gizleme
      - önizleme = gönderme metni (waOnizle/waGonder/waKopyalaMesaj tek kaynak)
      - şablon alanları (planliSatir/tamamlandiSatir) yoksayılır (D25)
-     - tek localStorage anahtarı yksOto_arsiv_v1
+     - localStorage: DB arşivi + D69 WA gönderim günlüğü (ayrı anahtar)
      - test.mjs'te tam 1 kez + süit sayısı düşmüyor */
 import { readFileSync } from "node:fs";
 const html = readFileSync("index.html", "utf8");
@@ -177,7 +177,7 @@ DB.dersler = DB.dersler.filter(l => l.id !== "wd-5");
 console.log("8) Kalıcılık + süit kaydı:");
 DB.ayarlar = { whatsappSablon: { baslik: "K", giris: "K", kapanis: "K", imza: "K" } };
 P.saveDB();
-t("tek localStorage anahtarı yksOto_arsiv_v1", Object.keys(store).every(k => k === "yksOto_arsiv_v1"), JSON.stringify(Object.keys(store)));
+t("yalnız arşiv + WA gönderim günlüğü anahtarı", Object.keys(store).every(k => k === "yksOto_arsiv_v1" || k === "yksOto_waGunluk_v1"), JSON.stringify(Object.keys(store)));
 t("D25-SABLON-YAMASI işareti app.js'te", appKaynak.includes("D25-SABLON-YAMASI"));
 t("ks-wa-durum.mjs test.mjs'te tam 1 kez", testKaynak.split('"ks-wa-durum.mjs"').length - 1 === 1);
 const suites = (testKaynak.match(/const suites = \[([\s\S]*?)\];/m) || [])[1];

@@ -45,8 +45,8 @@ D25: durum cümlesi kaynaktan KALDIRILDI
 D25: üye satırı kaynaktan KALDIRILDI
 waAc iptal filtresi korunur
 D25 numaralı başlık + saat aralığı korunur
-yeni localStorage key eklenmedi
-alıcı değişimlerinde localStorage hâlâ aynı
+yalnız WA tercih/günlük anahtarları eklendi (DB arşiv anahtarı YOK)
+alıcı değişimlerinde DB arşivi byte-aynı kalır
 anneTel değerleri değişmedi
 babaTel değerleri değişmedi
 waAc innerHTML yolu waAlici markup'ı taşımıyor (mini-DOM innerHTML parse etmez → duplicate imkânsız kanıt)
@@ -85,9 +85,26 @@ D66: gönderim EKRANDAKİ alıcıya gider (elle Veli → veli zinciri)
 D66: elle Öğrenci seçilince gönderim öğrenci numarasına döner
 D66: taslak değişince varsayılana dönüş (yapildi → Veli)
 D66: yapildi taslağında elle Öğrenci seçilebilir
-D66: taslak yeniden seçilince elle seçim sıfırlanır (varsayılan Veli)
-D66: yeni açılışta elle seçim yok (plan → Öğrenci)
+D67: taslak yeniden seçilince kayıtlı tercih korunur (yapildi → Öğrenci)
+D67: yeni açılışta kayıtlı tercih yüklenir (plan → Öğrenci)
 D66: elle Veli + veli numarası yok → 'Veli numarası eksik' + disabled
 D66: panel uyarısı anında yeni alıcıya göre
 D66: Öğrenci'ye dönünce uyarı da Öğrenci'ye döner
 D66: waGonder varsayılanı zorlamaz (ekrandaki seçim öncelikli)
+D67: kayıt yokken varsayılan geçerli (plan → Öğrenci)
+D67: elle seçim taslak anahtarıyla localStorage'a yazılır
+D67: pencere kapanıp açılınca son seçim korunur (plan → Veli)
+D67: başka taslağa geçip dönünce de kayıtlı tercih korunur
+D67: 'Varsayılana Dön' ikonu HTML'de tek ve waAliciSifirla'ya bağlı
+D67: sıfırlama kaydı siler ve kural varsayılanına döner
+D68: rozette biçimli numara '(0532 111 22 33)'
+D68: numara varsa nötr renk (kırmızı değil)
+D68: alıcı Veli'ye geçince numara da veli zincirine döner
+D68: numara yoksa kırmızı '(Numara Yok)'
+D68: waTelGorunum tanınmayan biçimi bozmaz
+D69: gönderim kalıcı günlüğe yazılır
+D69: kayıt { ogrenciId, tarih(ISO), taslakTipi, aliciTipi, telefon }
+D69: satırda 'Son: GG.AA.YYYY' rozeti (yeniden açılışta da)
+D69: gönderilmeyen öğrencide rozet yok
+D69: son gönderim çözücüsü en yeni kaydı verir
+D69: ikinci gönderim yeni kayıt ekler ve son tarih güncellenir
