@@ -5009,7 +5009,7 @@ function haftalikOgrtTablo() {
   var dersMap = {};
   aktifDonemKayitlari(DB.dersler).forEach(function (l) { /* DONEM-SECICI-YAMASI: yalnız aktif dönem */
     if (l.ogretmenId !== t.id && (l.ogretmenAd || "") !== t.ad) return;
-    if (l.durum === "iptal") return;
+    if (!dersDurumGorunur(l)) return; /* D72: Yapıldı / Öğrenci Gelmedi kartları da görünür */
     if (p.start && (l.tarih < p.start || l.tarih > p.end)) return;
     var d = new Date(l.tarih + "T12:00:00");
     var gunIdx = (d.getDay() + 6) % 7;
@@ -5093,6 +5093,7 @@ function haftalikOgrtTablo() {
         var sinif = ogrenci ? ogrenci.sinif : "";
         var dersBilgi = DERS[ders.dersId];
         var durumRenk = ders.durum === "tamamlandi" ? "bg-emerald-50 border-emerald-200" : "bg-blue-50 border-blue-200";
+        if (durumBirlesik(ders) === "gelmedi") durumRenk = "bg-rose-50 border-rose-200"; /* D72: Öğrenci Gelmedi → kırmızı kart */
         /* DÖNGÜ-26 → D35-AD-SINIF: grup üyeleri artık birebirHucreHTML hücresi İÇİNDE (her biri kendi satırında, ad + sınıf) — ayrı virgüllü üye satırı KALDIRILDI. */
         /* PAZAR-BIREBIR-GORUNUM-YAMASI: birebir hücresi = TAM AD + KONU + SINIF (3 ayrı satır);
            null-on-miss: ogrenci bulunamazsa DB.ogrenciler ad eşlemesiyle fallback, o da yoksa boş.
@@ -5346,6 +5347,12 @@ function katilimDurumu(d) {
    Yapıldı → durum=tamamlandi, katilimDurumu=yapildi
    Öğrenci Gelmedi → durum=iptal, katilimDurumu=katilmadi */
 var DURUM3_ADLARI = { planlandi: "Planlandı", yapildi: "Yapıldı", gelmedi: "Öğrenci Gelmedi" };
+/* D72-TAKVIM-DURUM: haftalık çizelge ve günlük takvim de 3'lü mantığı kullanır.
+   Katılım işaretli kayıtlar (Yapıldı / Öğrenci Gelmedi) görünür kalır; yalnız katılım işareti
+   olmayan eski "iptal" kayıtları gizlenir. */
+function dersDurumGorunur(l) {
+  return !!l && (l.durum !== "iptal" || katilimDurumu(l) != null);
+}
 function durumBirlesik(l) {
   if (!l || typeof l !== "object") return "planlandi";
   var k = katilimDurumu(l);
@@ -5495,7 +5502,7 @@ function gunlukTablo() {
 
   // O güne ait aktif dersleri al
   var gunDersler = aktifDonemKayitlari(DB.dersler).filter(function (l) { /* DONEM-SECICI-YAMASI: yalnız aktif dönem */
-    return l.tarih === gunKey && l.durum !== "iptal";
+    return l.tarih === gunKey && dersDurumGorunur(l); /* D72: Yapıldı / Öğrenci Gelmedi kartları da görünür */
   });
 
   // Öğretmene göre grupla: ogrtAd -> { saat -> ders }
@@ -5620,6 +5627,7 @@ function gunlukTablo() {
           var sinif = ogrenci ? ogrenci.sinif : "";
           /* DÖNGÜ-26 → D35-AD-SINIF: grup üyeleri artık birebirHucreHTML hücresi İÇİNDE (her biri kendi satırında, ad + sınıf) — ayrı üye satırı KALDIRILDI. */
           var durumRenkG = ders.durum === "tamamlandi" ? "bg-emerald-50 border-emerald-200" : "bg-blue-50 border-blue-200";
+          if (durumBirlesik(ders) === "gelmedi") durumRenkG = "bg-rose-50 border-rose-200"; /* D72: Öğrenci Gelmedi → kırmızı kart */
           /* BIREBIR-GORUNUM-ORTAK-YAMASI: haftalik tablo ile AYNI hücre (tam ad + gerçek konu + sınıf; ders adı yok) */
           /* GUNLUK-DERS-TASI-YAMASI: yalnız AKTİF TEK ÖĞRENCİLİ birebir ders draggable'dır;
              grup / iptal / Sınıf Dersi (rose) / Ek Ders (amber) / Kapalı (gri) sürüklenemez.
