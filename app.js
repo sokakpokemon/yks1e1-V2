@@ -5415,18 +5415,21 @@ function durumHucreHTML(l, sade) {
     var et = { planlandi: ["Planlandı", "bg-sky-100 text-sky-700"], yapildi: ["Yapıldı", "bg-emerald-100 text-emerald-700"], gelmedi: ["Öğrenci Gelmedi", "bg-rose-100 text-rose-600"] }[sec];
     return '<td class="px-4 py-3"><span class="rounded-full px-2.5 py-1 text-[10.5px] font-bold whitespace-nowrap ' + et[1] + '">' + et[0] + "</span></td>";
   }
-  function dugme(deger, etiket, aktifRenk, pasifRenk) {
+  /* D73-DURUM-SIGMA: kontrol telefonda satıra sığsın diye dolgu daraltıldı ve en uzun etiket
+     "Gelmedi" olarak kısaltıldı; erişilebilir ad DAİMA tam etiket (aria-label + title = "Öğrenci Gelmedi").
+     PDF/yazdırma rozeti tam metni korur (üstteki sade dal). */
+  function dugme(deger, etiket, yazi, aktifRenk, pasifRenk) {
     var aktifMi = sec === deger;
-    return '<button type="button" data-durum3="' + deger + '" title="' + etiket + '" aria-pressed="' + (aktifMi ? "true" : "false") + '" onclick="durumBirlesikTik(\'' + esc(l.id) + '\',\'' + deger + '\')" class="rounded-full px-2.5 py-1 text-[10.5px] font-bold whitespace-nowrap transition-colors ' + (aktifMi ? aktifRenk + " shadow-sm" : pasifRenk) + '">' + etiket + "</button>";
+    return '<button type="button" data-durum3="' + deger + '" title="' + etiket + '" aria-label="' + etiket + '" aria-pressed="' + (aktifMi ? "true" : "false") + '" onclick="durumBirlesikTik(\'' + esc(l.id) + '\',\'' + deger + '\')" class="rounded-full px-1 py-1 text-[10px] font-bold whitespace-nowrap transition-colors ' + (aktifMi ? aktifRenk + " shadow-sm" : pasifRenk) + '">' + yazi + "</button>";
   }
   var k = katilimDurumu(l);
-  return '<td class="px-4 py-3"><div class="flex items-center gap-1.5">' +
-    '<div role="group" aria-label="Ders durumu" class="inline-flex items-center gap-0.5 rounded-full border border-slate-200 bg-slate-100 p-0.5 shadow-inner">' +
-      dugme("planlandi", "Planlandı", "bg-sky-500 text-white", "text-slate-500 hover:bg-white hover:text-sky-600") +
-      dugme("yapildi", "Yapıldı", "bg-emerald-500 text-white", "text-slate-500 hover:bg-white hover:text-emerald-600") +
-      dugme("gelmedi", "Öğrenci Gelmedi", "bg-rose-500 text-white", "text-slate-500 hover:bg-white hover:text-rose-600") +
+  return '<td class="px-4 py-3"><div class="flex items-center gap-1">' +
+    '<div role="group" aria-label="Ders durumu" class="inline-flex items-center gap-0.5 rounded-full border border-slate-200 bg-slate-100 p-0 shadow-inner">' +
+      dugme("planlandi", "Planlandı", "Planlandı", "bg-sky-500 text-white", "text-slate-500 hover:bg-white hover:text-sky-600") +
+      dugme("yapildi", "Yapıldı", "Yapıldı", "bg-emerald-500 text-white", "text-slate-500 hover:bg-white hover:text-emerald-600") +
+      dugme("gelmedi", "Öğrenci Gelmedi", "Gelmedi", "bg-rose-500 text-white", "text-slate-500 hover:bg-white hover:text-rose-600") +
     '</div>' +
-    (k ? '<button type="button" data-katilim-wa="' + k + '" title="' + (k === "yapildi" ? "Veliye birebir ders yapıldı mesajı" : "Veliye birebir derse katılmadı mesajı") + '" onclick="waDurumKisayol(\'' + esc(l.id) + '\',\'' + k + '\')" class="w-7 h-7 rounded-full text-green-500 hover:bg-green-50 transition-colors shrink-0"><i class="fa-brands fa-whatsapp text-[12px]"></i></button>' : "") +
+    (k ? '<button type="button" data-katilim-wa="' + k + '" title="' + (k === "yapildi" ? "Veliye birebir ders yapıldı mesajı" : "Veliye birebir derse katılmadı mesajı") + '" onclick="waDurumKisayol(\'' + esc(l.id) + '\',\'' + k + '\')" class="w-6 h-6 rounded-full text-green-500 hover:bg-green-50 transition-colors shrink-0"><i class="fa-brands fa-whatsapp text-[12px]"></i></button>' : "") +
   "</div></td>";
 }
 /* Takip sekmesindeki özet kartı — bugünün tarihini baz alır; tıklanınca günün listesine gider. */
