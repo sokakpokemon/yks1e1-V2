@@ -265,6 +265,7 @@
       <button type="button" id="takip-yoklama" class="takip-alt-btn" data-alt="yoklama">Yoklama</button>
       <button type="button" id="takip-odevler" class="takip-alt-btn" data-alt="odevler">Ödevler</button>
       <button type="button" id="takip-kutuphanе" class="takip-alt-btn" data-alt="kutuphane">Kütüphane</button>
+      <button type="button" id="takip-raporlar" class="takip-alt-btn" data-alt="raporlar">📊 Rapor Merkezi</button>
     </div>
     <div id="takipIcerik" class="takip-icerik"></div>
   </section>
@@ -449,7 +450,7 @@
 <!-- ============ BİLDİRİM ============ -->
 <div id="toastAlan" class="no-print fixed bottom-5 right-5 z-[60] flex flex-col gap-2 items-end"></div>
 
-<script src="app.js?v=4fe86a3c62fd0554"></script>
+<script src="app.js?v=7631a9f16da33544"></script>
 
 <script>
 /* ============ TAKİP SEKME DESTEĞİ — SINIF BAZLI YOKLAMA (eklendi — mevcut fonksiyonlara dokunmaz) ============ */
@@ -1433,6 +1434,9 @@
     }
     else if (alt === "kutuphane") {
       takipIcerik.innerHTML = window.__ktEkran();
+    }
+    else if (alt === "raporlar") {
+      takipIcerik.innerHTML = window.__rpEkran();
     }
     else {
       takipIcerik.innerHTML = '<div class="rounded-xl border border-slate-200 bg-white p-6 md:p-8 text-center"><p class="text-slate-500 text-[14px] font-medium">Bu bölüm yakinda eklenecek.</p></div>';
