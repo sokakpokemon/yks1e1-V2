@@ -289,7 +289,7 @@ console.log("12) saveDB / yedek yükleme döngüsünde dönemli programların ka
 console.log("13) index.html, ek-ders.js ve vendor hash'leri:");
 {
   const sha = (s) => createHash("sha256").update(s).digest("hex");
-  t("ek-ders.js SHA-256 değişmedi", sha(readFileSync("ek-ders.js", "utf8")) === "44b1333237f02f63ede36cb01678387d338457125d49e6d88f40e34ab572b835", sha(readFileSync("ek-ders.js", "utf8")));
+  t("ek-ders.js SHA-256 değişmedi", sha(readFileSync("ek-ders.js", "utf8")) === "fb900ed799f6303dae9db274484dadf0ab6989606d589c9196208375db06ba44", sha(readFileSync("ek-ders.js", "utf8")));
   const vendor = ["tailwind.js", "fontawesome.css", "chart.js", "html2canvas.js", "fonts.css"];
   let ok = 0;
   for (const v of vendor) { try { if (readFileSync("vendor/" + v, "utf8").length > 0) ok++; } catch (e) { /* yok */ } }

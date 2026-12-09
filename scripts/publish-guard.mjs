@@ -6,6 +6,8 @@
    Kontroller (herhangi biri kırmızı → exit 1; her düşen dosya için tek satır gerekçe):
      1) Zorunlu kök varlıklar MEVCUT ve size > 0; 0 bayt / boş-SHA (e3b0c442…) RED.
      2) Her varlık için kök SHA-256 == dist SHA-256 (app.js · ek-ders.js · vendor/* · font).
+   (K1) depo-indexeddb.js + vendor/xlsx.full.min.js da kök varlıktır: kök=dist=isolate
+        byte-birebir + damga kontrolü kapsamındadır.
      3) public/app.js + public/ek-ders.js kökle byte-birebir (Vite publicDir sızıntısı).
      4) isolate kök kopyaları kökle byte-birebir (publish kopyası).
      5) index.html + dist/index.html + isolate/index.html ?v= damgaları == app.js SHA16
@@ -20,6 +22,8 @@ const VARLIKLAR = [
   "app.js",
   "ek-ders.js",
   "takip-sistem.js",
+  "depo-indexeddb.js",
+  "vendor/xlsx.full.min.js",
   "vendor/tailwind.js",
   "vendor/fontawesome.css",
   "vendor/fonts.css",
@@ -73,6 +77,15 @@ for (const f of VARLIKLAR) {
 }
 
 /* 5) ?v= damgaları — canlı SHA16 (hardcoded beklenen değer YOK) */
+/* 5b) depo-indexeddb.js ?v= damgası — otomatik yedek katmanı sessizce çökmesin */
+if (kokSha["depo-indexeddb.js"]) {
+  const depo16 = kokSha["depo-indexeddb.js"].slice(0, 16);
+  for (const h of DAMGA_DOSYALARI) {
+    if (!existsSync(h)) continue;
+    if (!readFileSync(h, "utf8").includes('src="depo-indexeddb.js?v=' + depo16 + '"')) hatalar.push(h + " depo-indexeddb.js damgası ≠ SHA16 (" + depo16 + ")");
+  }
+}
+
 if (kokSha["app.js"] && kokSha["ek-ders.js"]) {
   const app16 = kokSha["app.js"].slice(0, 16);
   const ek16 = kokSha["ek-ders.js"].slice(0, 16);

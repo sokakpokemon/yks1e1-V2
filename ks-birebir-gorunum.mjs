@@ -78,8 +78,8 @@ function hucreIcerik(htmlStr) {
   /* D35-AD-SINIF: hücre satırları artık havuz kartındaki birebirEtiketHTML ile üretilir
      (ad 12px/600 spanı · konu 9px/500 · sınıf 10px/500 spanı). */
   const ad = (blok.match(/text-\[12px\] font-semibold normal-case tracking-normal text-slate-800[^>]*>([^<]*)</) || [])[1] || "";
-  const konu = (blok.match(/text-\[9px\] text-slate-500[^>]*>([^<]*)</) || [])[1] || "";
-  const sinif = (blok.match(/text-\[10px\] font-medium text-slate-400[^>]*>([^<]*)</) || [])[1] || "";
+  const konu = (blok.match(/text-\[11px\] text-slate-500[^>]*>([^<]*)</) || [])[1] || "";
+  const sinif = (blok.match(/text-\[11px\] font-medium text-slate-400[^>]*>([^<]*)</) || [])[1] || "";
   return { ad, konu, sinif, blok };
 }
 
@@ -202,7 +202,7 @@ DB.dersler = DB.dersler.filter(l => l.id !== "ks-bgb-eski");
 console.log("7) Freeze korumaları:");
 const { createHash } = await import("node:crypto");
 const sha = (s) => createHash("sha256").update(s).digest("hex");
-t("ek-ders.js değişmedi (bilinen hash)", sha(readFileSync("ek-ders.js", "utf8")) === "44b1333237f02f63ede36cb01678387d338457125d49e6d88f40e34ab572b835");
+t("ek-ders.js değişmedi (bilinen hash)", sha(readFileSync("ek-ders.js", "utf8")) === "fb900ed799f6303dae9db274484dadf0ab6989606d589c9196208375db06ba44");
 t("bu süit test.mjs'te tam 1 kez", (readFileSync("test.mjs", "utf8").match(/ks-birebir-gorunum\.mjs/g) || []).length === 1);
 
 console.log(fail ? "BAŞARISIZ" : "HEPSİ GEÇTİ");

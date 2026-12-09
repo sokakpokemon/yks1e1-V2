@@ -23,6 +23,8 @@ const DOSYALAR = [
   "app.js",
   "ek-ders.js",
   "takip-sistem.js",
+  "depo-indexeddb.js",
+  "vendor/xlsx.full.min.js",
   "vendor/tailwind.js",
   "vendor/fontawesome.css",
   "vendor/fonts.css",

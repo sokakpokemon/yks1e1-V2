@@ -158,10 +158,15 @@
           }
       });
       var icerik = document.getElementById("takipIcerik"); if (!icerik) return;
-      if (alt === "yoklama" || alt === "odevler" || alt === "kutuphane") {
-          var altBtn = document.querySelector('.takip-alt-btn[data-alt="' + alt + '"]');
-          if (altBtn) altBtn.click();
+      /* K2-TEK-YONLENDIRICI: yoklama/odevler/kutuphane/raporlar burada DOĞRUDAN çizilir;
+         eskiden altBtn.click() ile index.html'deki İKİNCİ kopya yönlendiriciye devrediliyordu.
+         Artık yönlendirme sahibi yalnız bu fonksiyondur. */
+      if (alt === "yoklama") {
+          if (typeof window.__takipYoklamaYenile === "function") window.__takipYoklamaYenile();
       }
+      else if (alt === "odevler" && typeof window.__odEkran === "function") icerik.innerHTML = window.__odEkran();
+      else if (alt === "kutuphane" && typeof window.__ktEkran === "function") icerik.innerHTML = window.__ktEkran();
+      else if (alt === "raporlar" && typeof window.__rpEkran === "function") icerik.innerHTML = window.__rpEkran();
       else if (alt === "sinav") icerik.innerHTML = window.__sysSinavEkran();
       else if (alt === "analiz") icerik.innerHTML = window.__sysAnalizEkran();
       else if (alt === "gorusmeler") icerik.innerHTML = window.__sysGorusmelerEkran();
@@ -521,7 +526,7 @@
     });
     taslakYaz(t);
     __waTaslakGecici = null;
-    alert("✅ Taslaklar başarıyla kaydedildi.");
+    if (typeof window.toast === "function") window.toast("Taslaklar başarıyla kaydedildi.");
     var ov = document.getElementById("__waTaslakOverlay");
     if (ov) ov.remove();
   };
@@ -531,14 +536,14 @@
     // aynı localStorage anahtarını (yksOto_arsiv_v1) okuyan sinavVeriOku kullanılır.
     var veri = (typeof veriOku === "function") ? veriOku() : sinavVeriOku();
     var ogr = (veri.ogrenciler || []).filter(function(o){ return o.id === ogrId; })[0];
-    if(!ogr) return alert("Öğrenci bulunamadı.");
+    if(!ogr) { if (typeof window.toast === "function") window.toast("Öğrenci bulunamadı.", "hata"); return; }
 
     var tel = ogr.veliTelefon || ogr.veliTel || ogr.veliTelefonu || ogr.anneTel || ogr.babaTel || "";
     tel = String(tel).replace(/\D/g, ""); // Sadece rakamlar
     if(tel.length === 10 && tel.startsWith("5")) tel = "90" + tel;
     else if(tel.length === 11 && tel.startsWith("05")) tel = "9" + tel;
     
-    if(tel.length < 10) return alert("Veli telefon numarası geçersiz veya eksik: " + tel);
+    if(tel.length < 10) { if (typeof window.toast === "function") window.toast("Veli telefon numarası geçersiz veya eksik: " + tel, "hata"); return; }
 
     var t = taslakOku();
     var mesaj = (t[tip] && t[tip][__waOlumsuzDurum(tip)]) || "";
@@ -793,7 +798,7 @@
         });
     }
 
-    if (liste.length === 0) return alert("Seçili tarihte/tüm sınıflarda mesaj gönderilecek öğrenci bulunmuyor.");
+    if (liste.length === 0) { if (typeof window.toast === "function") window.toast("Seçili tarihte/tüm sınıflarda mesaj gönderilecek öğrenci bulunmuyor.", "uyari"); return; }
 
     window.__waTopluDurum = { tip: tip, filtre: "olumsuz", veri: veri, liste: liste };
     var eski = document.getElementById("__waTopluOverlay");
@@ -971,7 +976,7 @@
   // === EXCEL KAYDETME SİSTEMİ ===
   window.__ykExcelKaydet = function() {
     var rows = window.__sonExcelRows;
-    if (!rows || !rows.length) return alert("Excel verisi bulunamadı. Lütfen dosyayı tekrar yükleyin.");
+    if (!rows || !rows.length) { if (typeof window.toast === "function") window.toast("Excel verisi bulunamadı. Lütfen dosyayı tekrar yükleyin.", "uyari"); return; }
 
     /* Kanonik kaynak window.DB'dir: localStorage kopyası app.js'in bellekteki
        (henüz kaydedilmemiş) değişikliklerini içermez. */
@@ -1078,12 +1083,12 @@
         try { localStorage.setItem("yksOto_arsiv_v1", JSON.stringify(veri)); } catch (eYaz2) {}
     }
     
-    var mesaj = "✅ " + basarili + " kayıt başarıyla yüklendi.";
-    if (bulunamayan.length > 0) {
-        mesaj += "\n\n⚠ Sistemde bulunamayan " + bulunamayan.length + " öğrenci var:\n" + bulunamayan.slice(0, 10).join(", ");
-        if (bulunamayan.length > 10) mesaj += "...";
+    if (typeof window.toast === "function") {
+        window.toast(basarili + " kayıt başarıyla yüklendi.");
+        if (bulunamayan.length > 0) {
+            window.toast("Sistemde bulunamayan " + bulunamayan.length + " öğrenci: " + bulunamayan.slice(0, 10).join(", ") + (bulunamayan.length > 10 ? "..." : ""), "uyari");
+        }
     }
-    alert(mesaj);
     
     var ov = document.getElementById("__ykExcelOverlay");
     if (ov) ov.remove();
@@ -1137,7 +1142,7 @@
   function oncelikEtiketHTML(k, n) {
     if (!n) return "";
     var b = gorusmeOncelik(k);
-    return '<span style="background:' + b.bg + '; color:' + b.tx + '; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:700;">' + b.ikon + " " + n + " " + b.ad + "</span>";
+    return '<span style="background:' + b.bg + '; color:' + b.tx + '; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:700;">' + b.ikon + " " + n + " " + b.ad + "</span>";
   }
 
   function oncelikEtiketGrubu(s) {
@@ -1190,7 +1195,7 @@
   function gorusmeEtiketHTML(tur, n) {
     if (!n) return "";
     var t = gorusmeTur(tur);
-    return '<span style="background:' + t.bg + '; color:' + t.tx + '; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:700;">' + t.ikon + " " + n + " " + t.ad + "</span>";
+    return '<span style="background:' + t.bg + '; color:' + t.tx + '; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:700;">' + t.ikon + " " + n + " " + t.ad + "</span>";
   }
 
   function gorusmeEtiketGrubu(s) {
@@ -1213,8 +1218,8 @@
         '<div style="width:4px; align-self:stretch; background:' + o.renk + '; border-radius:4px; flex:none;"></div>' +
         '<div style="flex:1; min-width:0;">' +
           '<div style="font-weight:700; color:#1e293b;">' + sinavEsc(g.tarih || "-") +
-            ' <span style="background:' + o.bg + '; color:' + o.tx + '; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:700;">' + o.ikon + " " + o.ad + '</span>' +
-            ' <span style="background:' + t.bg + '; color:' + t.tx + '; padding:2px 6px; border-radius:4px; font-size:10px;">' + t.ikon + " " + t.ad +
+            ' <span style="background:' + o.bg + '; color:' + o.tx + '; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:700;">' + o.ikon + " " + o.ad + '</span>' +
+            ' <span style="background:' + t.bg + '; color:' + t.tx + '; padding:2px 6px; border-radius:4px; font-size:11px;">' + t.ikon + " " + t.ad +
             (g.veliAd ? " · " + sinavEsc(g.veliAd) : "") + '</span>' +
           '</div>' +
           '<div style="color:#475569; margin-top:2px; white-space:pre-wrap;">' + sinavEsc(g.not || "") + '</div>' +
@@ -1260,7 +1265,7 @@
     var veliEl = document.getElementById("__g_veli");
     var notEl = document.getElementById("__g_not");
     var not = notEl ? String(notEl.value || "").trim() : "";
-    if (!not) { alert("Görüşme notu boş olamaz."); if (notEl) notEl.focus(); return; }
+    if (!not) { if (typeof window.toast === "function") window.toast("Görüşme notu boş olamaz.", "uyari"); if (notEl) notEl.focus(); return; }
 
     var liste = gorusmeleriOku();
     liste.push({
@@ -1277,12 +1282,16 @@
   };
 
   window.__gorusmeSil = function (id, ogrId) {
-    if (!confirm("Bu görüşme kaydı silinsin mi?")) return;
-    gorusmeleriYaz(gorusmeleriOku().filter(function (g) { return !g || g.id !== id; }));
-    // Kayıt hangi yüzeyde görünüyorsa orası tazelenir: detay penceresi açıksa detay,
-    // değilse Görüşmeler sekmesi.
-    if (document.getElementById("__ogrDetayOverlay")) window.__ogrDetayGoster(ogrId);
-    else if (typeof window.gosterAlt === "function" && document.getElementById("takipIcerik")) window.gosterAlt("gorusmeler");
+    var sil = function () {
+      gorusmeleriYaz(gorusmeleriOku().filter(function (g) { return !g || g.id !== id; }));
+      // Kayıt hangi yüzeyde görünüyorsa orası tazelenir: detay penceresi açıksa detay,
+      // değilse Görüşmeler sekmesi.
+      if (document.getElementById("__ogrDetayOverlay")) window.__ogrDetayGoster(ogrId);
+      else if (typeof window.gosterAlt === "function" && document.getElementById("takipIcerik")) window.gosterAlt("gorusmeler");
+    };
+    if (typeof window.onayAc === "function") {
+      window.onayAc({ baslik: "Görüşme Silinsin mi?", metin: "Bu görüşme kaydı silinecek. Bu işlem geri alınamaz.", onay: "Sil", tehlikeli: true }, sil);
+    } else sil();
   };
 
   window.__ogrDetayKapat = function () {
@@ -1576,7 +1585,7 @@
         var renk = k.puan >= 80 ? '#22c55e' : (k.puan >= 60 ? '#f59e0b' : '#ef4444');
         var gEtiketler = gorusmeEtiketGrubu(k.gorusme);
         var oEtiketler = oncelikEtiketGrubu(k.gorusme);
-        var bEtiket = (k.birebir > 0) ? '<span style="background:#e0f2fe; color:#0369a1; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:700;">📚 ' + k.birebir + ' Birebir</span>' : '';
+        var bEtiket = (k.birebir > 0) ? '<span style="background:#e0f2fe; color:#0369a1; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:700;">📚 ' + k.birebir + ' Birebir</span>' : '';
         var rozetSatir = (bEtiket || oEtiketler || gEtiketler) ? '<div style="display:flex; gap:4px; flex-wrap:wrap; max-width:250px;">' + bEtiket + oEtiketler + gEtiketler + '</div>' : '';
         // En az 1 Acil görüşmesi olan öğrencinin karne kartının sol kenarında kırmızı şerit
         var acilMi = !!(k.gorusme && k.gorusme.acil > 0);
@@ -1588,9 +1597,9 @@
             rozetSatir +
           '</div>' +
           '<div style="display:flex; gap:12px; align-items:center;">' +
-            '<div style="text-align:center;"><div style="font-size:10px; color:#64748b;">Katılım</div><div style="font-size:12px; font-weight:700;">%' + k.katilim + '</div></div>' +
-            '<div style="text-align:center;"><div style="font-size:10px; color:#64748b;">Ödev</div><div style="font-size:12px; font-weight:700;">%' + k.odev + '</div></div>' +
-            '<div style="text-align:center;"><div style="font-size:10px; color:#64748b;">Kütüphane</div><div style="font-size:12px; font-weight:700;">' + k.kt + 'g</div></div>' +
+            '<div style="text-align:center;"><div style="font-size:11px; color:#64748b;">Katılım</div><div style="font-size:12px; font-weight:700;">%' + k.katilim + '</div></div>' +
+            '<div style="text-align:center;"><div style="font-size:11px; color:#64748b;">Ödev</div><div style="font-size:12px; font-weight:700;">%' + k.odev + '</div></div>' +
+            '<div style="text-align:center;"><div style="font-size:11px; color:#64748b;">Kütüphane</div><div style="font-size:12px; font-weight:700;">' + k.kt + 'g</div></div>' +
             '<div style="background:'+renk+'; color:#fff; font-weight:800; font-size:14px; padding:6px 12px; border-radius:8px; min-width:50px; text-align:center;">' + k.puan + '</div>' +
             /* D64-KARNE-PNG: kart tıklamasını (detay penceresi) TETİKLEMEZ — yalnız karne PNG'si indirir. */
             '<button type="button" title="Gelişim karnesini PNG olarak indir" onmousedown="event.stopPropagation()" onclick="event.stopPropagation(); window.__karneAc(\'' + gorusmeGuvenliId(k.id) + '\')" style="border:1px solid #e2e8f0; background:#fff; color:#0f766e; width:28px; height:28px; border-radius:8px; font-size:13px; line-height:1; cursor:pointer; flex:none;">🖼️</button>' +
@@ -1602,7 +1611,14 @@
 
     // Grafik çizimini geciktirerek çağır (DOM'un oluşması için)
     setTimeout(function() {
-        if (typeof Chart === 'undefined') return; // Chart.js yüklü değilse atla
+        if (typeof Chart === 'undefined') {
+            /* P1-LAZY: Chart.js yalnız Analiz ekranı ilk açıldığında yüklenir; yüklenince
+               ekran merkezi yönlendiriciden yeniden çizilir ve grafikler o zaman çizilir. */
+            if (window.__libYukle) window.__libYukle('chart').then(function () {
+                if (typeof window.gosterAlt === 'function') window.gosterAlt('analiz');
+            }).catch(function () {});
+            return; // Chart.js yüklü değilse atla
+        }
 
         // --- BELLEK: önceki çizimin Chart nesneleri yok edilir ---
         // Ekran innerHTML ile yenilendiğinde canvas'lar DOM'dan düşer; bu yüzden
@@ -1951,7 +1967,7 @@ window.__sysAnalizAra = function() {
   window.__ogrDetayGoster = function(ogrId) {
     var veri = (typeof veriOku === "function") ? veriOku() : sinavVeriOku();
     var ogr = (veri.ogrenciler || []).find(function(o){ return o.id === ogrId; });
-    if(!ogr) return alert("Öğrenci bulunamadı.");
+    if(!ogr) { if (typeof window.toast === "function") window.toast("Öğrenci bulunamadı.", "hata"); return; }
 
     // Yeniden çizimde (görüşme ekle/sil) üst üste pencere açılmasın
     var eskiOverlay = document.getElementById("__ogrDetayOverlay");
@@ -2030,7 +2046,7 @@ window.__sysAnalizAra = function() {
             h += '<div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; padding:8px; background:#f8fafc; border-radius:6px; font-size:12px;">' +
                 '<div style="flex:1; min-width:0;">' +
                     '<div style="font-weight:700; color:#1e293b;">' + sinavEsc(String(d.tarih || "-")) +
-                        ' <span style="background:#f1f5f9; padding:2px 6px; border-radius:4px; font-size:10px; color:#475569;">' + birebirDersAdi(d) + '</span></div>' +
+                        ' <span style="background:#f1f5f9; padding:2px 6px; border-radius:4px; font-size:11px; color:#475569;">' + birebirDersAdi(d) + '</span></div>' +
                     '<div style="color:#64748b; font-size:11px; margin-top:2px;">' + (d.konu ? sinavEsc(String(d.konu)) + ' · ' : '') + sinavEsc(String(d.ogretmenAd || '')) + '</div>' +
                 '</div>' +
                 '<div style="font-weight:700; color:' + durumRenk + '; display:flex; align-items:center; flex-wrap:wrap; gap:4px;">' + durumLbl + '</div>' +
@@ -2054,7 +2070,7 @@ window.__sysAnalizAra = function() {
                 '<div><span style="font-weight:700;">' + item.tarih + '</span>';
             if(type === 'odev') h += ' <span style="color:#64748b;">(' + item.ders + ' - ' + item.konu + ')</span>';
             h += '</div><div style="font-weight:700; color:' + renk + ';">' + item.durum.toUpperCase();
-            if(item.aciklama) h += ' <span style="font-size:10px; font-weight:normal; color:#64748b;">(' + item.aciklama + ')</span>';
+            if(item.aciklama) h += ' <span style="font-size:11px; font-weight:normal; color:#64748b;">(' + item.aciklama + ')</span>';
             h += '</div></div>';
         });
         h += '</div>';
@@ -2100,7 +2116,7 @@ window.__sysAnalizAra = function() {
             '<div style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:12px; grid-column:1 / -1;">' +
                 '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; border-bottom:1px solid #f1f5f9; padding-bottom:4px; flex-wrap:wrap;">' +
                     '<div style="font-size:12px; font-weight:800; color:#0f172a;">📚 Birebir Dersler (' + birebirDersler.length + ')</div>' +
-                    (birebirOgrOzet ? '<div style="font-size:10px; color:#0369a1; font-weight:700; background:#e0f2fe; padding:2px 6px; border-radius:4px;">Öğretmenler: ' + sinavEsc(birebirOgrOzet) + '</div>' : '') +
+                    (birebirOgrOzet ? '<div style="font-size:11px; color:#0369a1; font-weight:700; background:#e0f2fe; padding:2px 6px; border-radius:4px;">Öğretmenler: ' + sinavEsc(birebirOgrOzet) + '</div>' : '') +
                 '</div>' +
                 birebirListeHTML() +
             '</div>' +
@@ -2291,8 +2307,8 @@ window.__sysAnalizAra = function() {
           '<div style="flex:1; min-width:0;">' +
             '<div style="font-weight:700; color:#1e293b;">' + sinavEsc(ad) +
               (sinif ? ' <span style="color:#64748b; font-size:11px; font-weight:600;">' + sinavEsc(sinif) + '</span>' : '') +
-              ' <span style="background:' + onc.bg + '; color:' + onc.tx + '; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:700;">' + onc.ikon + ' ' + onc.ad + '</span>' +
-              ' <span style="background:' + t.bg + '; color:' + t.tx + '; padding:2px 6px; border-radius:4px; font-size:10px;">' + t.ikon + " " + t.ad +
+              ' <span style="background:' + onc.bg + '; color:' + onc.tx + '; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:700;">' + onc.ikon + ' ' + onc.ad + '</span>' +
+              ' <span style="background:' + t.bg + '; color:' + t.tx + '; padding:2px 6px; border-radius:4px; font-size:11px;">' + t.ikon + " " + t.ad +
               (g.veliAd ? " · " + sinavEsc(g.veliAd) : "") + '</span>' +
             '</div>' +
             '<div style="color:#475569; margin-top:2px; white-space:pre-wrap;">' + sinavEsc(g.not || "") + '</div>' +
@@ -2322,12 +2338,12 @@ window.__sysAnalizAra = function() {
     var ogrId = ogrEl ? String(ogrEl.value || "") : "";
     var not = notEl ? String(notEl.value || "").trim() : "";
     if (!ogrId) {
-      alert("Görüşme için bir öğrenci seçin.");
+      if (typeof window.toast === "function") window.toast("Görüşme için bir öğrenci seçin.", "uyari");
       var araEl = document.getElementById("__gg_ogrAra");
       if (araEl) araEl.focus(); else if (ogrEl) ogrEl.focus();
       return;
     }
-    if (!not) { alert("Görüşme notu boş olamaz."); if (notEl) notEl.focus(); return; }
+    if (!not) { if (typeof window.toast === "function") window.toast("Görüşme notu boş olamaz.", "uyari"); if (notEl) notEl.focus(); return; }
 
     // Öncelik: parametre yoksa formdaki seçili buton; o da yoksa varsayılan "genel".
     var onc = (oncelik && GORUSME_ONCELK[oncelik]) ? oncelik
@@ -2664,23 +2680,26 @@ window.__sysAnalizAra = function() {
     var sinif = window.__ktSeciliSinif;
     if (!sinif || (durum !== "geldi" && durum !== "gelmedi")) return;
     var etiket = durum === "geldi" ? "Geldi" : "Gelmedi";
-    if (!confirm("«" + sinif + "» sınıfının tamamını '" + etiket + "' olarak işaretlemek istiyor musunuz?")) return;
+    var uygula = function () {
+      var tarih = ktAktifTarih();
+      var veri = sinavVeriOku();
+      if (!veri.kutuphane) veri.kutuphane = {};
+      if (!veri.kutuphane[tarih]) veri.kutuphane[tarih] = {};
 
-    var tarih = ktAktifTarih();
-    var veri = sinavVeriOku();
-    if (!veri.kutuphane) veri.kutuphane = {};
-    if (!veri.kutuphane[tarih]) veri.kutuphane[tarih] = {};
+      var sayac = 0;
+      (veri.ogrenciler || []).forEach(function (o) {
+        if (ktSinifAdi(o) !== sinif) return;
+        veri.kutuphane[tarih][o.id] = durum;
+        sayac++;
+      });
 
-    var sayac = 0;
-    (veri.ogrenciler || []).forEach(function (o) {
-      if (ktSinifAdi(o) !== sinif) return;
-      veri.kutuphane[tarih][o.id] = durum;
-      sayac++;
-    });
-
-    sinavVeriYaz(veri);
-    window.__ktListeCiz();
-    alert(sayac + " öğrenci '" + etiket + "' olarak işaretlendi.");
+      sinavVeriYaz(veri);
+      window.__ktListeCiz();
+      if (typeof window.toast === "function") window.toast(sayac + " öğrenci '" + etiket + "' olarak işaretlendi.");
+    };
+    if (typeof window.onayAc === "function") {
+      window.onayAc({ baslik: "Sınıfın Tamamı İşaretlensin mi?", metin: "«" + sinif + "» sınıfının tamamı '" + etiket + "' olarak işaretlenecek.", onay: "İşaretle" }, uygula);
+    } else uygula();
   };
 
   // === YÖNETİM KAYIT KALICILIĞI (KRİTİK DÜZELTME) ===
@@ -3961,8 +3980,6 @@ window.__sysAnalizAra = function() {
         e.stopPropagation();
         if (typeof window.toast === "function") {
           window.toast("Bu hücrede ders var, değiştirilemez", "uyari");
-        } else {
-          alert("Bu hücrede ders var, değiştirilemez");
         }
         return;
       }
@@ -4161,7 +4178,7 @@ window.__sysAnalizAra = function() {
     var aktif = !!D64_KAPALI_MOD;
     btn.setAttribute("aria-pressed", aktif ? "true" : "false");
     btn.style.cssText = "display:inline-flex;align-items:center;gap:4px;border-radius:9999px;" +
-      "padding:4px 10px;font-size:10.5px;font-weight:800;line-height:1;cursor:pointer;" +
+      "padding:4px 10px;font-size:11px;font-weight:800;line-height:1;cursor:pointer;" +
       "border:1px solid " + (aktif ? D64_KAPALI_ARKA : "#e2e8f0") + ";" +
       "background:" + (aktif ? D64_KAPALI_ARKA : "#ffffff") + ";" +
       "color:" + (aktif ? "#ffffff" : "#64748b") + ";";
@@ -4565,11 +4582,11 @@ window.__sysAnalizAra = function() {
           /* Geçersiz/başka uygulamaya ait dosya: mevcut veri hiç değişmez, yedek de indirilmez.
              (app.js yedekOku'nun zarf + dersler kontrolü korunur — bozuk dosya DB'ye yazılmaz.) */
           if (p.veri && p.veri.dersler && (p.uygulama !== "YKS Birebir Takip" || p.surum !== 1)) {
-            alert("Bu yedek dosyası bu uygulamaya ait değil veya sürümü desteklenmiyor — yüklenmedi.");
+            if (typeof window.toast === "function") window.toast("Bu yedek dosyası bu uygulamaya ait değil veya sürümü desteklenmiyor — yüklenmedi.", "hata");
             return;
           }
           if (!v || !Array.isArray(v.dersler)) {
-            alert("Dosya okunamadı — geçerli bir YKS Birebir Takip yedek dosyası seçin.");
+            if (typeof window.toast === "function") window.toast("Dosya okunamadı — geçerli bir YKS Birebir Takip yedek dosyası seçin.", "hata");
             return;
           }
 
@@ -4637,16 +4654,14 @@ window.__sysAnalizAra = function() {
               if (typeof window.saveDB === "function") window.saveDB();
               if (typeof window.yenile === "function") window.yenile();
               if (typeof window.toast === "function") window.toast("Arşiv başarıyla yüklendi ✓");
-              else alert("Arşiv başarıyla yüklendi.");
             } catch (eYukle) {
               console.warn("[GÜVENLİ-YEDEK] Yükleme hatası:", eYukle);
               if (typeof window.toast === "function") window.toast("Yedek yüklenirken bir hata oluştu. Dosya bozuk olabilir.", "hata");
-              else alert("Yedek yüklenirken bir hata oluştu. Dosya bozuk olabilir.");
             }
           });
         } catch(err) {
           console.warn("[GÜVENLİ-YEDEK] Hata:", err);
-          alert("Dosya okunamadı veya geçersiz.");
+          if (typeof window.toast === "function") window.toast("Dosya okunamadı veya geçersiz.", "hata");
         }
       };
       reader.readAsText(f);
@@ -4714,32 +4729,32 @@ window.__sysAnalizAra = function() {
       "#havuzBolum .istek-kart .birebir-etiket{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:3px 6px!important;min-width:0!important;overflow:hidden!important;}",
       "#havuzBolum .istek-kart .birebir-etiket>span:first-child{font-size:13px!important;font-weight:700!important;color:#0f172a!important;line-height:1.25!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important;}",
       "/* SINIF: adın yanında ayrı gri rozet */",
-      "#havuzBolum .istek-kart .birebir-etiket>span+span{font-size:10px!important;font-weight:600!important;color:#475569!important;line-height:1.4!important;background:#f1f5f9!important;border:1px solid #e2e8f0!important;border-radius:9999px!important;padding:1px 7px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:100%!important;}",
+      "#havuzBolum .istek-kart .birebir-etiket>span+span{font-size:11px!important;font-weight:600!important;color:#475569!important;line-height:1.4!important;background:#f1f5f9!important;border:1px solid #e2e8f0!important;border-radius:9999px!important;padding:1px 7px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:100%!important;}",
       "/* Grup üye adları kartta gizli: sağ üstteki sayaç ikonunun title'ında durur */",
       "#havuzBolum .istek-kart .grup-istek-uyeler{display:none!important;}",
       "/* SATIR 2: ders etiketi (renkli pill) tek satır */",
-      "#havuzBolum .istek-kart>div.flex-1>div:first-child>[data-havuz-ders-etiket]{order:2!important;align-self:flex-start!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:10px!important;font-weight:700!important;letter-spacing:.2px!important;line-height:1.6!important;border-radius:9999px!important;padding:0 .55rem!important;white-space:nowrap!important;}",
+      "#havuzBolum .istek-kart>div.flex-1>div:first-child>[data-havuz-ders-etiket]{order:2!important;align-self:flex-start!important;max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:11px!important;font-weight:700!important;letter-spacing:.2px!important;line-height:1.6!important;border-radius:9999px!important;padding:0 .55rem!important;white-space:nowrap!important;}",
       "/* SATIR 3: konu metni — 'Eksik konu' başlığı yok, en fazla 2 satır (clamp + ellipsis) */",
       "#havuzBolum .istek-kart>div.flex-1>div:nth-child(2){order:3!important;flex:1 1 auto!important;width:100%!important;min-height:0!important;align-self:stretch!important;margin:2px 0 0 0!important;font-size:11px!important;font-weight:500!important;line-height:1.45!important;color:#475569!important;display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;overflow:hidden!important;text-overflow:ellipsis!important;word-break:break-word!important;overflow-wrap:anywhere!important;}",
       "#havuzBolum .istek-kart>div.flex-1>div:nth-child(2)>i{display:none!important;}",
       "/* SATIR 4: tarih · saat TEK satır (ikonlar gizli, yıl JS'te kırpılır) */",
-      "#havuzBolum .istek-kart>div.flex-1>div:nth-child(3){order:4!important;width:100%!important;align-self:stretch!important;margin:0 0 2px 0!important;font-size:10.5px!important;font-weight:500!important;line-height:1.35!important;color:#94a3b8!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;}",
+      "#havuzBolum .istek-kart>div.flex-1>div:nth-child(3){order:4!important;width:100%!important;align-self:stretch!important;margin:0 0 2px 0!important;font-size:11px!important;font-weight:500!important;line-height:1.35!important;color:#94a3b8!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;}",
       "#havuzBolum .istek-kart>div.flex-1>div:nth-child(3) i{display:none!important;}",
       "/* SON SIRA: Ders Planla butonu en altta, TAM GENİŞLİK — PALET pastel zemin/yazı/kenar (kartIsle değişkenleri) */",
       "#havuzBolum .istek-kart>button[onclick^=\"formaAktar\"]{order:5!important;width:100%!important;margin-top:auto!important;justify-content:center!important;gap:.35rem!important;font-size:11px!important;font-weight:bold!important;letter-spacing:.2px!important;padding:.5rem .6rem!important;border-radius:8px!important;border:1px solid var(--btn-bd,#99f6e4)!important;flex:0 0 auto!important;background-color:var(--btn-bg,#f0fdfa)!important;background-image:none!important;color:var(--btn-fg,#0f766e)!important;box-shadow:0 1px 2px rgba(15,23,42,.06)!important;transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease!important;}",
       "#havuzBolum .istek-kart>button[onclick^=\"formaAktar\"]:hover,#havuzBolum .istek-kart>button[onclick^=\"formaAktar\"]:focus{background-color:var(--btn-bg-hover,#99f6e4)!important;color:var(--btn-fg,#0f766e)!important;border-color:var(--btn-bd,#5eead4)!important;box-shadow:0 3px 8px rgba(15,23,42,.10)!important;}",
       "/* TEK KAYNAK: sol şerit DERS_RENK (koyu) kullanır; buton PALET'in pastel üçlüsünü (--btn-bg/--btn-fg/--btn-bd) kullanır. Ders başına ayrı buton rengi KURALI YOK. */",
-      "#havuzBolum .istek-kart>span[class*=\"text-emerald\"]{order:5!important;margin-top:auto!important;align-self:center!important;font-size:10px!important;white-space:nowrap!important;}",
+      "#havuzBolum .istek-kart>span[class*=\"text-emerald\"]{order:5!important;margin-top:auto!important;align-self:center!important;font-size:11px!important;white-space:nowrap!important;}",
       "/* Avatar: sağ üst köşede mutlak konumlu küçük ikon (32px -> 18px) */",
       "#havuzBolum .istek-kart>div.rounded-full{position:absolute!important;top:8px!important;right:8px!important;width:18px!important;height:18px!important;font-size:7px!important;line-height:1!important;}",
       "/* Grup üyeleri: sağ üst köşede mutlak konumlu küçük ikon + sayı */",
       "#havuzBolum .istek-kart>.istek-uye-buton{position:absolute!important;top:6px!important;right:30px!important;width:auto!important;padding:0!important;}",
-      "#havuzBolum .istek-kart>.istek-uye-buton button{font-size:9.5px!important;gap:2px!important;padding:0 .2rem!important;line-height:1!important;}",
-      "#havuzBolum .istek-kart .istek-uye-sayi{font-size:9.5px!important;font-weight:700!important;opacity:.85;}",
+      "#havuzBolum .istek-kart>.istek-uye-buton button{font-size:11px!important;gap:2px!important;padding:0 .2rem!important;line-height:1!important;}",
+      "#havuzBolum .istek-kart .istek-uye-sayi{font-size:11px!important;font-weight:700!important;opacity:.85;}",
       "/* Sil butonu: sağ üstte minik ikon (grup ikonunun yanında) */",
       "#havuzBolum .istek-kart>button[onclick^=\"istekSil\"]{position:absolute!important;top:9px!important;right:50px!important;width:16px!important;height:16px!important;padding:0!important;line-height:1!important;opacity:.55;}",
       "#havuzBolum .istek-kart>button[onclick^=\"istekSil\"]:hover{opacity:1;}",
-      "#havuzBolum .istek-kart>button[onclick^=\"istekSil\"] i{font-size:9px!important;}",
+      "#havuzBolum .istek-kart>button[onclick^=\"istekSil\"] i{font-size:11px!important;}",
       "#havuzBolum .istek-kart span.text-amber-700{display:none!important;}",
       "/* DERS RENKLİ SOL ŞERİT: 3px border-left (renk JS'ten) */",
       "#havuzBolum .istek-kart[data-havuz-ders]{border-left:3px solid var(--havuz-ders-renk,#cbd5e1)!important;}",
@@ -5769,7 +5784,7 @@ window.__sysAnalizAra = function() {
 
     function sinifChip(ad) {
       if (typeof window.sinifChipHTML === "function") return window.sinifChipHTML(ad);
-      return '<span class="inline-flex rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold px-1.5 py-0.5 border border-amber-200">' + escY(ad) + '</span>';
+      return '<span class="inline-flex rounded-md bg-amber-100 text-amber-800 text-[11px] font-bold px-1.5 py-0.5 border border-amber-200">' + escY(ad) + '</span>';
     }
 
     /* app.js'in günlük boş hücresiyle BİREBİR aynı drop-zone + tıklama ile form doldurma. */
@@ -5780,7 +5795,7 @@ window.__sysAnalizAra = function() {
         ' ondrop="istekBurak(event, this, \'' + escY(ogrtId) + '\', \'' + tarih + '\', \'' + slot.b + '\')"' +
         ' onclick="__bosGunHucreSec(\'' + escY(ogrtId) + '\', \'' + tarih + '\', \'' + slot.b + '\')"' +
         ' title="Boş saat — tıklayın ya da ders kartını/havuz isteğini bırakın" style="cursor:pointer">' +
-        '<span class="text-[9px] text-slate-300 select-none">+</span></td>';
+        '<span class="text-[11px] text-slate-300 select-none">+</span></td>';
     }
 
     function bosGunTabloHTML() {
@@ -5809,8 +5824,8 @@ window.__sysAnalizAra = function() {
         var alt = slot.mola ? "text-emerald-500" : "text-slate-400";
         html += '<th class="px-2 py-2 border-r border-slate-200 ' + bg + '" style="min-width:72px">' +
           '<div class="text-[12px] font-black ' + tx + '">' + slot.no + '</div>' +
-          '<div class="text-[9px] font-semibold ' + alt + '">' + slot.b + '</div>' +
-          '<div class="text-[9px] font-semibold ' + alt + '">' + slot.e + '</div>' +
+          '<div class="text-[11px] font-semibold ' + alt + '">' + slot.b + '</div>' +
+          '<div class="text-[11px] font-semibold ' + alt + '">' + slot.e + '</div>' +
           '</th>';
       });
       html += '</tr></thead><tbody>';
@@ -5822,14 +5837,14 @@ window.__sysAnalizAra = function() {
         html += '<tr class="border-b border-slate-200 bg-white">' +
           '<td class="px-3 py-3 border-r border-slate-200 text-left">' +
             '<div class="text-[12px] font-black text-slate-500 uppercase leading-tight">' + escY(t.ad) + '</div>' +
-            '<span class="inline-block mt-1 rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[9px] font-bold text-slate-400 uppercase tracking-wide">Boş</span>' +
+            '<span class="inline-block mt-1 rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-400 uppercase tracking-wide">Boş</span>' +
           '</td>';
 
         slotlar.forEach(function (slot) {
           if (slot.mola) {
             html += '<td class="px-1.5 py-2 border-r border-slate-200 bg-emerald-50/60">' +
-              '<div class="text-[10px] font-bold text-emerald-400">Mola</div>' +
-              '<div class="text-[9px] text-emerald-300">' + slot.b + '-' + slot.e + '</div></td>';
+              '<div class="text-[11px] font-bold text-emerald-400">Mola</div>' +
+              '<div class="text-[11px] text-emerald-300">' + slot.b + '-' + slot.e + '</div></td>';
             return;
           }
           var key = gi + "-" + slot.no;
@@ -5839,11 +5854,11 @@ window.__sysAnalizAra = function() {
             html += '<td class="dnd-kilit px-1.5 py-1.5 text-center border-r border-slate-200">' + (sinifAd ? sinifChip(sinifAd) : "") + '</td>';
           } else if (kapali.indexOf(key) >= 0) {
             html += '<td class="px-1.5 py-2 border-r border-slate-200 bg-slate-100/70" title="Kilitli — bu saatte ders veremez">' +
-              '<span class="text-[9px] font-bold text-slate-400 select-none">Kapalı</span></td>';
+              '<span class="text-[11px] font-bold text-slate-400 select-none">Kapalı</span></td>';
           } else if (gi === 6) {
             /* Pazar: app.js istekBurak bu günü reddediyor — çalışmayan drop-zone çizilmez. */
             html += '<td class="px-1.5 py-2 border-r border-slate-200 bg-slate-100/70" title="Pazar — kurum kapalı">' +
-              '<span class="text-[9px] font-bold text-slate-400 select-none">Kapalı</span></td>';
+              '<span class="text-[11px] font-bold text-slate-400 select-none">Kapalı</span></td>';
           } else if (t.id) {
             html += bosHucre(t.id, tarih, slot, gi);
           } else {
@@ -6421,4 +6436,11 @@ ultraModernStil.textContent =
   "  background: #f8fafc !important; " +
   "}";
 document.head.appendChild(ultraModernStil);
+
+/* K2: ilk alt sekme (Yoklama) artık index.html'in yerel fonksiyonundan değil, TEK
+   merkezi yönlendiriciden açılır. takip-sistem.js index.html inline bloğundan SONRA
+   yüklendiği için yoklama çizicisi (__takipYoklamaYenile) hazırdır. */
+if (typeof window.gosterAlt === "function") {
+  try { window.gosterAlt("yoklama"); } catch (e) { console.warn("[gosterAlt] ilk çizim:", e); }
+}
 

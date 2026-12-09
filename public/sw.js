@@ -12,13 +12,13 @@
 
 const CACHE = 'yks-takip-v1';
 
+/* Çevrimdışı: YALNIZ uygulama iskeleti (sayfa + manifest + yazı tipleri).
+   Ağır kütüphaneler (xlsx / chart / html2canvas) bilerek LİSTEDE YOK:
+   ilk kullanımda indirilir, bundan sonra onbellekOnce () onları önbelleğe alır. */
 const PRECACHE = [
   '/',
   '/index.html',
   '/manifest.json',
-  '/vendor/xlsx.full.min.js',
-  '/vendor/chart.js',
-  '/vendor/html2canvas.js',
   '/vendor/fonts.css',
   '/vendor/fontawesome.css',
   '/vendor/fonts/montserrat-900-italic.woff2'

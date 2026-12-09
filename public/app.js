@@ -3,6 +3,48 @@
    Veriler localStorage'da kalıcıdır; yedek .json indirilir/yüklenir.
    ================================================================ */
 
+// ===== SECTION: P1-LAZY VENDOR YÜKLEYİCİ (K2/P1) =====
+/* Ağır kütüphaneler (xlsx 942 KB · chart 205 KB · html2canvas 199 KB) artık index.html'de
+   senkron <script> ile DEĞİL, yalnız ihtiyaç anında buradan dinamik <script> ile yüklenir.
+   Aynı kütüphane için ikinci istek olmaz (promise önbelleği); başarısızlıkta kayıt silinir,
+   böylece kullanıcı tekrar deneyebilir. */
+var __LIB_YOL = {
+  xlsx: "vendor/xlsx.full.min.js",
+  chart: "vendor/chart.js",
+  html2canvas: "vendor/html2canvas.js"
+};
+var __LIB_VAR = {
+  xlsx: function () { return typeof XLSX !== "undefined"; },
+  chart: function () { return typeof Chart !== "undefined"; },
+  html2canvas: function () { return typeof window !== "undefined" && !!window.html2canvas; }
+};
+var __libSoz = {};
+function __libYukle(ad) {
+  if (!__LIB_YOL[ad]) return Promise.reject(new Error("Bilinmeyen kütüphane: " + ad));
+  if (__LIB_VAR[ad]()) return Promise.resolve(true);
+  if (__libSoz[ad]) return __libSoz[ad];
+  __libSoz[ad] = new Promise(function (coz, red) {
+    if (typeof document === "undefined" || !document.createElement) { red(new Error("DOM yok: " + ad)); return; }
+    var s = document.createElement("script");
+    s.src = __LIB_YOL[ad];
+    s.async = true;
+    s.onload = function () {
+      if (__LIB_VAR[ad]()) { coz(true); return; }
+      delete __libSoz[ad];
+      red(new Error("Kütüphane yüklendi ama global bulunamadı: " + ad));
+    };
+    s.onerror = function () { delete __libSoz[ad]; red(new Error("Kütüphane indirilemedi: " + ad)); };
+    (document.head || document.body).appendChild(s);
+  });
+  return __libSoz[ad];
+}
+window.__libYukle = __libYukle;
+
+/* PNG-UYUMLULUK: vendor/html2canvas.js (1.4.1) oklch() renk fonksiyonunu çözemiyor
+   (Tailwind v4 gövde rengi text-slate-800 = oklch). Gövde rengini eşdeğer hex'e sabitleyince
+   PNG akışlarındaki kalıtsal renkler oklch olmaktan çıkar; görünüm birebir aynıdır (#1e293b). */
+try { if (typeof document !== "undefined" && document.body && document.body.style) document.body.style.color = "#1e293b"; } catch (e) { /* DOM yok/sahte: PNG akışı da yok */ }
+
 // ===== SECTION: SABİTLER VE KISA KOD (KS) =====
 var KS_KIMLIK = 1; /* KİMLİK-YAMASI şema sürümü */
 // ---------- Sabitler ----------
@@ -253,7 +295,7 @@ function birebirEtiketHTML(ad, sinif, sinifNowrap) {
   var snfSpan = "";
   /* D35-RISK: nowrap YALNIZ çizelge hücresinden (sinifNowrap=true) geçirilir → SINIF spanı kırılmaz;
      havuz chip'i/öneri satırları sinifNowrap'sız çağırır → sarma SERBEST kalır. */
-  if (sinif !== null) snfSpan = '<span class="text-[10px] font-medium text-slate-400 shrink-0' + (sinifNowrap ? " whitespace-nowrap" : "") + '">' + esc(sinif ? sinif : "Sınıf belirtilmemiş") + "</span>";
+  if (sinif !== null) snfSpan = '<span class="text-[11px] font-medium text-slate-400 shrink-0' + (sinifNowrap ? " whitespace-nowrap" : "") + '">' + esc(sinif ? sinif : "Sınıf belirtilmemiş") + "</span>";
   return '<span class="birebir-etiket inline-flex items-baseline gap-2 min-w-0 flex-wrap"><span class="text-[12px] font-semibold normal-case tracking-normal text-slate-800 whitespace-normal break-words leading-snug">' + esc(gorselAd(ad)) + "</span>" + snfSpan + "</span>";
 }
 /* DÖNGÜ-19: TEK ortak custom suggestion satırı renderer'ı — TÜM autocomplete hostları bu renderer'ı kullanır.
@@ -438,7 +480,7 @@ function sablonKopyaUIHTML(secimler) {
   };
   return '<div id="sablon-kopya-ui" class="no-print rounded-2xl border border-slate-100 bg-slate-50/70 px-3 py-2.5 mb-2">' +
     '<div class="flex flex-wrap items-center gap-2">' +
-      '<span class="text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wide whitespace-nowrap"><i class="fa-regular fa-clone mr-1"></i>Programı Sablondan Kopyala</span>' +
+      '<span class="text-[11px] font-extrabold text-slate-400 uppercase tracking-wide whitespace-nowrap"><i class="fa-regular fa-clone mr-1"></i>Programı Sablondan Kopyala</span>' +
       '<select id="sablon-kaynak-donem" onchange="sablonKopyaOnayTazele()" class="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-400/40">' + opt(kaynak) + "</select>" +
       '<span class="text-[11px] text-slate-300 font-bold"><i class="fa-solid fa-arrow-right-long"></i></span>' +
       '<select id="sablon-hedef-donem" onchange="sablonKopyaOnayTazele()" class="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-400/40">' + opt(hedef) + "</select>" +
@@ -490,7 +532,7 @@ function donemSecKutusuHTML() {
      eski id'ler data-id uyumluluk takma adı). Kart İÇİ bu markup ek-ders.js override'ı selse bile
      donemHostOnar() kartın ÜSTÜNDEKİ kalıcı #donem-ui-host'u TEK kez geri getirir. */
   return '<div id="donemSeciciKutu" class="no-print flex flex-wrap items-center gap-2 rounded-2xl border border-slate-100 bg-slate-50/70 px-3 py-2">' +
-    '<span class="text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wide whitespace-nowrap"><i class="fa-solid fa-layer-group mr-1"></i>Dönem</span>' +
+    '<span class="text-[11px] font-extrabold text-slate-400 uppercase tracking-wide whitespace-nowrap"><i class="fa-solid fa-layer-group mr-1"></i>Dönem</span>' +
     '<select id="donem-secici" data-id="donemSecici" onchange="donemSec(this.value)" class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12.5px] font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-400/40 max-w-full">' + ops + "</select>" + yeniBtn +
     "</div>";
 }
@@ -671,14 +713,14 @@ function grupBadgeHTML(ders) {
   var gosterilecek = acik ? uyeler : (uyeler.length > 2 ? uyeler.slice(0, 2) : uyeler);
   /* Açık durumda TÜM İSİMLER alt alta (masaüstü); kapalıda baş harf badge'leri */
   var b = function (ad) {
-    if (acik) return '<span class="block w-max rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[10.5px] font-bold text-slate-600 leading-snug">' + esc(ad) + "</span>";
-    return '<span class="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-1.5 py-0.5 text-[9.5px] font-bold text-slate-500 leading-none">' + esc(ilkHarfler(ad)) + "</span>";
+    if (acik) return '<span class="block w-max rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-600 leading-snug">' + esc(ad) + "</span>";
+    return '<span class="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-1.5 py-0.5 text-[11px] font-bold text-slate-500 leading-none">' + esc(ilkHarfler(ad)) + "</span>";
   };
   var html = gosterilecek.map(b).join("");
   if (uyeler.length > 2 && !acik) {
-    html += '<button type="button" onclick="grupUyeToggle(\'' + esc(ders.id || "") + '\')" class="inline-flex items-center rounded-full bg-teal-50 border border-teal-200 px-1.5 py-0.5 text-[9.5px] font-bold text-teal-600 leading-none" title="' + esc(uyeler.map(function (a) { return a.split(" ")[0]; }).join(", ")) + '">+' + (uyeler.length - 2) + "</button>";
+    html += '<button type="button" onclick="grupUyeToggle(\'' + esc(ders.id || "") + '\')" class="inline-flex items-center rounded-full bg-teal-50 border border-teal-200 px-1.5 py-0.5 text-[11px] font-bold text-teal-600 leading-none" title="' + esc(uyeler.map(function (a) { return a.split(" ")[0]; }).join(", ")) + '">+' + (uyeler.length - 2) + "</button>";
   } else if (uyeler.length > 2 && acik) {
-    html += '<button type="button" onclick="grupUyeToggle(\'\')" class="inline-flex items-center rounded-full bg-slate-50 border border-slate-200 px-1.5 py-0.5 text-[9.5px] font-bold text-slate-400 leading-none" title="Daralt">−</button>';
+    html += '<button type="button" onclick="grupUyeToggle(\'\')" class="inline-flex items-center rounded-full bg-slate-50 border border-slate-200 px-1.5 py-0.5 text-[11px] font-bold text-slate-400 leading-none" title="Daralt">−</button>';
   }
   return ' <span class="grup-badges inline-flex flex-wrap items-center gap-1 align-middle">' + html + "</span>";
 }
@@ -754,9 +796,9 @@ function grupPanelListeHTML() {
   return liste.map(function (e) {
     var kutu = '<input type="checkbox"' + (e.secili || e.ana ? " checked" : "") + (e.ana && grupPanelBaglami() !== "havuz" ? " disabled" : "") +
       ' onchange="grupPanelSec(\'' + esc(e.o.id) + '\')" class="mt-0.5 w-4 h-4 shrink-0 rounded border-slate-300 accent-teal-600 cursor-pointer' + (e.ana ? " opacity-50 cursor-not-allowed" : "") + '" />';
-    var anaTag = e.ana ? '<span class="text-[10px] font-extrabold text-teal-600 bg-teal-50 border border-teal-200 rounded-full px-2 py-0.5 ml-auto">Ana</span>' : "";
+    var anaTag = e.ana ? '<span class="text-[11px] font-extrabold text-teal-600 bg-teal-50 border border-teal-200 rounded-full px-2 py-0.5 ml-auto">Ana</span>' : "";
     /* DÖNGÜ-21: sınıf artık yalnız birebirEtiketHTML'den BİR kez gösterilir — eski ikinci sinifTag
-       (text-[10px] font-bold text-slate-300) KALDIRILDI (çift gösterim); Ana rozeti ml-auto düzeni korunur. */
+       (text-[11px] font-bold text-slate-300) KALDIRILDI (çift gösterim); Ana rozeti ml-auto düzeni korunur. */
     return '<label class="flex items-start gap-3 px-3 py-2 hover:bg-teal-50/50 cursor-pointer' + (e.ana ? " bg-slate-50/80" : "") + '">' + kutu +
       birebirEtiketHTML(e.o.ad, e.o.sinif || "") + anaTag + "</label>";
   }).join("");
@@ -820,7 +862,7 @@ function istekGrupOzetHTML() {
     var o = DB.ogrenciler.find(function (x) { return x.id === oid; });
     return '<span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-normal break-words ' + (i === 0 ? "bg-slate-800 text-white" : "bg-teal-50 border border-teal-200 text-teal-700") + '">' + (o ? birebirEtiketHTML(o.ad, o.sinif || "") : "?") + (i === 0 ? ' <span class="opacity-70">(Ana)</span>' : "") + "</span>";
   }).join("");
-  var uyari = uyeler.length >= 10 ? '<span class="rounded-full bg-amber-100 text-amber-700 px-2.5 py-0.5 text-[10.5px] font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Geniş grup</span>' : "";
+  var uyari = uyeler.length >= 10 ? '<span class="rounded-full bg-amber-100 text-amber-700 px-2.5 py-0.5 text-[11px] font-bold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Geniş grup</span>' : "";
   return '<div id="istek-grup-ozet" class="flex flex-wrap items-center gap-2 mb-3 rounded-2xl border border-teal-100 bg-teal-50/50 px-3.5 py-2.5">' +
     '<span class="text-[12px] font-extrabold text-teal-700"><i class="fa-solid fa-user-group mr-1.5"></i>Ortak Grup İsteği · ' + uyeler.length + " öğrenci seçildi</span>" + chipler + uyari +
     '<span class="ml-auto flex items-center gap-2">' +
@@ -1053,7 +1095,7 @@ function durumSeciciHTML() {
     return '<button onclick="durumSec(' + args + ')" class="px-3.5 py-1.5 rounded-full text-[11.5px] font-bold border transition-all ' + (on ? "ring-2 ring-teal-300 " : "") + cls + '">' + esc(metin) + "</button>";
   };
   var h = '<div id="durumSecici" class="no-print flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-100 bg-slate-50/70 px-3 py-2 mb-4">' +
-    '<span class="text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wide mr-1 whitespace-nowrap"><i class="fa-solid fa-sliders mr-1"></i>Durum</span>';
+    '<span class="text-[11px] font-extrabold text-slate-400 uppercase tracking-wide mr-1 whitespace-nowrap"><i class="fa-solid fa-sliders mr-1"></i>Durum</span>';
   tumSiniflar().forEach(function (s) {
     if (ui.seciliDurum === "sinif" && ui.seciliOgrId === s) h += btn("sinif", s, s, "bg-amber-300 border-amber-400 text-amber-900 hover:bg-amber-400");
     else h += btn("sinif", s, s, "bg-white border-slate-200 text-slate-600 hover:bg-amber-50");
@@ -1358,7 +1400,7 @@ function renderOzet() {
       '<div class="flex items-center justify-between"><span class="text-[11px] font-bold tracking-wide text-slate-500/80">' + baslik.toLocaleUpperCase("tr-TR") + "</span>" +
       '<span class="w-8 h-8 rounded-full flex items-center justify-center text-white text-[13px] shadow-sm" style="background:' + ikonBg + '"><i class="' + ikon + '"></i></span></div>' +
       '<div><div class="text-[30px] font-extrabold leading-none text-slate-900" style="font-variant-numeric:tabular-nums">' + fmtSayi(sayi) + "</div>" +
-      '<div class="text-[10.5px] text-slate-500 mt-1.5">' + alt + "</div></div></div>";
+      '<div class="text-[11px] text-slate-500 mt-1.5">' + alt + "</div></div></div>";
   }
 
   var ekDerslerAktif = aktifDonemKayitlari(Array.isArray(DB.ekDersler) ? DB.ekDersler : []).filter(function (l) { return l && l.durum !== "iptal"; }); /* EKDERS-OZET-CSV-YAMASI: ayrı kategori; toplam birebir ders sayısına EKLENMEZ */
@@ -1391,7 +1433,7 @@ var kartlar =
     donutIcerik = '<div class="flex items-center gap-5">' +
       '<div class="relative w-40 h-40 shrink-0 mx-auto"><canvas id="donutCanvas" class="w-full h-full"></canvas>' +
       '<div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none"><div class="text-[26px] font-extrabold text-slate-900 leading-none" style="font-variant-numeric:tabular-nums">' + toplam + "</div>" +
-      '<div class="text-[10px] text-slate-400 font-semibold mt-1">toplam ders</div></div></div>' + lej + "</div>";
+      '<div class="text-[11px] text-slate-400 font-semibold mt-1">toplam ders</div></div></div>' + lej + "</div>";
   }
 
   /* ACİL-MÜDAHALE-PANOSU: risk hesabı tek kaynaktan gelir (takip-sistem.js →
@@ -1417,7 +1459,7 @@ var kartlar =
       '<div class="xl:col-span-8 min-w-0">' +
         '<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">' + kartlar + "</div>" + riskPanosu + "</div>" +
       '<div class="kart p-5 xl:col-span-4 flex flex-col"><div class="flex items-start justify-between gap-3 flex-wrap"><div><h3 class="text-[13px] font-bold text-slate-900">En Çok Birebir Ders Yazılan Dersler</h3><p class="text-[11px] text-slate-400 font-medium mt-0.5">' + donemAdi() + " dağılımı</p></div>" +
-        '<span class="text-[10.5px] font-bold text-teal-600 bg-teal-50 border border-teal-100 rounded-full px-2.5 py-1 whitespace-nowrap"><i class="fa-regular fa-clock mr-1"></i>' + pencereAdi() + "</span></div>" +
+        '<span class="text-[11px] font-bold text-teal-600 bg-teal-50 border border-teal-100 rounded-full px-2.5 py-1 whitespace-nowrap"><i class="fa-regular fa-clock mr-1"></i>' + pencereAdi() + "</span></div>" +
         '<div class="mt-4 flex-1 flex items-center">' + donutIcerik + "</div></div>" +
     "</div>";
   drawDonut(sirali);
@@ -1425,6 +1467,12 @@ var kartlar =
 
 var donutCizildi = 0;
 function drawDonut(sirali) {
+  /* P1-LAZY: Chart.js ilk yükte DEĞİL; ilk donut çizimi istendiğinde asenkron yüklenir
+     ve yükleme bitince aynı çizim tekrarlanır. */
+  if (typeof Chart === "undefined") {
+    __libYukle("chart").then(function () { drawDonut(sirali); }).catch(function () {});
+    return;
+  }
   if (donutChart) { donutChart.destroy(); donutChart = null; }
   var cv = $("donutCanvas");
   if (!cv || sirali.length === 0) return;
@@ -1517,7 +1565,7 @@ function renderAnaliz() {
     return '<div class="space-y-1">' + liste.map(function (x, i) {
       var ad = adSoyle(x.k);
       return '<div class="flex items-center gap-3 py-2 border-b border-slate-50 last:border-0">' +
-        '<span class="w-6 h-6 rounded-full text-[10.5px] font-extrabold flex items-center justify-center shrink-0 ' +
+        '<span class="w-6 h-6 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0 ' +
         (i === 0 ? "bg-amber-100 text-amber-700" : i === 1 ? "bg-slate-100 text-slate-500" : "bg-slate-50 text-slate-400") + '">' + (i + 1) + "</span>" +
         avatar(ad, i) +
         '<span class="flex-1 min-w-0 text-[13px] font-semibold text-slate-700 truncate">' + esc(ad) + "</span>" +
@@ -1545,7 +1593,7 @@ function renderAnaliz() {
         '<div class="px-5 pb-5"><div class="rounded-2xl border border-amber-100 bg-amber-50/50 p-4"><h4 class="text-[12px] font-bold text-amber-700 uppercase tracking-wide flex items-center gap-2 mb-2"><i class="fa-solid fa-clipboard-list"></i> Ek Ders kategorisi</h4>' +
           (ekToplam ? '<p class="text-[12.5px] text-slate-600"><b>' + ekToplam + " ek ders</b> bu dönemde planlandı (birebir/grup ders sayılarına dahil değildir). Ek Ders ayrı bir kategoridir.</p>" +
             (ekOgrtSirali.length ? '<div class="mt-2 space-y-1">' + ekOgrtSirali.map(function (x, i) {
-              return '<div class="flex items-center gap-3 py-1.5 border-b border-amber-100/60 last:border-0"><span class="w-6 h-6 rounded-full text-[10.5px] font-extrabold flex items-center justify-center shrink-0 bg-amber-100 text-amber-700">' + (i + 1) + "</span><span class='flex-1 min-w-0 text-[13px] font-semibold text-slate-700 truncate'>" + esc(x.k) + "</span><span class='text-[11px] font-bold text-slate-400 bg-white rounded-full px-2.5 py-1 whitespace-nowrap'>" + x.n + " ek ders</span></div>";
+              return '<div class="flex items-center gap-3 py-1.5 border-b border-amber-100/60 last:border-0"><span class="w-6 h-6 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0 bg-amber-100 text-amber-700">' + (i + 1) + "</span><span class='flex-1 min-w-0 text-[13px] font-semibold text-slate-700 truncate'>" + esc(x.k) + "</span><span class='text-[11px] font-bold text-slate-400 bg-white rounded-full px-2.5 py-1 whitespace-nowrap'>" + x.n + " ek ders</span></div>";
             }).join("") + "</div>" : "")
           : '<p class="text-[12px] text-slate-400 py-2 text-center">Bu dönemde ek ders kaydı yok.</p>') +
         "</div></div>" +
@@ -1615,7 +1663,7 @@ function ogretmenTab() {
       (a ? "border-teal-200 bg-teal-50/60 shadow-sm" : "border-transparent hover:bg-slate-50") + '">' +
       avatar(t.ad, i) +
       '<div class="flex-1 min-w-0"><div class="text-[13px] font-bold text-slate-700 truncate">' + esc(t.ad) + "</div>" +
-      '<div class="text-[10.5px] text-slate-400">' + (d ? '<span class="inline-block rounded-full px-1.5 py-px font-semibold ' + d.bg + " " + d.tx + '">' + d.ad + "</span>" : '<span class="italic">branş yok</span>') +
+      '<div class="text-[11px] text-slate-400">' + (d ? '<span class="inline-block rounded-full px-1.5 py-px font-semibold ' + d.bg + " " + d.tx + '">' + d.ad + "</span>" : '<span class="italic">branş yok</span>') +
       " · " + sinifSay + " sınıf saati" + (mdSay ? " · " + mdSay + " kapalı" : "") + "</div></div>" +
       '<button onclick="event.stopPropagation();ogrDuzenle(\'' + t.id + '\')" title="Öğretmeni düzenle" class="w-7 h-7 rounded-full text-slate-300 hover:text-amber-500 hover:bg-amber-50 shrink-0"><i class="fa-solid fa-pen text-[11px]"></i></button>' +
       '<button onclick="event.stopPropagation();ogrSil(\'' + t.id + '\')" title="Öğretmeni sil" class="w-7 h-7 rounded-full text-slate-300 hover:text-rose-500 hover:bg-rose-50 shrink-0"><i class="fa-solid fa-trash-can text-[12px]"></i></button></div>';
@@ -1629,7 +1677,7 @@ function ogretmenTab() {
         '<div class="flex items-center justify-between gap-3 flex-wrap mb-4">' +
         '<div><h4 class="text-[14px] font-bold text-slate-900 flex items-center gap-2">' + avatar(t2.ad, 0) + esc(t2.ad) + "</h4>" +
         '<p class="text-[11px] text-slate-400 mt-0.5">Haftalık çizelge — üstten bir durum seçin, sonra hücreye tıklayın</p></div>' +
-        '<div class="flex items-center gap-3 text-[10.5px] font-semibold text-slate-500 flex-wrap">' +
+        '<div class="flex items-center gap-3 text-[11px] font-semibold text-slate-500 flex-wrap">' +
           '<span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded border border-slate-200 bg-white inline-block"></span> Boş (ders verilebilir)</span>' +
           tumSiniflar().map(function (s) {
             return '<span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-200 border border-amber-300 inline-block"></span> ' + esc(s) + '</span>';
@@ -1680,12 +1728,12 @@ function dvSlotEtiketleri(sinifAd, key) {
 }
 function gridTablo(onclickOnce, avail, tip, sinifAd) { /* DV-ETIKET-YAMASI */
   var h = "<thead><tr><th class='sticky left-0 bg-slate-50/80'></th>";
-  for (var g = 0; g < 7; g++) h += '<th class="py-1.5 text-[10.5px] font-bold text-slate-500 uppercase tracking-wide">' + GUN_KISA[g] + "</th>";
+  for (var g = 0; g < 7; g++) h += '<th class="py-1.5 text-[11px] font-bold text-slate-500 uppercase tracking-wide">' + GUN_KISA[g] + "</th>";
   h += "</tr></thead><tbody>";
   KISA_KOD.forEach(function (ks) {
     var saatYazi = ks.no + " · " + ks.b + "-" + ks.e;
     h += "<tr>";
-    h += '<td class="sticky left-0 bg-white pr-2 text-[10.5px] font-bold text-slate-400 text-right whitespace-nowrap">' + saatYazi + "</td>";
+    h += '<td class="sticky left-0 bg-white pr-2 text-[11px] font-bold text-slate-400 text-right whitespace-nowrap">' + saatYazi + "</td>";
     for (var g2 = 0; g2 < 7; g2++) {
       var key = g2 + "-" + ks.no;
       var durum = tip === "ogretmen"
@@ -1709,7 +1757,7 @@ function gridTablo(onclickOnce, avail, tip, sinifAd) { /* DV-ETIKET-YAMASI */
   /* CIZELGE-KILIT: YÖNETİM grid'i başlık şeridi — kilit butonu çizelgenin EN ÜSTÜNDE.
      Buton cizelgeKilitBtnHTML()'den gelir: inline stilli (kırmızı= kilitli / yeşil= açık). */
   var kilitBar = '<div data-cizelge-baslik-yonetim="1" style="display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-bottom:8px;">' +
-    '<span style="font-size:10.5px;font-weight:700;color:' + (cizelgeKilitAktifMi() ? "#be123c" : "#047857") + ';">' + (cizelgeKilitAktifMi() ? "Hücreler kilitli" : "Hücreler düzenlenebilir") + '</span>' +
+    '<span style="font-size:11px;font-weight:700;color:' + (cizelgeKilitAktifMi() ? "#be123c" : "#047857") + ';">' + (cizelgeKilitAktifMi() ? "Hücreler kilitli" : "Hücreler düzenlenebilir") + '</span>' +
     cizelgeKilitBtnHTML() + '</div>';
   return kilitBar + '<div class="overflow-x-auto rounded-xl border border-slate-100"><table class="w-full min-w-[640px] text-center border-separate border-spacing-0.5">' + h + "</table></div>";
 }
@@ -1814,11 +1862,11 @@ function ogrenciTab() {
     listeHtml += '<div class="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-slate-100 hover:bg-slate-50 transition-colors">' +
       avatar(o.ad, i) +
       '<div class="flex-1 min-w-0"><div class="text-[13px] font-bold text-slate-700 truncate">' + esc(o.ad) + "</div>" +
-      '<div class="text-[10.5px] text-slate-400 flex items-center gap-1.5 flex-wrap">' +
+      '<div class="text-[11px] text-slate-400 flex items-center gap-1.5 flex-wrap">' +
       (o.sinif ? '<span class="bg-slate-100 text-slate-500 font-bold rounded-full px-1.5 py-px">' + esc(o.sinif) + "</span>" : "") +
       (o.tel ? '<span class="font-medium">' + esc(o.tel) + "</span>" : "") +
       '<span>· ' + dersSay + " ders</span></div></div>" +
-      '<button onclick="waGonder(\'' + o.id + '\')" title="WhatsApp bilgilendirmesi" class="w-7 h-7 rounded-full text-green-400 hover:bg-green-50 shrink-0"><i class="fa-brands fa-whatsapp"></i></button>' +
+      '<button onclick="waGonder(\'' + o.id + '\')" title="WhatsApp bilgilendirmesi" class="w-7 h-7 rounded-full text-emerald-500 hover:bg-emerald-50 shrink-0"><i class="fa-brands fa-whatsapp"></i></button>' +
       '<button onclick="ogrenciDuzenle(\'' + o.id + '\')" title="Öğrenciyi düzenle" class="w-7 h-7 rounded-full text-slate-300 hover:text-amber-500 hover:bg-amber-50 shrink-0"><i class="fa-solid fa-pen text-[11px]"></i></button>' +
       '<button onclick="oSil(\'' + o.id + '\')" title="Öğrenciyi sil" class="w-7 h-7 rounded-full text-slate-300 hover:text-rose-500 hover:bg-rose-50 shrink-0"><i class="fa-solid fa-trash-can text-[12px]"></i></button></div>';
   });
@@ -1840,9 +1888,9 @@ function ogrenciTab() {
            Ön doldurma: veliTel || anneTel || babaTel — legacy iki-numaralı kayıt düzenlenirken
            mevcut numara BOŞ görünmez (kullanıcı bilinçli olarak tek numaraya indirir). */
         '<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">' +
-          '<div><label class="text-[10.5px] font-bold text-slate-500 uppercase tracking-wide block mb-1">Öğrenci Telefonu</label>' +
+          '<div><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wide block mb-1">Öğrenci Telefonu</label>' +
           '<input id="d-tel" type="tel" inputmode="tel" value="' + esc(duzO.tel || "") + '" placeholder="Öğrenci telefonu" class="w-full rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-amber-400/40" /></div>' +
-          '<div><label class="text-[10.5px] font-bold text-slate-500 uppercase tracking-wide block mb-1">Veli Telefonu</label>' +
+          '<div><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wide block mb-1">Veli Telefonu</label>' +
           '<input id="d-veli-tel" type="tel" inputmode="tel" value="' + esc(duzO.veliTel || duzO.anneTel || duzO.babaTel || "") + '" placeholder="Veli telefonu" class="w-full rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-amber-400/40" /></div>' +
         '</div>' +
         '<div class="flex gap-2">' +
@@ -1856,7 +1904,7 @@ function ogrenciTab() {
   // ─── Sınıf ekleme alanı ───
   var sinifEkleHtml = '<div class="flex gap-2 mb-3">' +
     '<input id="yeniSinifAd" placeholder="Yeni sınıf adı (örn. 11-B)" class="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-[13px] focus:outline-none focus:ring-2 focus:ring-blue-400/40" />' +
-    '<button onclick="sinifEkle()" class="rounded-full bg-blue-500 hover:bg-blue-600 text-white text-[12px] font-bold px-4 py-2 shadow-sm transition-colors whitespace-nowrap"><i class="fa-solid fa-plus mr-1"></i>Ekle</button>' +
+    '<button onclick="sinifEkle()" class="rounded-full bg-teal-500 hover:bg-teal-600 text-white text-[12px] font-bold px-4 py-2 shadow-sm transition-colors whitespace-nowrap"><i class="fa-solid fa-plus mr-1"></i>Ekle</button>' +
   '</div>';
 
   // ─── Sınıf seçici + düzenle + sil ───
@@ -1864,7 +1912,7 @@ function ogrenciTab() {
     '<label class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">Sınıf:</label>' +
     '<select id="sinifSec" onchange="sinifDegistir(this.value)" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-semibold focus:outline-none focus:ring-2 focus:ring-teal-400/40">' +
     siniflar.map(function (s) { return '<option value="' + esc(s) + '"' + (s === ui.sinifAd ? " selected" : "") + ">" + esc(s) + "</option>"; }).join("") + "</select>" +
-    '<button onclick="sinifAdiDegistir()" title="Sınıf adını değiştir" class="w-8 h-8 rounded-full text-slate-300 hover:text-amber-500 hover:bg-amber-50 border border-slate-100"><i class="fa-solid fa-pen text-[10px]"></i></button>' +
+    '<button onclick="sinifAdiDegistir()" title="Sınıf adını değiştir" class="w-8 h-8 rounded-full text-slate-300 hover:text-amber-500 hover:bg-amber-50 border border-slate-100"><i class="fa-solid fa-pen text-[11px]"></i></button>' +
     '<button onclick="sinifSil()" title="Sınıf programını sil" class="w-8 h-8 rounded-full text-slate-300 hover:text-rose-500 hover:bg-rose-50 border border-slate-100"><i class="fa-solid fa-trash-can text-[11px]"></i></button></div>';
 
   // ─── Sınıf programı ───
@@ -1875,7 +1923,7 @@ function ogrenciTab() {
       '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
         '<div><h4 class="text-[14px] font-bold text-slate-900">Sınıf Toplu Ders Programı — ' + esc(ui.sinifAd) + "</h4>" +
         '<p class="text-[11px] text-slate-400 mt-0.5">Bu saatlerde sınıf derste olduğu için öğrencilere birebir ders planlanamaz</p></div>' +
-        '<span class="flex items-center gap-3 text-[10.5px] font-semibold text-slate-500">' +
+        '<span class="flex items-center gap-3 text-[11px] font-semibold text-slate-500">' +
           '<span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded border border-slate-200 bg-white inline-block"></span> Boş</span>' +
           '<span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-blue-200 border border-blue-300 inline-block"></span> Toplu ders var</span></span></div>' +
       gridTablo("togSinif('" + esc(ui.sinifAd).replace(/'/g, "\'") + "'", program, "sinif", ui.sinifAd) + "</div>"; /* DV-ETIKET-YAMASI */
@@ -1886,27 +1934,27 @@ function ogrenciTab() {
   return '<div class="grid grid-cols-1 xl:grid-cols-12 gap-4">' +
     '<div class="xl:col-span-4 rounded-2xl border border-slate-100 p-4">' +
       // ── Yeni Öğrenci ──
-      '<h4 class="text-[12px] font-bold text-slate-500 uppercase tracking-wide mb-3"><i class="fa-solid fa-plus text-blue-500 mr-1"></i>Yeni Öğrenci</h4>' +
+      '<h4 class="text-[12px] font-bold text-slate-500 uppercase tracking-wide mb-3"><i class="fa-solid fa-plus text-teal-500 mr-1"></i>Yeni Öğrenci</h4>' +
       '<div class="space-y-2.5">' +
         '<input id="o-ad" placeholder="Ad Soyad (örn. Ayşe Demir)" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40" />' +
         '<input id="o-sinif" list="dl-sinif" placeholder="Sınıf / Grup (örn. MEZUN SAY 1)" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40" />' + dlSinif +
         /* D61-VELI-TEL: "Öğrenci Telefonu" + tek "Veli Telefonu" (anne/baba ikilisi kaldırıldı) */
         '<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">' +
-          '<div><label class="text-[10.5px] font-bold text-slate-500 uppercase tracking-wide block mb-1">Öğrenci Telefonu</label>' +
+          '<div><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wide block mb-1">Öğrenci Telefonu</label>' +
           '<input id="o-tel" type="tel" inputmode="tel" placeholder="Öğrenci telefonu" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40" /></div>' +
-          '<div><label class="text-[10.5px] font-bold text-slate-500 uppercase tracking-wide block mb-1">Veli Telefonu</label>' +
+          '<div><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wide block mb-1">Veli Telefonu</label>' +
           '<input id="o-veli-tel" type="tel" inputmode="tel" placeholder="Veli telefonu" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40" /></div>' +
         '</div>' +
-        '<button onclick="ogrenciEkle()" class="w-full rounded-full bg-blue-500 hover:bg-blue-600 text-white text-[13px] font-bold py-2.5 shadow-sm transition-colors"><i class="fa-solid fa-plus mr-1.5"></i>Öğrenciyi Kaydet</button>' +
+        '<button onclick="ogrenciEkle()" class="w-full rounded-full bg-teal-500 hover:bg-teal-600 text-white text-[13px] font-bold py-2.5 shadow-sm transition-colors"><i class="fa-solid fa-plus mr-1.5"></i>Öğrenciyi Kaydet</button>' +
       "</div>" +
       // ── Düzenleme formu (koşullu) ──
       duzForm +
       // ── Kayıtlı Öğrenciler ──
-      '<h4 class="text-[12px] font-bold text-slate-500 uppercase tracking-wide mt-4 mb-2"><i class="fa-solid fa-list-ul text-blue-500 mr-1"></i>Kayıtlı Öğrenciler <span class="text-slate-300">(' + DB.ogrenciler.length + ')</span></h4>' +
+      '<h4 class="text-[12px] font-bold text-slate-500 uppercase tracking-wide mt-4 mb-2"><i class="fa-solid fa-list-ul text-teal-500 mr-1"></i>Kayıtlı Öğrenciler <span class="text-slate-300">(' + DB.ogrenciler.length + ')</span></h4>' +
       listeHtml +
     "</div>" +
     '<div class="xl:col-span-8">' +
-      '<div class="flex items-center justify-between gap-3 mb-2 flex-wrap px-1"><h4 class="text-[12px] font-bold text-slate-500 uppercase tracking-wide"><i class="fa-solid fa-calendar-week text-blue-500 mr-1"></i>Sınıf Programı</h4>' + sinifSecHtml + "</div>" +
+      '<div class="flex items-center justify-between gap-3 mb-2 flex-wrap px-1"><h4 class="text-[12px] font-bold text-slate-500 uppercase tracking-wide"><i class="fa-solid fa-calendar-week text-teal-500 mr-1"></i>Sınıf Programı</h4>' + sinifSecHtml + "</div>" +
       sinifEkleHtml +
       prog +
     "</div></div>";
@@ -2658,11 +2706,16 @@ function aylikExcelKartHTML() {
       '<div class="flex flex-wrap items-center gap-2 mt-3">' +
         '<button onclick="aylikExcelIndir()" class="rounded-full bg-indigo-500 hover:bg-indigo-600 text-white text-[11.5px] font-bold px-3.5 py-2 shadow-sm transition-colors">📥 Tüm Raporu İndir (Excel)</button>' +
       "</div>" +
-      '<p class="text-[10.5px] text-slate-400 mt-2"><i class="fa-solid fa-circle-info mr-1"></i>8 sayfa: Genel Özet · Birebir (Çapraz Tablo / Öğrenci / Öğretmen) · Ek Ders (Çapraz Tablo / Sınıf / Öğretmen) · Öğretmen Doluluk Oranları (aylık kırılım). İptal edilen dersler toplamlara girmez.</p>' +
+      '<p class="text-[11px] text-slate-400 mt-2"><i class="fa-solid fa-circle-info mr-1"></i>8 sayfa: Genel Özet · Birebir (Çapraz Tablo / Öğrenci / Öğretmen) · Ek Ders (Çapraz Tablo / Sınıf / Öğretmen) · Öğretmen Doluluk Oranları (aylık kırılım). İptal edilen dersler toplamlara girmez.</p>' +
     "</div>";
 }
 function aylikExcelIndir() {
-  if (typeof XLSX === "undefined") { toast("Excel kütüphanesi yüklenemedi, internet bağlantınızı kontrol edin.", "hata"); return; }
+  /* P1-LAZY: xlsx (942 KB) yalnız bu butona basıldığında yüklenir; yüklenince fonksiyon
+     kendini tekrar çağırır ve aynı senkron akış aynen koşar. */
+  if (typeof XLSX === "undefined") {
+    __libYukle("xlsx").then(aylikExcelIndir).catch(function () { toast("Excel kütüphanesi yüklenemedi, internet bağlantınızı kontrol edin.", "hata"); });
+    return;
+  }
 
   /* Tek kaynak: aktif dönem. İptaller hiçbir toplama girmez; Genel Özet'te ayrı satırda sayılır. */
   var birebirTum = aktifDonemKayitlari(DB.dersler).filter(function (l) { return l && typeof l === "object"; });
@@ -3090,7 +3143,7 @@ function cakismaRaporuHTML() {
     ? '<div class="mt-3 rounded-xl border border-green-200 bg-green-50 px-3.5 py-2.5 text-[12px] font-bold text-green-700"><i class="fa-solid fa-circle-check mr-1.5"></i>Çakışma yok</div>'
     : cakismalar.map(function (c) {
         var kayitlarHTML = c.kayitlar.map(function (k) {
-          return '<span class="inline-block rounded-full bg-white border border-slate-200 px-2 py-0.5 text-[10.5px] font-bold text-slate-600 mr-1 mb-1">' + esc(k.ogretmenAd) + " · " + esc(k.dersId) + "</span>";
+          return '<span class="inline-block rounded-full bg-white border border-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-600 mr-1 mb-1">' + esc(k.ogretmenAd) + " · " + esc(k.dersId) + "</span>";
         }).join("");
         /* saatKod (KS no) → kanonik saat -> saatEtiket(): "9 · 16:20-17:00" */
         var _kk = KISA_KOD.filter(function (x) { return x.no === c.saatKod; })[0];
@@ -3270,7 +3323,7 @@ function waSablonKartHTML() {
   var kutular = WA_TASLAK_ALANLAR.map(function (x) {
     return '<div><label for="wa-sablon-' + x[0] + '" class="text-[11.5px] font-bold text-slate-600 block mb-1">' + x[1] + '</label>' +
       '<textarea id="wa-sablon-' + x[0] + '" rows="2" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-[12.5px] text-slate-700 focus:border-teal-400 focus:outline-none">' + deger(x[0]) + '</textarea>' +
-      '<p class="text-[10px] text-slate-400 mt-1">' + x[2] + '</p></div>';
+      '<p class="text-[11px] text-slate-400 mt-1">' + x[2] + '</p></div>';
   }).join("");
   return '<div id="waSablonKart" class="rounded-2xl border border-slate-100 p-5 mb-4">' +
     '<div class="w-11 h-11 rounded-2xl bg-green-100 text-green-600 flex items-center justify-center text-lg mb-3"><i class="fa-brands fa-whatsapp"></i></div>' +
@@ -3388,7 +3441,7 @@ function disListeBolumHTML() {
   var ham = (o && o.say) ? o.say : {};
   var num = function (k) { var n = Number(ham[k]); return isFinite(n) ? n : 0; };
   var sayac = function (etiket, k, renk) {
-    return '<div class="rounded-xl border border-slate-200 bg-white px-3 py-2"><div class="text-[17px] font-extrabold text-slate-800">' + num(k) + '</div><div class="text-[10.5px] font-semibold ' + renk + '">' + etiket + '</div></div>';
+    return '<div class="rounded-xl border border-slate-200 bg-white px-3 py-2"><div class="text-[17px] font-extrabold text-slate-800">' + num(k) + '</div><div class="text-[11px] font-semibold ' + renk + '">' + etiket + '</div></div>';
   };
   var durumEtiket = { yeni: "Yeni", guncelle: "Güncellenecek", atla: "Atlanacak", hata: "Hatalı" };
   var durumRenk = { yeni: "bg-teal-100 text-teal-700", guncelle: "bg-blue-100 text-blue-700", atla: "bg-slate-200 text-slate-600", hata: "bg-rose-100 text-rose-600" };
@@ -3402,9 +3455,9 @@ function disListeBolumHTML() {
         '<td class="px-2 py-1 text-slate-400">' + s.satir + '</td>' +
         '<td class="px-2 py-1 font-semibold text-slate-700">' + esc(s.adSoyad || s.ad) + '</td>' +
         '<td class="px-2 py-1 text-slate-500">' + esc(s.sinif || "—") + '</td>' +
-        '<td class="px-2 py-1"><span class="rounded-full px-2 py-0.5 text-[10.5px] font-bold ' + (durumRenk[s.durum] || "bg-slate-200 text-slate-600") + '">' + (durumEtiket[s.durum] || s.durum) + '</span>' +
-        (s.uyari ? ' <span class="rounded-full bg-amber-100 text-amber-700 px-2 py-0.5 text-[10.5px] font-bold">uyarı</span>' : "") + '</td>' +
-        '<td class="px-2 py-1 text-[10.5px] text-slate-400">' + esc(s.sebep || "") + '</td></tr>';
+        '<td class="px-2 py-1"><span class="rounded-full px-2 py-0.5 text-[11px] font-bold ' + (durumRenk[s.durum] || "bg-slate-200 text-slate-600") + '">' + (durumEtiket[s.durum] || s.durum) + '</span>' +
+        (s.uyari ? ' <span class="rounded-full bg-amber-100 text-amber-700 px-2 py-0.5 text-[11px] font-bold">uyarı</span>' : "") + '</td>' +
+        '<td class="px-2 py-1 text-[11px] text-slate-400">' + esc(s.sebep || "") + '</td></tr>';
     }).join("");
     onizleme = '<div class="mt-3 grid grid-cols-2 md:grid-cols-5 gap-2">' +
         sayac("Yeni", "yeni", "text-teal-600") + sayac("Güncellenecek", "guncelle", "text-blue-600") +
@@ -3412,7 +3465,7 @@ function disListeBolumHTML() {
         sayac("Uyarı", "uyari", "text-amber-600") +
       '</div>' +
       '<div class="text-[11px] text-slate-400 mt-2">Dosya: <b>' + esc(o.dosya || "-") + '</b> · ayraç: <b>' + esc(o.ayrac === "\t" ? "TAB" : o.ayrac) + '</b>' + (satirlar.length > 10 ? " · ilk 10 satır gösteriliyor (" + satirlar.length + " okundu)" : "") + '</div>' +
-      '<div class="mt-2 overflow-x-auto"><table class="w-full text-left border-collapse"><thead><tr class="text-[10.5px] uppercase tracking-wide text-slate-400">' +
+      '<div class="mt-2 overflow-x-auto"><table class="w-full text-left border-collapse"><thead><tr class="text-[11px] uppercase tracking-wide text-slate-400">' +
         '<th class="px-2 py-1">#</th><th class="px-2 py-1">Ad Soyad</th><th class="px-2 py-1">Sınıf</th><th class="px-2 py-1">Durum</th><th class="px-2 py-1">Not</th></tr></thead><tbody>' +
         (govde || '<tr><td class="px-2 py-2 text-slate-400" colspan="5">Satır bulunamadı.</td></tr>') + '</tbody></table></div>';
   }
@@ -3487,18 +3540,18 @@ function ayarTab() {
         /* D67-OTOMATIK-YEDEK: depo-indexeddb.js'in yazdığı yerel yedeği geri yükler (ikizi: yedekOku). */
         '<button onclick="otomatikYedektenYukle()" class="rounded-full border-2 border-slate-200 text-slate-600 hover:bg-slate-50 text-[13px] font-bold px-5 py-2.5 transition-colors"><i class="fa-solid fa-clock-rotate-left mr-1.5"></i>Otomatik Yedekten Geri Yükle</button>' +
       "</div>" +
-      '<p class="text-[10.5px] text-slate-400 mt-3"><i class="fa-solid fa-circle-info mr-1"></i>Yedek dosyası tek bir .json dosyasıdır; USB belleğe veya buluta kopyalayabilirsiniz.</p>' +
+      '<p class="text-[11px] text-slate-400 mt-3"><i class="fa-solid fa-circle-info mr-1"></i>Yedek dosyası tek bir .json dosyasıdır; USB belleğe veya buluta kopyalayabilirsiniz.</p>' +
     "</div>" +
     '<div class="lg:col-span-1 rounded-2xl border border-slate-100 p-5">' +
       '<div class="w-11 h-11 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-lg mb-3"><i class="fa-solid fa-layer-group"></i></div>' +
       '<h4 class="text-[14px] font-bold text-slate-900">Arşiv Durumu</h4>' +
       '<div class="grid grid-cols-2 gap-2.5 mt-3">' +
-        '<div class="bg-slate-50 rounded-xl px-3 py-2.5"><div class="text-[18px] font-extrabold text-slate-800" style="font-variant-numeric:tabular-nums">' + DB.ogretmenler.length + '</div><div class="text-[10.5px] text-slate-400 font-semibold">Öğretmen</div></div>' +
-        '<div class="bg-slate-50 rounded-xl px-3 py-2.5"><div class="text-[18px] font-extrabold text-slate-800" style="font-variant-numeric:tabular-nums">' + DB.ogrenciler.length + '</div><div class="text-[10.5px] text-slate-400 font-semibold">Öğrenci</div></div>' +
-        '<div class="bg-slate-50 rounded-xl px-3 py-2.5"><div class="text-[18px] font-extrabold text-slate-800" style="font-variant-numeric:tabular-nums">' + Object.keys(DB.sinifProg).length + '</div><div class="text-[10.5px] text-slate-400 font-semibold">Sınıf programı</div></div>' +
-        '<div class="bg-slate-50 rounded-xl px-3 py-2.5"><div class="text-[18px] font-extrabold text-slate-800" style="font-variant-numeric:tabular-nums">' + DB.dersler.length + '</div><div class="text-[10.5px] text-slate-400 font-semibold">Ders kaydı</div></div>' +
+        '<div class="bg-slate-50 rounded-xl px-3 py-2.5"><div class="text-[18px] font-extrabold text-slate-800" style="font-variant-numeric:tabular-nums">' + DB.ogretmenler.length + '</div><div class="text-[11px] text-slate-400 font-semibold">Öğretmen</div></div>' +
+        '<div class="bg-slate-50 rounded-xl px-3 py-2.5"><div class="text-[18px] font-extrabold text-slate-800" style="font-variant-numeric:tabular-nums">' + DB.ogrenciler.length + '</div><div class="text-[11px] text-slate-400 font-semibold">Öğrenci</div></div>' +
+        '<div class="bg-slate-50 rounded-xl px-3 py-2.5"><div class="text-[18px] font-extrabold text-slate-800" style="font-variant-numeric:tabular-nums">' + Object.keys(DB.sinifProg).length + '</div><div class="text-[11px] text-slate-400 font-semibold">Sınıf programı</div></div>' +
+        '<div class="bg-slate-50 rounded-xl px-3 py-2.5"><div class="text-[18px] font-extrabold text-slate-800" style="font-variant-numeric:tabular-nums">' + DB.dersler.length + '</div><div class="text-[11px] text-slate-400 font-semibold">Ders kaydı</div></div>' +
       "</div>" +
-      '<div class="text-[10.5px] text-slate-400 mt-3"><i class="fa-solid fa-hard-drive mr-1"></i>Yerel depolama: ~' + Math.max(1, Math.round(boyut / 1024)) + " KB · Kuruluş: " + fmtTR(DB.kurulus || todayKey()) + "</div>" +
+      '<div class="text-[11px] text-slate-400 mt-3"><i class="fa-solid fa-hard-drive mr-1"></i>Yerel depolama: ~' + Math.max(1, Math.round(boyut / 1024)) + " KB · Kuruluş: " + fmtTR(DB.kurulus || todayKey()) + "</div>" +
       '<div class="text-[11px] text-slate-400 mt-1">Son Yedek: <b>' + esc(sonYedek) + "</b></div>" +
     "</div>" +
     '<div class="lg:col-span-1 rounded-2xl border border-slate-100 p-5">' +
@@ -3509,7 +3562,7 @@ function ayarTab() {
         '<button onclick="ornekYukle()" class="rounded-full border-2 border-slate-200 text-slate-600 hover:bg-slate-50 text-[13px] font-bold px-5 py-2 transition-colors"><i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>Örnek Verileri Yükle</button>' +
         '<button onclick="tumunuSil()" class="rounded-full border-2 border-rose-200 text-rose-500 hover:bg-rose-50 text-[13px] font-bold px-5 py-2 transition-colors"><i class="fa-solid fa-trash-can mr-1.5"></i>Tüm Verileri Sıfırla</button>' +
       "</div>" +
-      '<p class="text-[10.5px] text-slate-400 mt-3"><i class="fa-solid fa-shield-halved mr-1"></i>Sıfırlamadan önce mutlaka yedek alın.</p>' +
+      '<p class="text-[11px] text-slate-400 mt-3"><i class="fa-solid fa-shield-halved mr-1"></i>Sıfırlamadan önce mutlaka yedek alın.</p>' +
     "</div>" + waSablonKartHTML() + csvYonetimKartHTML() + cakismaRaporuHTML() + /* D63-CAKISMA-RAPORU: CSV kartının HEMEN SONRASI */ aylikExcelKartHTML() + /* AYLIK-EXCEL-RAPORU: aynı kart zinciri, CSV/çakışma kartlarının hemen yanında */ '<div id="disListeKok">' + disListeBolumHTML() + "</div>" + "</div>"; /* D61-DIS-LISTE: csvYonetimKartHTML DIŞINDA (o kart ayrı assert edilir) */
 }
 
@@ -3945,7 +3998,7 @@ function renderHavuz() {
   var aktif = ui.istekFiltre || "";
   var gosterilen = aktifDonemKayitlari(DB.istekler).filter(function (r) { return !aktif || r.dersId === aktif; }); /* DONEM-SECICI-YAMASI: yalnız aktif dönem */
   var chips = '<div class="flex flex-wrap items-center gap-1.5 mb-3">' +
-    '<span class="text-[10.5px] font-bold text-slate-400 uppercase tracking-wide mr-1"><i class="fa-solid fa-filter mr-1"></i>İstek Filtresi:</span>';
+    '<span class="text-[11px] font-bold text-slate-400 uppercase tracking-wide mr-1"><i class="fa-solid fa-filter mr-1"></i>İstek Filtresi:</span>';
   chips += '<button onclick="istekFiltrele(\'\')" class="rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors ' + (!aktif ? "bg-slate-800 text-white shadow-sm" : "bg-slate-100 text-slate-500 hover:bg-slate-200") + '">Tüm Dersler <span class="opacity-60">(' + DB.istekler.length + ")</span></button>";
   DERSLER.forEach(function (d) {
     var n = aktifDonemKayitlari(DB.istekler).filter(function (r) { return r.dersId === d.id; }).length; /* DONEM-SECICI-YAMASI: yalnız aktif dönem */
@@ -3977,7 +4030,7 @@ function renderHavuz() {
     var uyeHtml = istekOgrenciIds(r).length > 1 ? ' <span class="grup-istek-uyeler inline-flex flex-wrap items-center gap-1 align-middle">' +
       istekOgrenciIds(r).slice(1).map(function (oid) {
         var mo = DB.ogrenciler.find(function (x) { return x.id === oid; });
-        return mo ? '<span class="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[10px] font-medium text-slate-500 whitespace-normal break-words">' + birebirEtiketHTML(mo.ad, mo.sinif || "") + "</span>" : "";
+        return mo ? '<span class="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-500 whitespace-normal break-words">' + birebirEtiketHTML(mo.ad, mo.sinif || "") + "</span>" : "";
       }).join("") + "</span>" : "";
     var bekliyor = r.durum === "bekliyor";
     var kartHTML = '<div draggable="' + bekliyor + '" data-istek="' + r.id + '" class="istek-kart flex flex-wrap items-center gap-3 rounded-xl border shadow-sm hover:shadow-md transition-all duration-200 px-3.5 py-2.5 ' + (bekliyor ? "border-slate-100 hover:border-teal-300 cursor-grab active:cursor-grabbing" : "border-green-100 bg-green-50/40") + '"' +
@@ -3985,12 +4038,12 @@ function renderHavuz() {
       avatar((o ? o.ad : r.ogrenciAd), i) +
       '<div class="flex-1 min-w-0"><div class="flex items-center gap-2 flex-wrap">' + '<span class="inline-flex rounded-full bg-slate-50 border border-slate-200 px-2.5 py-1 text-[13px] font-bold text-slate-800">' + (o ? birebirEtiketHTML(o.ad, o.sinif || "") : birebirEtiketHTML(r.ogrenciAd, null)) + '</span>' + uyeHtml +
       (D2 ? '<span class="rounded-full px-2 py-0.5 text-[11px] font-semibold ' + D2.bg + " " + D2.tx + '">' + D2.ad + "</span>" : "") +
-      '<span class="text-[10px] font-medium rounded-full px-2 py-0.5 ' + (bekliyor ? "bg-amber-100 text-amber-700" : "bg-emerald-100 text-emerald-700") + '">' + (bekliyor ? "Bekliyor" : "Planlandı") + "</span></div>" +
-      '<div class="text-[10px] font-medium text-slate-500 whitespace-normal break-words mt-0.5">' + (r.konu ? "<i>Eksik konu:</i> " + esc(r.konu) : '<span class="italic text-slate-300">Konu belirtilmedi</span>') + "</div>" +
-      '<div class="text-[10.5px] font-medium text-slate-400 mt-0.5"><i class="fa-regular fa-calendar mr-1"></i>📅 ' + fmtTR(r.olusturma) + (r.saat ? " · <i class=\'fa-regular fa-clock ml-1 mr-1\'></i>🕒 " + saatEtiket(r.saat) : "") + "</div></div>" +
+      '<span class="text-[11px] font-medium rounded-full px-2 py-0.5 ' + (bekliyor ? "bg-amber-100 text-amber-700" : "bg-emerald-100 text-emerald-700") + '">' + (bekliyor ? "Bekliyor" : "Planlandı") + "</span></div>" +
+      '<div class="text-[11px] font-medium text-slate-500 whitespace-normal break-words mt-0.5">' + (r.konu ? "<i>Eksik konu:</i> " + esc(r.konu) : '<span class="italic text-slate-300">Konu belirtilmedi</span>') + "</div>" +
+      '<div class="text-[11px] font-medium text-slate-400 mt-0.5"><i class="fa-regular fa-calendar mr-1"></i>📅 ' + fmtTR(r.olusturma) + (r.saat ? " · <i class=\'fa-regular fa-clock ml-1 mr-1\'></i>🕒 " + saatEtiket(r.saat) : "") + "</div></div>" +
       (bekliyor
         ? '<button onclick="formaAktar(\'' + r.id + '\')" title="Sürükleyip planlama formuna bırakın veya tıklayın" class="shrink-0 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[11.5px] font-bold px-3.5 py-2 shadow-sm hover:shadow-md transition-all duration-200"><i class="fa-solid fa-calendar-plus"></i>Eşleştir &amp; Planla</button>'
-        : '<span class="text-[10.5px] text-emerald-600 font-bold shrink-0"><i class="fa-solid fa-check mr-1"></i>Derse dönüştürüldü</span>') +
+        : '<span class="text-[11px] text-emerald-600 font-bold shrink-0"><i class="fa-solid fa-check mr-1"></i>Derse dönüştürüldü</span>') +
       '<button onclick="istekSil(\'' + r.id + '\')" class="w-7 h-7 rounded-full text-slate-300 hover:text-rose-500 hover:bg-rose-50 shrink-0"><i class="fa-solid fa-trash-can text-[12px]"></i></button>' +
       (bekliyor ? istekUyeButonHTML(r) : "") + /* D37-HUCRE-GRUP: buton kart DOM'unun İÇİNDE (w-full satır — ayrı grid öğesi DEĞİL) */
       '</div>';
@@ -4073,7 +4126,7 @@ function istekUyeButonHTML(r) {
   var uyeler = istekOgrenciIds(r);
   /* D38-UYE-BUTON-TOGGLE: aynı buton AÇ/KAPA — editör AÇIKKEN metin "Kapat" olur (2. tıklama kapatır). */
   var uyeAcik = ui.istekUyeId === r.id;
-  return '<div class="istek-uye-buton w-full pt-0.5"><button type="button" onclick="istekUyeAc(\'' + esc(r.id) + '\')" class="text-[10.5px] font-bold ' + (uyeAcik ? "text-teal-600" : "text-slate-400 hover:text-teal-600") + ' inline-flex items-center gap-1 transition-colors"><i class="fa-solid fa-user-group text-[10px]"></i>' + (uyeAcik ? "Kapat" : "Grup üyelerini ekle/çıkar (" + uyeler.length + ")") + '</button></div>';
+  return '<div class="istek-uye-buton w-full pt-0.5"><button type="button" onclick="istekUyeAc(\'' + esc(r.id) + '\')" class="text-[11px] font-bold ' + (uyeAcik ? "text-teal-600" : "text-slate-400 hover:text-teal-600") + ' inline-flex items-center gap-1 transition-colors"><i class="fa-solid fa-user-group text-[11px]"></i>' + (uyeAcik ? "Kapat" : "Grup üyelerini ekle/çıkar (" + uyeler.length + ")") + '</button></div>';
 }
 /* D39-UYE-ARAMA: arama normalizasyonu — hem SORGU hem AD aynı kuraldan geçer (Unicode NFC + Türkçe küçük harf). */
 function istekUyeAramaNorm(s) {
@@ -4107,17 +4160,17 @@ function istekUyeEditorHTML(r) {
   if (ui.istekUyeId !== r.id) return '';
   var taslak = Array.isArray(ui.istekUyeTaslak) ? ui.istekUyeTaslak : [];
   return '<div class="istek-uye-editor mt-1 rounded-xl border border-teal-200 bg-teal-50/40 p-2.5">' +
-    '<div class="text-[10.5px] font-extrabold text-teal-700 mb-1"><i class="fa-solid fa-user-group mr-1"></i>Grup Üyelerini Ekle/Çıkar</div>' +
+    '<div class="text-[11px] font-extrabold text-teal-700 mb-1"><i class="fa-solid fa-user-group mr-1"></i>Grup Üyelerini Ekle/Çıkar</div>' +
     /* D39-UYE-ARAMA: üstte sabit arama input'u — yazarken YALNIZ liste konteyneri tazelenir (odak/imleç korunur). */
     '<div class="relative mb-1.5">' +
       '<input id="istek-uye-arama" type="text" autocomplete="off" placeholder="Öğrenci ara…" value="' + esc(ui.istekUyeArama || "") + '" oninput="istekUyeAra(this.value)" class="w-full rounded-xl border border-slate-200 bg-white pl-7 pr-2.5 py-1.5 text-[11.5px] font-medium text-slate-600 focus:outline-none focus:ring-2 focus:ring-teal-400/40" />' +
-      '<i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-[10.5px] text-slate-300 pointer-events-none"></i>' +
+      '<i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-300 pointer-events-none"></i>' +
     '</div>' +
     '<div id="istek-uye-liste" class="max-h-40 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-x-3">' + istekUyeListeHTML(r.id) + "</div>" +
     '<div class="flex items-center gap-2 mt-2 flex-wrap">' +
       '<button type="button" onclick="istekUyeKaydet(\'' + esc(r.id) + '\')" class="rounded-full bg-teal-500 hover:bg-teal-600 text-white text-[11px] font-bold px-3 py-1.5 transition-colors">Kaydet</button>' +
       '<button type="button" onclick="istekUyeIptal()" class="rounded-full border border-slate-200 bg-white text-slate-500 hover:text-slate-700 text-[11px] font-bold px-3 py-1.5 transition-colors">İptal</button>' +
-      '<span class="text-[10.5px] text-slate-400 ml-auto">' + (taslak.length ? taslak.length + " üye seçili" : "üye seçilmedi — en az 1 gerekli") + "</span>" +
+      '<span class="text-[11px] text-slate-400 ml-auto">' + (taslak.length ? taslak.length + " üye seçili" : "üye seçilmedi — en az 1 gerekli") + "</span>" +
     "</div></div>";
 }
 function istekUyeAc(id) {
@@ -4307,8 +4360,8 @@ function renderFormDestek() {
   /* GRUP PANEL v2 — chip yerine: arama + sınıf filtresi + checkbox listesi */
   var ekPanel = '<div id="ek-ogrenciler" class="no-print rounded-2xl border border-slate-100 bg-slate-50/60 p-3 mt-2">' +
     '<div class="flex items-center justify-between gap-2">' +
-      '<span class="text-[9px] font-bold text-slate-400 normal-case tracking-normal"><i class="fa-solid fa-user-group mr-1"></i>Grup Öğrencileri</span>' +
-      '<button type="button" onclick="grupPanelToggle()" class="text-[11px] font-bold text-teal-600 hover:text-teal-700 flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-teal-50 transition-colors"><i id="grup-panel-ok" class="fa-solid fa-chevron-down text-[9px] transition-transform"></i><span id="grup-panel-ok-yazi">Öğrenci Seç</span></button>' +
+      '<span class="text-[11px] font-bold text-slate-400 normal-case tracking-normal"><i class="fa-solid fa-user-group mr-1"></i>Grup Öğrencileri</span>' +
+      '<button type="button" onclick="grupPanelToggle()" class="text-[11px] font-bold text-teal-600 hover:text-teal-700 flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-teal-50 transition-colors"><i id="grup-panel-ok" class="fa-solid fa-chevron-down text-[11px] transition-transform"></i><span id="grup-panel-ok-yazi">Öğrenci Seç</span></button>' +
     '</div>' +
     '<div id="grup-ozet" class="mt-2"></div>' +
     '<div id="grup-panel-govde" class="hidden mt-2 pt-2 border-t border-slate-200/70"></div>' +
@@ -4444,7 +4497,7 @@ function grupPanelOzetCiz() {
   var chipler = secili.filter(function (oid) { return oid !== anaId; }).map(function (oid) {
     var o = DB.ogrenciler.find(function (x) { return x.id === oid; });
     return '<span class="inline-flex items-center gap-1.5 rounded-full bg-teal-50 border border-teal-200 pl-2.5 pr-1.5 py-1 text-[11px] font-semibold text-teal-700 whitespace-normal break-words">' + (o ? birebirEtiketHTML(o.ad, o.sinif || "") : "?") +
-      '<button type="button" onclick="grupPanelSec(\'' + esc(oid) + '\')" title="Çıkar" class="w-4 h-4 -mr-0.5 rounded-full hover:bg-teal-200 text-teal-600 flex items-center justify-center"><i class="fa-solid fa-xmark text-[9px]"></i></button></span>';
+      '<button type="button" onclick="grupPanelSec(\'' + esc(oid) + '\')" title="Çıkar" class="w-4 h-4 -mr-0.5 rounded-full hover:bg-teal-200 text-teal-600 flex items-center justify-center"><i class="fa-solid fa-xmark text-[11px]"></i></button></span>';
   }).join("");
   var ic;
   if (!toplam) {
@@ -4469,7 +4522,7 @@ function grupPanelCiz() {
   if (!ui.panelSecim) ui.panelSecim = { acik: false, arama: "", sinif: "" };
   grupPanelOzetCiz();
   var okEl = $("grup-panel-ok"), okYazi = $("grup-panel-ok-yazi");
-  if (okEl) okEl.className = "fa-solid fa-chevron-" + (ui.panelSecim.acik ? "up" : "down") + " text-[9px] transition-transform";
+  if (okEl) okEl.className = "fa-solid fa-chevron-" + (ui.panelSecim.acik ? "up" : "down") + " text-[11px] transition-transform";
   if (okYazi) okYazi.textContent = ui.panelSecim.acik ? "Kapat" : "Öğrenci Seç";
   /* ISTEK-GRUP-ISTEGI-YAMASI-v2 (B): kapalıyken markup KORUNUR (yalnızca gizlenir) — arama kutusu id'si DOM'da kalır;
      liste her durumda güncel seçimle çizilir */
@@ -5039,13 +5092,13 @@ function haftalikOgrtTablo() {
     if (k.mola) {
       saatBaslik += "<th class='px-2 py-2 text-center border-l border-slate-100 bg-emerald-200' style='min-width:75px'>" +
         '<div class="text-[11px] font-extrabold text-emerald-700">' + k.no + "</div>" +
-        '<div class="text-[9px] font-semibold text-emerald-500">' + k.b + "</div>" +
-        '<div class="text-[9px] font-semibold text-emerald-500">' + k.e + "</div></th>";
+        '<div class="text-[11px] font-semibold text-emerald-500">' + k.b + "</div>" +
+        '<div class="text-[11px] font-semibold text-emerald-500">' + k.e + "</div></th>";
     } else {
       saatBaslik += "<th class='px-2 py-2 text-center border-l border-slate-100' style='min-width:75px'>" +
         '<div class="text-[11px] font-extrabold text-slate-600">' + k.no + "</div>" +
-        '<div class="text-[9px] font-semibold text-slate-400">' + k.b + "</div>" +
-        '<div class="text-[9px] font-semibold text-slate-400">' + k.e + "</div></th>";
+        '<div class="text-[11px] font-semibold text-slate-400">' + k.b + "</div>" +
+        '<div class="text-[11px] font-semibold text-slate-400">' + k.e + "</div></th>";
     }
   });
 
@@ -5064,8 +5117,8 @@ function haftalikOgrtTablo() {
       var slotH = HAFTA_SLOTLARI[hi];
       if (slotH.mola) { /* DÖNGÜ-17: Mola hücresi — ders/öğrenci/sınıf/+istek/sürükleme/drop DEĞİL (günlüktekiyle aynı emerald biçim) */
         satirlar += '<td class="px-1.5 py-1.5 text-center border-l border-slate-100 bg-emerald-50">' +
-          '<div class="text-[10px] font-bold text-emerald-600">Mola</div>' +
-          '<div class="text-[9px] text-emerald-500">' + slotH.b + '-' + slotH.e + '</div></td>';
+          '<div class="text-[11px] font-bold text-emerald-600">Mola</div>' +
+          '<div class="text-[11px] text-emerald-500">' + slotH.b + '-' + slotH.e + '</div></td>';
         continue;
       }
       var no = slotH.no;
@@ -5076,7 +5129,7 @@ function haftalikOgrtTablo() {
       var musaitDegil = avail.musait.indexOf(key) >= 0;
 
       if (musaitDegil) { /* PAZAR-BIREBIR-GORUNUM-YAMASI: Pazar artık normal gün satırı — yalnız Kapalı (musaitDegil) gri kalır */
-        satirlar += '<td class="dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100 bg-slate-100"><span class="text-[9px] text-slate-400">—</span></td>';
+        satirlar += '<td class="dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100 bg-slate-100"><span class="text-[11px] text-slate-400">—</span></td>';
       } else if (sinifVar) {
         /* D36-BOS-AD-KILIT: KİLİT koşulu "anahtar VAR" (key in avail.sinif) — sınıf adı BOŞ olsa bile
            hücre dnd-kilit (drop-zone DEĞİL); chip YALNIZ ad DOLUYSA çizilir (ad boşsa uydurma "Sınıf" YOK). */
@@ -5084,7 +5137,7 @@ function haftalikOgrtTablo() {
       } else if (ekDers) {
         /* EK-DERS-GORUNUM: ayırt edici amber hücre — birebir/grup/sinif/Bos/Kapali stillerinden farklı */
         satirlar += '<td class="dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100"><div class="rounded-lg bg-amber-100 border border-amber-300 px-1 py-1.5" title="Ek Ders — kilitli">' +
-          '<div class="text-[10.5px] font-bold text-amber-800 leading-tight truncate whitespace-nowrap">' + esc((ekDers.sinif || "").substring(0, 14)) + '</div>' +
+          '<div class="text-[11px] font-bold text-amber-800 leading-tight truncate whitespace-nowrap">' + esc((ekDers.sinif || "").substring(0, 14)) + '</div>' +
           '<div class="text-[8px] font-bold mt-0.5 text-amber-600">Ek Ders</div>' +
           '</div></td>';
       } else if (ders) {
@@ -5110,29 +5163,29 @@ function haftalikOgrtTablo() {
         /* CIZELGE-KILIT: kilitliyken drop handler'ları HİÇ basılmaz — hücre yalnız "+" gösterir, bırakma kabul etmez */
         var hk = slotH.b;
         satirlar += cizelgeKilit
-          ? '<td class="dnd-bos px-1.5 py-1.5 text-center border-l border-slate-100" style="cursor:not-allowed"' + ' data-drop-ogrt="' + esc(t.id) + '" data-drop-gun="' + g + '" data-drop-saat="' + hk + '"' + ' title="Çizelge kilitli — düzenlemek için kilidi açın">' + '<span class="text-[9px] text-slate-300 select-none">+</span></td>'
+          ? '<td class="dnd-bos px-1.5 py-1.5 text-center border-l border-slate-100" style="cursor:not-allowed"' + ' data-drop-ogrt="' + esc(t.id) + '" data-drop-gun="' + g + '" data-drop-saat="' + hk + '"' + ' title="Çizelge kilitli — düzenlemek için kilidi açın">' + '<span class="text-[11px] text-slate-300 select-none">+</span></td>'
           : '<td class="dnd-bos px-1.5 py-1.5 text-center border-l border-slate-100 transition-colors"' + /* CIZELGE-KILIT */
           ' data-drop-ogrt="' + esc(t.id) + '" data-drop-gun="' + g + '" data-drop-saat="' + hk + '"' +
           ' ondragover="istekDragOver(event, this)" ondragleave="istekDragLeave(this)" ondrop="istekBurak(event, this, \'' + esc(t.id) + '\', \'' + addDaysKey(p.start, g) + '\', \'' + hk + '\')" title="Boş saat — havuzdan istek kartı sürükleyip bırakın">' +
-          '<span class="text-[9px] text-slate-300 select-none">+</span></td>';
+          '<span class="text-[11px] text-slate-300 select-none">+</span></td>';
       }
     }
     satirlar += "</tr>";
   }
 
   return '<div class="rounded-2xl border border-slate-100 overflow-hidden mb-4">' +
-    '<div class="flex items-center justify-between gap-3 px-5 py-3.5 bg-gradient-to-r from-violet-50 to-blue-50 border-b border-slate-100" data-cizelge-baslik="1" style="display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;">' + /* CIZELGE-KILIT: başlık — justify-between + relative + işaret */
+    '<div class="flex items-center justify-between gap-3 px-5 py-3.5 bg-gradient-to-r from-teal-50 to-slate-50 border-b border-slate-100" data-cizelge-baslik="1" style="display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;">' + /* CIZELGE-KILIT: başlık — justify-between + relative + işaret */
       '<div class="flex items-center gap-3" style="display:flex;align-items:center;gap:12px;min-width:0;">' + /* CIZELGE-KILIT: SOL blok */
       '<div class="w-9 h-9 rounded-xl bg-violet-500 flex items-center justify-center text-white shadow-sm shrink-0"><i class="fa-solid fa-calendar-week text-sm"></i></div>' +
       '<div><h3 class="text-[14px] font-extrabold text-slate-800">ÖĞRETMEN — ' + esc(t.ad.toUpperCase()) + '</h3>' +
       '<p class="text-[11px] text-slate-400">' + (brans ? brans.ad : 'Branş yok') + " · " + pencereAdi() + '</p></div>' +
       '</div>' + /* CIZELGE-KILIT: SOL blok kapanış */
       /* CIZELGE-KILIT: SAĞ blok — ipucu yalnız kilit AÇIKKEN; buton inline stilli (sınıf üretimine bağımlı DEĞİL) */
-      '<div style="display:flex;align-items:center;gap:8px;flex:0 0 auto;margin-left:auto;">' + (cizelgeKilit ? "" : '<span class="hidden md:inline-flex items-center gap-1.5 rounded-full bg-white border border-teal-200 text-teal-600 text-[10.5px] font-bold px-3 py-1.5"><i class="fa-solid fa-hand-pointer"></i> Boş + hücrelerine istek kartı bırakabilirsiniz</span>') + cizelgeKilitBtnHTML() + '</div>' + /* CIZELGE-KILIT */
+      '<div style="display:flex;align-items:center;gap:8px;flex:0 0 auto;margin-left:auto;">' + (cizelgeKilit ? "" : '<span class="hidden md:inline-flex items-center gap-1.5 rounded-full bg-white border border-teal-200 text-teal-600 text-[11px] font-bold px-3 py-1.5"><i class="fa-solid fa-hand-pointer"></i> Boş + hücrelerine istek kartı bırakabilirsiniz</span>') + cizelgeKilitBtnHTML() + '</div>' + /* CIZELGE-KILIT */
     '</div>' +
     '<div class="overflow-x-auto"><table class="w-full border-collapse">' +
       '<thead><tr class="bg-slate-50/80 border-b border-slate-100">' +
-        '<th class="px-3 py-2 text-left border-r border-slate-100 text-[10.5px] font-extrabold text-slate-400 uppercase" style="min-width:100px">Gün</th>' +
+        '<th class="px-3 py-2 text-left border-r border-slate-100 text-[11px] font-extrabold text-slate-400 uppercase" style="min-width:100px">Gün</th>' +
         saatBaslik +
       '</tr></thead><tbody>' + satirlar + '</tbody></table></div></div>';
 }
@@ -5412,20 +5465,20 @@ function katilimOzetMetni(gun) {
 function durumHucreHTML(l, sade) {
   var sec = durumBirlesik(l);
   if (sade) {
-    var et = { planlandi: ["Planlandı", "bg-sky-100 text-sky-700"], yapildi: ["Yapıldı", "bg-emerald-100 text-emerald-700"], gelmedi: ["Öğrenci Gelmedi", "bg-rose-100 text-rose-600"] }[sec];
-    return '<td class="px-4 py-3"><span class="rounded-full px-2.5 py-1 text-[10.5px] font-bold whitespace-nowrap ' + et[1] + '">' + et[0] + "</span></td>";
+    var et = { planlandi: ["Planlandı", "bg-slate-100 text-slate-600"], yapildi: ["Yapıldı", "bg-emerald-100 text-emerald-700"], gelmedi: ["Öğrenci Gelmedi", "bg-rose-100 text-rose-600"] }[sec];
+    return '<td class="px-4 py-3"><span class="rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap ' + et[1] + '">' + et[0] + "</span></td>";
   }
   /* D73-DURUM-SIGMA: kontrol telefonda satıra sığsın diye dolgu daraltıldı ve en uzun etiket
      "Gelmedi" olarak kısaltıldı; erişilebilir ad DAİMA tam etiket (aria-label + title = "Öğrenci Gelmedi").
      PDF/yazdırma rozeti tam metni korur (üstteki sade dal). */
   function dugme(deger, etiket, yazi, aktifRenk, pasifRenk) {
     var aktifMi = sec === deger;
-    return '<button type="button" data-durum3="' + deger + '" title="' + etiket + '" aria-label="' + etiket + '" aria-pressed="' + (aktifMi ? "true" : "false") + '" onclick="durumBirlesikTik(\'' + esc(l.id) + '\',\'' + deger + '\')" class="rounded-full px-1 py-1 text-[10px] font-bold whitespace-nowrap transition-colors ' + (aktifMi ? aktifRenk + " shadow-sm" : pasifRenk) + '">' + yazi + "</button>";
+    return '<button type="button" data-durum3="' + deger + '" title="' + etiket + '" aria-label="' + etiket + '" aria-pressed="' + (aktifMi ? "true" : "false") + '" onclick="durumBirlesikTik(\'' + esc(l.id) + '\',\'' + deger + '\')" class="rounded-full px-1 py-1 text-[11px] font-bold whitespace-nowrap transition-colors ' + (aktifMi ? aktifRenk + " shadow-sm" : pasifRenk) + '">' + yazi + "</button>";
   }
   var k = katilimDurumu(l);
   return '<td class="px-4 py-3"><div class="flex items-center gap-1">' +
     '<div role="group" aria-label="Ders durumu" class="inline-flex items-center gap-0.5 rounded-full border border-slate-200 bg-slate-100 p-0 shadow-inner">' +
-      dugme("planlandi", "Planlandı", "Planlandı", "bg-sky-500 text-white", "text-slate-500 hover:bg-white hover:text-sky-600") +
+      dugme("planlandi", "Planlandı", "Planlandı", "bg-slate-500 text-white", "text-slate-500 hover:bg-white hover:text-slate-600") +
       dugme("yapildi", "Yapıldı", "Yapıldı", "bg-emerald-500 text-white", "text-slate-500 hover:bg-white hover:text-emerald-600") +
       dugme("gelmedi", "Öğrenci Gelmedi", "Gelmedi", "bg-rose-500 text-white", "text-slate-500 hover:bg-white hover:text-rose-600") +
     '</div>' +
@@ -5479,7 +5532,7 @@ function birebirHucreHTML(ders, ogrenci, ogrenciAd, sinif, durumRenk) {
   var anaSinif = (anaO && anaO.sinif) ? anaO.sinif : null; /* D35-DUZELTME: sınıf DB'de yoksa span HİÇ basılmaz — yer tutucu metin ("Sınıf belirtilmemiş") YOK */
   var konu = (typeof ders.konu === "string" ? ders.konu : "").trim();
   var konuGecerli = konu.length > 0 && konu !== dersAdi && konu !== (anaSinif || "") && konu !== tamAd;
-  var hucreKonu = konuGecerli ? '<div class="text-[9px] text-slate-500 leading-tight truncate whitespace-nowrap min-w-0" title="' + esc(konu) + '">' + esc(konu) + '</div>' : '';
+  var hucreKonu = konuGecerli ? '<div class="text-[11px] text-slate-500 leading-tight truncate whitespace-nowrap min-w-0" title="' + esc(konu) + '">' + esc(konu) + '</div>' : '';
   /* D35-AD-SINIF: HER üye (ana + ekler) KENDİ satırında — ad + sınıf YAN YANA, havuz kartındaki
      birebirEtiketHTML ile AYNI tipografi; ad/sınıf için İKİNCİ formatter YOK. Ek üyenin kaydı
      yoksa ad/sınıf YAZILMAZ (uydurma YOK). Uzun soyadlı adlar kisaAdlik ile kısalır (tam ad title'da). */
@@ -5573,7 +5626,7 @@ function gunlukTablo() {
     '<div class="flex items-center justify-between gap-3 px-5 py-3 border-b-2 border-slate-200 bg-slate-50" data-cizelge-baslik="1">' +
       '<div class="text-center flex-1"><h3 class="text-[16px] font-black text-slate-800 tracking-wide uppercase">' + gunAdi + '</h3></div>' +
       '<div style="display:flex;align-items:center;gap:8px;flex:0 0 auto;">' +
-        (cizelgeKilitAktifMi() ? "" : '<span class="text-[10.5px] text-slate-400 hidden md:inline">Ders kartlarını sürükleyebilirsiniz</span>') +
+        (cizelgeKilitAktifMi() ? "" : '<span class="text-[11px] text-slate-400 hidden md:inline">Ders kartlarını sürükleyebilirsiniz</span>') +
         cizelgeKilitBtnHTML() +
       '</div>' +
     '</div>' +
@@ -5587,8 +5640,8 @@ function gunlukTablo() {
     var textColor = slot.mola ? 'text-emerald-700' : 'text-slate-600';
     html += '<th class="px-2 py-2 border-r border-slate-200 ' + bg + '" style="min-width:72px">' +
       '<div class="text-[12px] font-black ' + textColor + '">' + slot.no + '</div>' +
-      '<div class="text-[9px] font-semibold ' + (slot.mola ? 'text-emerald-500' : 'text-slate-400') + '">' + slot.b + '</div>' +
-      '<div class="text-[9px] font-semibold ' + (slot.mola ? 'text-emerald-500' : 'text-slate-400') + '">' + slot.e + '</div>' +
+      '<div class="text-[11px] font-semibold ' + (slot.mola ? 'text-emerald-500' : 'text-slate-400') + '">' + slot.b + '</div>' +
+      '<div class="text-[11px] font-semibold ' + (slot.mola ? 'text-emerald-500' : 'text-slate-400') + '">' + slot.e + '</div>' +
       '</th>';
   });
   html += '</tr></thead>';
@@ -5615,8 +5668,8 @@ function gunlukTablo() {
       if (slot.mola) {
         // Mola hücresi
         html += '<td class="px-1.5 py-2 border-r border-slate-200 bg-emerald-50">' +
-          '<div class="text-[10px] font-bold text-emerald-600">Mola</div>' +
-          '<div class="text-[9px] text-emerald-500">' + slot.b + '-' + slot.e + '</div></td>';
+          '<div class="text-[11px] font-bold text-emerald-600">Mola</div>' +
+          '<div class="text-[11px] text-emerald-500">' + slot.b + '-' + slot.e + '</div></td>';
       } else {
         var ders = saatMap[slot.b];
         if (ders && ders.sinif && !ders.ogrenciAd && !ders.ogrenciId) {
@@ -5658,11 +5711,11 @@ function gunlukTablo() {
             ? '<td class="dnd-bos px-1.5 py-2 border-r border-slate-200" style="cursor:not-allowed"' +
             ' data-drop-ogrt="' + esc(ogrtId) + '" data-drop-gun="' + dowIdx(gunKey) + '" data-drop-saat="' + slot.b + '"' +
             ' title="Çizelge kilitli — düzenlemek için kilidi açın">' +
-            '<span class="text-[9px] text-slate-300 select-none">+</span></td>'
+            '<span class="text-[11px] text-slate-300 select-none">+</span></td>'
             : '<td class="dnd-bos px-1.5 py-2 border-r border-slate-200 transition-colors"' +
             ' data-drop-ogrt="' + esc(ogrtId) + '" data-drop-gun="' + dowIdx(gunKey) + '" data-drop-saat="' + slot.b + '"' +
             ' ondragover="istekDragOver(event, this)" ondragleave="istekDragLeave(this)" ondrop="istekBurak(event, this, \'' + esc(ogrtId) + '\', \'' + gunKey + '\', \'' + slot.b + '\')" title="Boş saat — ders kartını ya da havuz isteğini bırakın">' +
-            '<span class="text-[9px] text-slate-300 select-none">+</span></td>';
+            '<span class="text-[11px] text-slate-300 select-none">+</span></td>';
         } else {
           html += '<td class="px-1.5 py-2 border-r border-slate-200"></td>';
         }
@@ -5677,12 +5730,12 @@ function gunlukTablo() {
     html += '<tr class="border-b border-slate-200 bg-white">';
     html += '<td class="px-3 py-3 border-r border-slate-200 text-left">' +
       '<div class="text-[12px] font-black text-slate-500 uppercase leading-tight">' + esc(t.ad) + '</div>' +
-      '<span class="inline-block mt-1 rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[9px] font-bold text-slate-400 uppercase tracking-wide">Boş</span></td>';
+      '<span class="inline-block mt-1 rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-400 uppercase tracking-wide">Boş</span></td>';
     SAAT_SLOTLARI.forEach(function (slot) {
       if (slot.mola) {
         html += '<td class="px-1.5 py-2 border-r border-slate-200 bg-emerald-50/60">' +
-          '<div class="text-[10px] font-bold text-emerald-400">Mola</div>' +
-          '<div class="text-[9px] text-emerald-300">' + slot.b + '-' + slot.e + '</div></td>';
+          '<div class="text-[11px] font-bold text-emerald-400">Mola</div>' +
+          '<div class="text-[11px] text-emerald-300">' + slot.b + '-' + slot.e + '</div></td>';
       } else {
         var kod = slot.no, key28 = dowIdx28 + "-" + kod;
         var dolu28 = DB.dersler.some(function (x) { return x.ogretmenId === ogrtId && x.tarih === gunKey && ksKodOf(x.saat) === kod && x.durum !== "iptal"; }) ||
@@ -5698,7 +5751,7 @@ function gunlukTablo() {
             html += '<td class="dnd-kilit px-1.5 py-1.5 text-center border-r border-slate-200">' + sinifChipHTML(snf28) + '</td>';
           } else {
             html += '<td class="px-1.5 py-2 border-r border-slate-200 bg-slate-100/70" title="Kilitli — bu saatte ders veremez">' +
-              '<span class="text-[9px] font-bold text-slate-400 select-none">' + (dolu28 ? "Dolu" : "Kapalı") + '</span></td>';
+              '<span class="text-[11px] font-bold text-slate-400 select-none">' + (dolu28 ? "Dolu" : "Kapalı") + '</span></td>';
           }
         } else {
           /* CIZELGE-KILIT: "Boş" ek satırlarında da kilitliyken drop handler'ları basılmaz */
@@ -5706,11 +5759,11 @@ function gunlukTablo() {
             ? '<td class="dnd-bos px-1.5 py-2 border-r border-slate-200" style="cursor:not-allowed"' +
             ' data-drop-ogrt="' + esc(ogrtId) + '" data-drop-gun="' + dowIdx28 + '" data-drop-saat="' + slot.b + '"' +
             ' title="Çizelge kilitli — düzenlemek için kilidi açın">' +
-            '<span class="text-[9px] text-slate-300 select-none">+</span></td>'
+            '<span class="text-[11px] text-slate-300 select-none">+</span></td>'
             : '<td class="dnd-bos px-1.5 py-2 border-r border-slate-200 transition-colors"' +
             ' data-drop-ogrt="' + esc(ogrtId) + '" data-drop-gun="' + dowIdx28 + '" data-drop-saat="' + slot.b + '"' +
             ' ondragover="istekDragOver(event, this)" ondragleave="istekDragLeave(this)" ondrop="istekBurak(event, this, \'' + esc(ogrtId) + '\', \'' + gunKey + '\', \'' + slot.b + '\')" title="Boş saat — ders kartını ya da havuz isteğini bırakın">' +
-            '<span class="text-[9px] text-slate-300 select-none">+</span></td>';
+            '<span class="text-[11px] text-slate-300 select-none">+</span></td>';
         }
       }
     });
@@ -5750,7 +5803,7 @@ function renderDersler() {
   var aksiyon =
     '<button onclick="gununTumunuYapildi()" title="' + esc(fmtTR(ui.gunSecim || todayKey())) + ' günündeki işaretlenmemiş tüm dersleri yapıldı işaretle" class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-[12px] font-bold text-emerald-700 px-3.5 py-2 transition-colors"><i class="fa-solid fa-check-double text-emerald-500"></i><span class="hidden md:inline">Günün Tüm Derslerini Yapıldı İşaretle</span></button>' +
     '<button onclick="window.print()" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-bold text-slate-600 px-3.5 py-2 transition-colors"><i class="fa-solid fa-print text-slate-400"></i><span class="hidden md:inline">Yazdır / PDF Al</span></button>' +
-    '<button onclick="pngAc()" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-bold text-slate-600 px-3.5 py-2 transition-colors"><i class="fa-solid fa-image text-violet-400"></i><span class="hidden md:inline">Rapor Görseli (PNG)</span></button>' +
+    '<button onclick="pngAc()" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-bold text-slate-600 px-3.5 py-2 transition-colors"><i class="fa-solid fa-image text-teal-400"></i><span class="hidden md:inline">Rapor Görseli (PNG)</span></button>' +
     '<button onclick="waAc()" class="inline-flex items-center gap-1.5 rounded-full bg-green-500 hover:bg-green-600 text-white text-[12px] font-bold px-3.5 py-2 shadow-sm transition-colors"><i class="fa-brands fa-whatsapp"></i><span class="hidden md:inline">WhatsApp Bilgilendirmesi</span></button>' +
     '<button onclick="kopyala()" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-bold text-slate-600 px-3.5 py-2 transition-colors"><i class="fa-regular fa-copy text-slate-400"></i><span class="hidden md:inline">Listeyi Kopyala</span></button>';
 
@@ -5766,11 +5819,11 @@ function renderDersler() {
   // Haftalık öğretmen seçici
   var ogrSecici = '<div class="flex items-center gap-2">' +
     '<label class="text-[11px] font-bold text-slate-500 uppercase tracking-wide"><i class="fa-solid fa-chalkboard-user text-violet-500 mr-1"></i>Haftalık:</label>' +
-    '<select onchange="haftalikOgrtSec(this.value)" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] font-semibold focus:outline-none focus:ring-2 focus:ring-violet-400/40">' +
+    '<select onchange="haftalikOgrtSec(this.value)" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] font-semibold focus:outline-none focus:ring-2 focus:ring-teal-400/40">' +
     '<option value="">Öğretmen seç...</option>' +
     DB.ogretmenler.map(function(t){ return '<option value="' + t.id + '"' + (t.id === ui.haftalikOgrtId ? " selected" : "") + '>' + esc(t.ad) + '</option>'; }).join("") +
     '</select>';
-  if (ui.haftalikOgrtId) ogrSecici += '<button onclick="ui.haftalikOgrtId=null; renderDersler();" class="w-6 h-6 rounded-full text-slate-300 hover:text-rose-500 hover:bg-rose-50"><i class="fa-solid fa-xmark text-[10px]"></i></button>';
+  if (ui.haftalikOgrtId) ogrSecici += '<button onclick="ui.haftalikOgrtId=null; renderDersler();" class="w-6 h-6 rounded-full text-slate-300 hover:text-rose-500 hover:bg-rose-50"><i class="fa-solid fa-xmark text-[11px]"></i></button>';
   ogrSecici += '</div>';
 
   if (!liste.length) {
@@ -5790,7 +5843,7 @@ function renderDersler() {
     var sec = durumBirlesik(l);
     var katSatir = sec === "yapildi" ? " katilim-yapildi bg-emerald-50/60" : sec === "gelmedi" ? " katilim-katilmadi bg-rose-50/60" : "";
     return '<tr class="border-b border-slate-50 hover:bg-slate-50/50 transition-colors' + katSatir + '">' +
-      '<td class="px-4 py-3 whitespace-nowrap' + mTarih + '"><div class="text-[13px] font-semibold text-slate-700" style="font-variant-numeric:tabular-nums">' + fmtTR(l.tarih) + '</div><div class="text-[10px] text-slate-400 font-semibold">' + gunAd + "</div></td>" +
+      '<td class="px-4 py-3 whitespace-nowrap' + mTarih + '"><div class="text-[13px] font-semibold text-slate-700" style="font-variant-numeric:tabular-nums">' + fmtTR(l.tarih) + '</div><div class="text-[11px] text-slate-400 font-semibold">' + gunAd + "</div></td>" +
       '<td class="px-4 py-3 text-[13px] font-bold text-slate-600 whitespace-nowrap" style="font-variant-numeric:tabular-nums">' + esc(saatEtiket(l.saat)) + "</td>" +
       '<td class="px-4 py-3"><div class="flex items-center gap-2">' + avatar(l.ogrenciAd, 0) + '<span class="text-[13px] font-semibold text-slate-700 truncate max-w-[140px]">' + esc(l.ogrenciAd) + "</span>" + grupBadgeHTML(l) + "</div></td>" +
       '<td class="px-4 py-3' + mGizle + '"><span class="inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap ' + D.bg + " " + D.tx + '">' + D.ad + "</span></td>" +
@@ -5800,9 +5853,9 @@ function renderDersler() {
       (sade
         ? '<td class="px-4 py-3 text-slate-300 select-none">—</td>'
         : '<td class="px-4 py-3"><div class="flex items-center gap-1">' +
-          '<button title="Öğrenciye WhatsApp bilgilendirmesi" onclick="waSatir(\'' + l.id + '\')" class="w-8 h-8 rounded-full text-green-400 hover:bg-green-50 transition-colors"><i class="fa-brands fa-whatsapp text-[14px]"></i></button>' +
-          (dersKartiUygun(l) ? '<button title="Ders Kartı görseli (PNG) üret" draggable="false" onmousedown="event.stopPropagation()" onclick="event.preventDefault();dersKartiAc(\'' + l.id + '\')" class="w-8 h-8 rounded-full text-violet-400 hover:text-violet-600 hover:bg-violet-50 transition-colors"><i class="fa-solid fa-image text-[12px]"></i></button>' : '') + /* DERS-KARTI-TASIMA-YAMASI: kart butonu ISLEM alanına taşındı (waSatir yanına) */
-          '<button title="Dersi düzenle" onclick="duzenle(\'' + l.id + '\')" class="w-8 h-8 rounded-full text-slate-300 hover:text-blue-500 hover:bg-blue-50 transition-colors"><i class="fa-solid fa-pen text-[12px]"></i></button>' +
+          '<button title="Öğrenciye WhatsApp bilgilendirmesi" onclick="waSatir(\'' + l.id + '\')" class="w-8 h-8 rounded-full text-emerald-500 hover:bg-emerald-50 transition-colors"><i class="fa-brands fa-whatsapp text-[14px]"></i></button>' +
+          (dersKartiUygun(l) ? '<button title="Ders Kartı görseli (PNG) üret" draggable="false" onmousedown="event.stopPropagation()" onclick="event.preventDefault();dersKartiAc(\'' + l.id + '\')" class="w-8 h-8 rounded-full text-teal-400 hover:text-teal-600 hover:bg-teal-50 transition-colors"><i class="fa-solid fa-image text-[12px]"></i></button>' : '') + /* DERS-KARTI-TASIMA-YAMASI: kart butonu ISLEM alanına taşındı (waSatir yanına) */
+          '<button title="Dersi düzenle" onclick="duzenle(\'' + l.id + '\')" class="w-8 h-8 rounded-full text-slate-300 hover:text-teal-500 hover:bg-teal-50 transition-colors"><i class="fa-solid fa-pen text-[12px]"></i></button>' +
           '<button title="Dersi sil" onclick="silOnay(\'' + l.id + '\')" class="w-8 h-8 rounded-full text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors"><i class="fa-solid fa-trash-can text-[12px]"></i></button>' +
           "</div></td>") +
       "</tr>";
@@ -5843,14 +5896,14 @@ function renderDersler() {
     var g = sade ? "" : " hidden md:table-cell";
     var t = sade ? "" : " sticky left-0 z-20 bg-slate-50 shadow-[2px_0_5px_rgba(0,0,0,0.05)]";
     return '<thead class="sticky top-0 z-10 bg-white shadow-sm"><tr class="bg-slate-50/80 border-b border-slate-100">' +
-      "<th class='px-4 py-2.5 text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider" + t + "'>Tarih</th>" +
-      "<th class='px-4 py-2.5 text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider'>Saat</th>" +
-      "<th class='px-4 py-2.5 text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider'>Öğrenci</th>" +
-      "<th class='px-4 py-2.5 text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider" + g + "'>Ders</th>" +
-      "<th class='px-4 py-2.5 text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider" + g + "'>Eksik Konu</th>" +
-      "<th class='px-4 py-2.5 text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider" + g + "'>Öğretmen</th>" +
-      "<th class='px-4 py-2.5 text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider'>Durum</th>" +
-      "<th class='px-4 py-2.5 text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider'>İşlem</th>" +
+      "<th class='px-4 py-2.5 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider" + t + "'>Tarih</th>" +
+      "<th class='px-4 py-2.5 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider'>Saat</th>" +
+      "<th class='px-4 py-2.5 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider'>Öğrenci</th>" +
+      "<th class='px-4 py-2.5 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider" + g + "'>Ders</th>" +
+      "<th class='px-4 py-2.5 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider" + g + "'>Eksik Konu</th>" +
+      "<th class='px-4 py-2.5 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider" + g + "'>Öğretmen</th>" +
+      "<th class='px-4 py-2.5 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider'>Durum</th>" +
+      "<th class='px-4 py-2.5 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider'>İşlem</th>" +
     "</tr></thead>";
   }
 
@@ -5916,7 +5969,7 @@ function renderDersler() {
           '<span class="no-print"><i class="fa-regular fa-calendar mr-1"></i>' + cumle + " · " + aralikYazi + "</span>" +
           '<span class="hidden print:inline">📅 ' + cumle + " · " + aralikYazi + "</span>" +
           '<span class="mx-1">•</span>' + liste.length + " ders" +
-          '<span class="rounded-full bg-sky-100 text-sky-700 px-2 py-0.5">' + say1 + " planlandı</span>" +
+          '<span class="rounded-full bg-slate-100 text-slate-600 px-2 py-0.5">' + say1 + " planlandı</span>" +
           '<span class="rounded-full bg-emerald-100 text-emerald-700 px-2 py-0.5">' + say2 + " tamamlandı</span>" +
           (say3 ? '<span class="rounded-full bg-rose-100 text-rose-500 px-2 py-0.5">' + say3 + " iptal</span>" : "") +
         "</div>") +
@@ -6151,10 +6204,10 @@ function waAliciSeciciHTML() {
     return '<option value="' + t[0] + '"' + secili + ">" + t[1] + "</option>";
   }).join("");
   return '<div class="flex flex-wrap items-center gap-2 px-3 pt-3" id="waAliciBar">' +
-    '<label for="waAlici" class="text-[10.5px] font-extrabold uppercase tracking-wide text-slate-400 whitespace-nowrap">Alıcı:</label>' +
+    '<label for="waAlici" class="text-[11px] font-extrabold uppercase tracking-wide text-slate-400 whitespace-nowrap">Alıcı:</label>' +
     '<span class="relative inline-flex">' +
     '<select id="waAlici" onchange="waAliciSec(this.value)" class="appearance-none cursor-pointer rounded-lg border border-green-200 bg-green-50 pl-2.5 pr-7 py-1.5 text-[12px] font-bold text-green-700 focus:outline-none focus:ring-2 focus:ring-green-200">' + secenek + "</select>" +
-    '<i class="fa-solid fa-chevron-down absolute right-2 top-1/2 -translate-y-1/2 text-[9px] text-green-700 pointer-events-none"></i>' +
+    '<i class="fa-solid fa-chevron-down absolute right-2 top-1/2 -translate-y-1/2 text-[11px] text-green-700 pointer-events-none"></i>' +
     "</span>" +
     '<span id="waAliciTel" class="text-[11.5px] font-semibold text-slate-500"></span>' +
     '<button id="waAliciSifirla" onclick="waAliciSifirla()" title="Varsayılana dön" class="w-7 h-7 rounded-full border border-slate-200 text-slate-400 hover:text-green-600 hover:border-green-300 transition-colors"><i class="fa-solid fa-rotate-left text-[11px]"></i></button>' +
@@ -6184,7 +6237,7 @@ function waSonGonderimTarihi(ogrenciId) {
 function waSonGonderimRozetHTML(ogrenciId) {
   var iso = waSonGonderimTarihi(ogrenciId);
   if (!iso) return "";
-  return '<span class="ml-2 text-[10px] font-bold text-teal-600 bg-teal-50 border border-teal-100 rounded-full px-1.5 py-0.5 whitespace-nowrap" title="Son gönderim tarihi">Son: ' + fmtTR(String(iso).slice(0, 10)) + "</span>";
+  return '<span class="ml-2 text-[11px] font-bold text-teal-600 bg-teal-50 border border-teal-100 rounded-full px-1.5 py-0.5 whitespace-nowrap" title="Son gönderim tarihi">Son: ' + fmtTR(String(iso).slice(0, 10)) + "</span>";
 }
 function waUrl(metin, tel) {
   var no = String(tel || "").replace(/\D/g, "").replace(/^0+/, "");
@@ -6206,7 +6259,7 @@ function waAliciSatirHTML(s, telVar, gonderildi) {
     avatar(s.ad, 0) +
     '<div class="flex-1 min-w-0"><b class="text-[13px] text-slate-800 block truncate">' + esc(s.ad) + "</b>" +
     '<span class="text-[11px] text-slate-400 font-semibold">' + s.n + " ders · " + pencereAdi() + "</span>" + waSonGonderimRozetHTML(s.id) +
-    (telVar ? "" : '<span class="ml-2 text-[10.5px] font-bold text-rose-500">' + uyari + "</span>") +
+    (telVar ? "" : '<span class="ml-2 text-[11px] font-bold text-rose-500">' + uyari + "</span>") +
     "</div>" +
     (telVar
       ? (gonderildi
@@ -6233,7 +6286,7 @@ function waAliciListeHTML(dizi) {
     return waAliciSatirHTML(s, waAliciBilgisi(s.id, waAliciTipi).varMi, !!waGonderilen[waAktifTaslak + ":" + s.id]);
   }).join("");
   var telVarMi = dizi.some(function (x) { return waAliciBilgisi(x.id, waAliciTipi).varMi; });
-  if (!telVarMi) icerik += '<p class="text-[10.5px] text-slate-300 mt-3 text-center">Seçili alıcının numarası kayıtlı değil — gönderim kapalı. Numarayı Öğrenciler sekmesinden ekleyebilirsiniz.</p>';
+  if (!telVarMi) icerik += '<p class="text-[11px] text-slate-300 mt-3 text-center">Seçili alıcının numarası kayıtlı değil — gönderim kapalı. Numarayı Öğrenciler sekmesinden ekleyebilirsiniz.</p>';
   return icerik;
 }
 
@@ -6291,7 +6344,7 @@ function waGunFiltreEtiket() {
   return "";
 }
 function waPillHTML(deger, etiket, aktif, ekBaslik) {
-  var cls = "text-[10px] font-semibold border rounded-full px-2 py-1 mr-1 mb-1 inline-block ";
+  var cls = "text-[11px] font-semibold border rounded-full px-2 py-1 mr-1 mb-1 inline-block ";
   return "<button data-gun=\"" + deger + "\" onclick='waGunSec(this.getAttribute(\"data-gun\"))'" + (ekBaslik ? ' title="' + ekBaslik + '"' : "") + ' class="' + cls + (aktif ? "bg-teal-600 text-white border-teal-600" : "text-slate-500 border-slate-200 hover:bg-slate-50") + '">' + etiket + "</button>";
 }
 function waGunBarHTML() {
@@ -6313,7 +6366,7 @@ function waGunBarHTML() {
 function waTaslakBarHTML() {
   return WA_TASLAK_LISTE.map(function (t) {
     var aktif = t[0] === waAktifTaslak;
-    return "<button data-taslak=\"" + t[0] + "\" onclick='waTaslakSec(this.getAttribute(\"data-taslak\"))' class=\"rounded-full px-2.5 py-1 text-[10.5px] font-bold border transition-colors " + (aktif ? "bg-green-500 text-white border-green-500" : "text-slate-500 border-slate-200 hover:bg-slate-50") + "\">" + t[1] + "</button>";
+    return "<button data-taslak=\"" + t[0] + "\" onclick='waTaslakSec(this.getAttribute(\"data-taslak\"))' class=\"rounded-full px-2.5 py-1 text-[11px] font-bold border transition-colors " + (aktif ? "bg-green-500 text-white border-green-500" : "text-slate-500 border-slate-200 hover:bg-slate-50") + "\">" + t[1] + "</button>";
   }).join("");
 }
 function waTaslakSec(kod) {
@@ -6478,7 +6531,7 @@ function dersKartiEtiket(d) {
 function dersKartiBtnHTML(d) {
   return '<button draggable="false" title="Ders Kartı görseli (PNG) üret" ' +
     'onmousedown="event.stopPropagation()" onclick="event.stopPropagation();event.preventDefault();dersKartiAc(\'' + esc(d.id) + '\')" ' +
-    'class="w-6 h-6 rounded-full text-violet-400 hover:text-violet-600 hover:bg-violet-50 transition-colors"><i class="fa-solid fa-image text-[10px]"></i></button>';
+    'class="w-6 h-6 rounded-full text-teal-400 hover:text-teal-600 hover:bg-teal-50 transition-colors"><i class="fa-solid fa-image text-[11px]"></i></button>';
 }
 function dersKartiVeri(d) {
   var o = DB.ogrenciler.find(function (x) { return x.id === (dersOgrenciIds(d)[0] || d.ogrenciId); }) || null;
@@ -6602,7 +6655,10 @@ function dersKartiAc(dersId) {
      ALCI: mevcut alıcı seçicisi yeniden KULLANILIR — kart görseli TELEFON İÇERMEZ; telefon yoksa paylaşılmaz. */
   var a = waAliciBilgisi(d.ogrenciId || "", waAliciTipi);
   if (!a.varMi) { toast(a.etiket + " telefonu kayitli degil", "uyari"); return; }
-  if (!window.html2canvas) { toast("Görsel motoru (html2canvas) yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenileyin.", "hata"); return; }
+  if (!window.html2canvas) {
+    __libYukle("html2canvas").then(function () { dersKartiAc(dersId); }).catch(function () { toast("Görsel motoru (html2canvas) yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenileyin.", "hata"); });
+    return;
+  }
   /* DERS-KARTI-YAMASI-V2: file:// (isSecureContext=false) → canShare/ClipboardItem güvenilir DEĞİL; yalnız indir. */
   var guvendemi = !(typeof window.isSecureContext === "boolean" && window.isSecureContext === false);
   var el = document.getElementById("dersKartiRapor");
@@ -6702,14 +6758,17 @@ function dersKartiOgrtHTML(d) {
 function dersKartiOgrtBtnHTML(d) {
   return '<button draggable="false" title="Günlük ders görseli (PNG) üret" ' +
     'onmousedown="event.stopPropagation()" onclick="event.stopPropagation();event.preventDefault();dersKartiOgrtAc(\'' + esc(d.id) + '\')" ' +
-    'class="w-6 h-6 rounded-full text-slate-300 hover:text-teal-600 hover:bg-teal-50 transition-colors"><i class="fa-solid fa-calendar-day text-[10px]"></i></button>';
+    'class="w-6 h-6 rounded-full text-slate-300 hover:text-teal-600 hover:bg-teal-50 transition-colors"><i class="fa-solid fa-calendar-day text-[11px]"></i></button>';
 }
 function dersKartiOgrtAc(dersId) {
   var d = DB.dersler.find(function (x) { return x.id === dersId; });
   if (!d) { toast("Ders bulunamadı.", "hata"); return; }
   if (!dersKartiUygun(d)) { toast("Görsel yalnız aktif tek öğrencili birebir ders için üretilir.", "uyari"); return; }
   if (!d.tarih) { toast("Ders tarihi bilinmiyor; görsel üretilmedi.", "uyari"); return; }
-  if (!window.html2canvas) { toast("Görsel motoru (html2canvas) yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenileyin.", "hata"); return; }
+  if (!window.html2canvas) {
+    __libYukle("html2canvas").then(function () { dersKartiOgrtAc(dersId); }).catch(function () { toast("Görsel motoru (html2canvas) yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenileyin.", "hata"); });
+    return;
+  }
   /* OGRT-KART: WA hedefi (ogretmen) yalnız bu akışta okunur — ogrenci/anne/baba yolları birebir korunur.
      Öğretmen tel yoksa: otomatik alıcı/WA hedefi EKLENMEZ, öğrenci telefonuna fallback YASAK; PNG yine iner. */
   var a = waAliciBilgisi(d.ogretmenId || "", "ogretmen");
@@ -6926,14 +6985,17 @@ function dersKartiOgrtGunlukHTML(ogrtId, gunKey) {
 function dersKartiOgrtGunlukBtnHTML(ogrtId, gunKey) {
   return '<button draggable="false" title="Günlük program görseli (PNG) üret" ' +
     'onmousedown="event.stopPropagation()" onclick="event.stopPropagation();event.preventDefault();dersKartiOgrtGunlukAc(\'' + esc(ogrtId) + '\', \'' + esc(gunKey) + '\')" ' +
-    'class="w-6 h-6 rounded-full text-slate-300 hover:text-teal-600 hover:bg-teal-50 transition-colors"><i class="fa-solid fa-calendar-day text-[10px]"></i></button>';
+    'class="w-6 h-6 rounded-full text-slate-300 hover:text-teal-600 hover:bg-teal-50 transition-colors"><i class="fa-solid fa-calendar-day text-[11px]"></i></button>';
 }
 function dersKartiOgrtGunlukAc(ogrtId, gunKey) {
   if (!DB.ogretmenler.find(function (x) { return x.id === ogrtId; })) { toast("Öğretmen bulunamadı.", "hata"); return; }
   if (!gunKey) { toast("Tarih bilinmiyor; görsel üretilmedi.", "uyari"); return; }
   var satirlar = ogrtGunlukSatirlar(ogrtId, gunKey);
   if (!satirlar.length) { toast("Bu gun icin paylasilabilir ders yok.", "uyari"); return; }
-  if (!window.html2canvas) { toast("Görsel motoru (html2canvas) yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenileyin.", "hata"); return; }
+  if (!window.html2canvas) {
+    __libYukle("html2canvas").then(function () { dersKartiOgrtGunlukAc(ogrtId, gunKey); }).catch(function () { toast("Görsel motoru (html2canvas) yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenileyin.", "hata"); });
+    return;
+  }
   /* OGRT-KART: WA hedefi (ogretmen) yalnız bu akışta okunur; öğretmen tel yoksa PNG yine iner (fallback YASAK). */
   var a = waAliciBilgisi(ogrtId, "ogretmen");
   var guvendemi = !(typeof window.isSecureContext === "boolean" && window.isSecureContext === false);
@@ -6996,7 +7058,11 @@ function dersKartiOgrtGunlukAc(ogrtId, gunKey) {
 
 /* ---- PNG raporu ---- */
 function pngAc() {
-  if (!window.html2canvas) { toast("Görsel motoru (html2canvas) yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenileyin.", "hata"); return; }
+  /* P1-LAZY: PNG akışı hem html2canvas hem Chart ister; ikisi de YALNIZ bu tetikle yüklenir. */
+  if (!window.html2canvas || typeof Chart === "undefined") {
+    Promise.all([__libYukle("html2canvas"), __libYukle("chart")]).then(function () { pngAc(); }).catch(function () { toast("Görsel motoru (html2canvas) yüklenemedi. İnternet bağlantısını kontrol edip sayfayı yenileyin.", "hata"); });
+    return;
+  }
   var liste = penceredeDersler();
   var ak = aktif(liste);
   var win = pencere();
@@ -7519,7 +7585,10 @@ window.__karneAc = function (ogrId) {
   if (window.__karneCalisiyor) return;
   var v = karneVerisi(ogrId);
   if (!v) { toast("Öğrenci bulunamadı.", "hata"); return; }
-  if (!window.html2canvas) { toast("Görsel motoru (html2canvas) yüklenemedi. Sayfayı yenileyin.", "hata"); return; }
+  if (!window.html2canvas) {
+    __libYukle("html2canvas").then(function () { window.__karneAc(ogrId); }).catch(function () { toast("Görsel motoru (html2canvas) yüklenemedi. Sayfayı yenileyin.", "hata"); });
+    return;
+  }
   var el = document.getElementById("karneRapor");
   if (!el) {
     el = document.createElement("div");
@@ -7589,12 +7658,12 @@ window.__karneAc = function (ogrId) {
   });
 
   var DURUM_ETIKET = {
-    planlandi: ["Planlandı", "bg-sky-100 text-sky-700 border-sky-200"],
+    planlandi: ["Planlandı", "bg-slate-100 text-slate-600 border-slate-200"],
     yapildi: ["Yapıldı", "bg-emerald-100 text-emerald-700 border-emerald-200"],
     gelmedi: ["Öğrenci Gelmedi", "bg-rose-100 text-rose-600 border-rose-200"]
   };
   var SECIM_SINIF = "w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[12px] font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-400/40";
-  var BASLIK_SINIF = "block text-[9.5px] font-extrabold text-slate-400 uppercase tracking-wider mb-1";
+  var BASLIK_SINIF = "block text-[11px] font-extrabold text-slate-400 uppercase tracking-wider mb-1";
 
   function rpKisiAd(o) { return (o && (o.ad || o.adSoyad)) || "—"; }
 
@@ -7672,16 +7741,16 @@ window.__karneAc = function (ogrId) {
 
   function rpDurumPill(sec) {
     var x = DURUM_ETIKET[sec] || DURUM_ETIKET.planlandi;
-    return '<span class="inline-flex items-center rounded-full border px-2.5 py-1 text-[10.5px] font-bold whitespace-nowrap ' + x[1] + '">' + x[0] + "</span>";
+    return '<span class="inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-bold whitespace-nowrap ' + x[1] + '">' + x[0] + "</span>";
   }
 
   function rpOzetKart(baslik, ikon, satirlar, bosMetin) {
     var ic = satirlar.length
       ? satirlar.slice(0, 5).map(function (s, i) {
           return '<div class="flex items-center gap-2 py-1.5 border-b border-slate-50 last:border-0">' +
-            '<span class="w-4 text-[10px] font-extrabold text-slate-300" style="font-variant-numeric:tabular-nums">' + (i + 1) + "</span>" +
+            '<span class="w-4 text-[11px] font-extrabold text-slate-300" style="font-variant-numeric:tabular-nums">' + (i + 1) + "</span>" +
             '<span class="flex-1 min-w-0 text-[12px] font-semibold text-slate-700 truncate">' + esc(s.ad) + "</span>" +
-            '<span class="text-[10.5px] font-extrabold text-teal-700 bg-teal-50 border border-teal-100 rounded-full px-2 py-0.5 whitespace-nowrap">' + s.sayi + " ders</span>" +
+            '<span class="text-[11px] font-extrabold text-teal-700 bg-teal-50 border border-teal-100 rounded-full px-2 py-0.5 whitespace-nowrap">' + s.sayi + " ders</span>" +
             "</div>";
         }).join("")
       : '<p class="text-[11.5px] text-slate-400 py-2">' + bosMetin + "</p>";
@@ -7702,7 +7771,7 @@ window.__karneAc = function (ogrId) {
       var aktif = RP.bolum === s.k;
       return '<button type="button" aria-pressed="' + (aktif ? "true" : "false") + '" onclick="window.__rpSekme(\'' + s.k + '\')" class="rounded-full border px-3.5 py-2 text-[12px] font-bold transition-colors ' +
         (aktif ? "bg-teal-500 border-teal-500 text-white shadow-sm" : "bg-white border-slate-200 text-slate-600 hover:border-teal-300 hover:text-teal-700") + '">' +
-        '<i class="' + s.ikon + ' mr-1.5 text-[10.5px]"></i>' + s.ad + "</button>";
+        '<i class="' + s.ikon + ' mr-1.5 text-[11px]"></i>' + s.ad + "</button>";
     }).join("") + "</div>";
   }
 
@@ -7747,29 +7816,32 @@ window.__karneAc = function (ogrId) {
       var sec = durumBirlesik(l);
       var tarih = l.tarih ? fmtTR(l.tarih) : "—";
       return '<tr class="border-b border-slate-50 hover:bg-slate-50/60 transition-colors">' +
-        '<td class="px-3 py-2.5 whitespace-nowrap"><div class="text-[12px] font-semibold text-slate-700" style="font-variant-numeric:tabular-nums">' + tarih + '</div><div class="text-[9.5px] font-semibold text-slate-400">' + (l.tarih ? GUN_KISA[dowIdx(l.tarih)] + " · " + esc(saatEtiket(l.saat)) : "—") + "</div></td>" +
-        '<td class="px-3 py-2.5"><div class="flex items-center gap-2 min-w-0"><span class="w-6 h-6 rounded-full bg-slate-100 text-slate-500 text-[10px] font-extrabold flex items-center justify-center shrink-0">' + esc(rpBasHarf(rpOgrenciAd(l, m))) + '</span><span class="text-[12px] font-semibold text-slate-700 truncate">' + esc(rpOgrenciAd(l, m)) + "</span></div></td>" +
+        '<td class="px-3 py-2.5 whitespace-nowrap"><div class="text-[12px] font-semibold text-slate-700" style="font-variant-numeric:tabular-nums">' + tarih + '</div><div class="text-[11px] font-semibold text-slate-400">' + (l.tarih ? GUN_KISA[dowIdx(l.tarih)] + " · " + esc(saatEtiket(l.saat)) : "—") + "</div></td>" +
+        '<td class="px-3 py-2.5"><div class="flex items-center gap-2 min-w-0"><span class="w-6 h-6 rounded-full bg-slate-100 text-slate-500 text-[11px] font-extrabold flex items-center justify-center shrink-0">' + esc(rpBasHarf(rpOgrenciAd(l, m))) + '</span><span class="text-[12px] font-semibold text-slate-700 truncate">' + esc(rpOgrenciAd(l, m)) + "</span></div></td>" +
         '<td class="px-3 py-2.5 text-[12px] font-medium text-slate-600 whitespace-nowrap">' + esc(rpOgretmenAd(l, m)) + "</td>" +
-        '<td class="px-3 py-2.5"><span class="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-bold text-slate-600 whitespace-nowrap">' + esc(rpDersAd(l)) + "</span></td>" +
+        '<td class="px-3 py-2.5"><span class="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 whitespace-nowrap">' + esc(rpDersAd(l)) + "</span></td>" +
         '<td class="px-3 py-2.5">' + rpDurumPill(sec) + "</td>" +
         "</tr>";
     }).join("");
 
     var tablo = liste.length
       ? '<div class="overflow-auto max-h-[540px] rounded-xl border border-slate-100"><table class="w-full min-w-[620px] text-left border-collapse"><thead class="sticky top-0 z-10 bg-slate-50/95 backdrop-blur"><tr class="border-b border-slate-200">' +
-        "<th class='px-3 py-2 text-[9.5px] font-extrabold text-slate-400 uppercase tracking-wider'>Tarih</th>" +
-        "<th class='px-3 py-2 text-[9.5px] font-extrabold text-slate-400 uppercase tracking-wider'>Öğrenci Adı</th>" +
-        "<th class='px-3 py-2 text-[9.5px] font-extrabold text-slate-400 uppercase tracking-wider'>Öğretmen Adı</th>" +
-        "<th class='px-3 py-2 text-[9.5px] font-extrabold text-slate-400 uppercase tracking-wider'>Ders / Branş</th>" +
-        "<th class='px-3 py-2 text-[9.5px] font-extrabold text-slate-400 uppercase tracking-wider'>Durum</th>" +
+        "<th class='px-3 py-2 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider'>Tarih</th>" +
+        "<th class='px-3 py-2 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider'>Öğrenci Adı</th>" +
+        "<th class='px-3 py-2 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider'>Öğretmen Adı</th>" +
+        "<th class='px-3 py-2 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider'>Ders / Branş</th>" +
+        "<th class='px-3 py-2 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider'>Durum</th>" +
         "</tr></thead><tbody>" + satirlar + "</tbody></table></div>"
       : '<div class="rounded-xl border border-slate-200 bg-white py-12 text-center"><div class="text-3xl mb-2">🔍</div><p class="text-[13px] font-semibold text-slate-500">Bu filtrelerle eşleşen ders yok</p><p class="text-[11px] text-slate-400 mt-1">Varsayılan olarak Yapıldı ve Öğrenci Gelmedi durumundaki dersler listelenir.</p></div>';
 
     return '<div class="rounded-2xl border border-slate-200 bg-white p-3.5 md:p-4">' +
       '<div class="flex flex-wrap items-center justify-between gap-2 mb-3">' +
         '<div class="flex items-center gap-2"><span class="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center"><i class="fa-solid fa-list-check text-[13px]"></i></span>' +
-        '<div><h4 class="text-[13.5px] font-extrabold text-slate-800 leading-tight">Tüm Birebir Dersler</h4><p class="text-[10.5px] text-slate-400">' + liste.length + " kayıt · varsayılan: Yapıldı + Öğrenci Gelmedi</p></div></div>" +
-        '<button type="button" onclick="window.__rpTemizle()" class="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-500 hover:border-teal-300 hover:text-teal-700 transition-colors"><i class="fa-solid fa-filter-circle-xmark mr-1"></i>Filtreleri Temizle</button>' +
+        '<div><h4 class="text-[13.5px] font-extrabold text-slate-800 leading-tight">Tüm Birebir Dersler</h4><p class="text-[11px] text-slate-400">' + liste.length + " kayıt · varsayılan: Yapıldı + Öğrenci Gelmedi</p></div></div>" +
+        '<div class="flex flex-wrap gap-1.5">' +
+          '<button type="button" onclick="window.__rpCsvIndir()" class="rounded-full border border-teal-200 bg-teal-50 px-3 py-1.5 text-[11px] font-bold text-teal-700 hover:bg-teal-100 transition-colors"><i class="fa-solid fa-file-csv mr-1"></i>CSV İndir</button>' +
+          '<button type="button" onclick="window.__rpTemizle()" class="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-500 hover:border-teal-300 hover:text-teal-700 transition-colors"><i class="fa-solid fa-filter-circle-xmark mr-1"></i>Filtreleri Temizle</button>' +
+        "</div>" +
       "</div>" + filtreler + kartlar + tablo + "</div>";
   }
 
@@ -7817,7 +7889,7 @@ window.__karneAc = function (ogrId) {
 
     var govde = satirlar.map(function (s) {
       return '<tr class="border-b border-slate-50 hover:bg-slate-50/60 transition-colors">' +
-        '<td class="px-3 py-2.5"><div class="flex items-center gap-2 min-w-0"><span class="w-6 h-6 rounded-full bg-slate-100 text-slate-500 text-[10px] font-extrabold flex items-center justify-center shrink-0">' + esc(rpBasHarf(s.ad)) + '</span><div class="min-w-0"><div class="text-[12px] font-semibold text-slate-700 truncate">' + esc(s.ad) + '</div>' + (s.sinif ? '<div class="text-[9.5px] text-slate-400 font-semibold">' + esc(s.sinif) + "</div>" : "") + "</div></div></td>" +
+        '<td class="px-3 py-2.5"><div class="flex items-center gap-2 min-w-0"><span class="w-6 h-6 rounded-full bg-slate-100 text-slate-500 text-[11px] font-extrabold flex items-center justify-center shrink-0">' + esc(rpBasHarf(s.ad)) + '</span><div class="min-w-0"><div class="text-[12px] font-semibold text-slate-700 truncate">' + esc(s.ad) + '</div>' + (s.sinif ? '<div class="text-[11px] text-slate-400 font-semibold">' + esc(s.sinif) + "</div>" : "") + "</div></div></td>" +
         '<td class="px-3 py-2.5 text-[12px] font-bold text-slate-700 text-center" style="font-variant-numeric:tabular-nums">' + s.toplam + "</td>" +
         '<td class="px-3 py-2.5 text-center"><span class="inline-flex min-w-[26px] justify-center rounded-full bg-emerald-50 border border-emerald-100 px-2 py-0.5 text-[11px] font-extrabold text-emerald-700" style="font-variant-numeric:tabular-nums">' + s.katildi + "</span></td>" +
         '<td class="px-3 py-2.5 text-center"><span class="inline-flex min-w-[26px] justify-center rounded-full bg-rose-50 border border-rose-100 px-2 py-0.5 text-[11px] font-extrabold text-rose-600" style="font-variant-numeric:tabular-nums">' + s.katilmadi + "</span></td>" +
@@ -7827,21 +7899,21 @@ window.__karneAc = function (ogrId) {
 
     var tablo = satirlar.length
       ? '<div class="overflow-auto max-h-[540px] rounded-xl border border-slate-100"><table class="w-full min-w-[560px] text-left border-collapse"><thead class="sticky top-0 z-10 bg-slate-50/95 backdrop-blur"><tr class="border-b border-slate-200">' +
-        "<th class='px-3 py-2 text-[9.5px] font-extrabold text-slate-400 uppercase tracking-wider'>Öğrenci</th>" +
-        "<th class='px-3 py-2 text-[9.5px] font-extrabold text-slate-400 uppercase tracking-wider text-center'>Toplam Ders</th>" +
-        "<th class='px-3 py-2 text-[9.5px] font-extrabold text-slate-400 uppercase tracking-wider text-center'>Katıldığı</th>" +
-        "<th class='px-3 py-2 text-[9.5px] font-extrabold text-slate-400 uppercase tracking-wider text-center'>Katılmadığı</th>" +
-        "<th class='px-3 py-2 text-[9.5px] font-extrabold text-slate-400 uppercase tracking-wider text-right'>Katılım Oranı</th>" +
+        "<th class='px-3 py-2 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider'>Öğrenci</th>" +
+        "<th class='px-3 py-2 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider text-center'>Toplam Ders</th>" +
+        "<th class='px-3 py-2 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider text-center'>Katıldığı</th>" +
+        "<th class='px-3 py-2 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider text-center'>Katılmadığı</th>" +
+        "<th class='px-3 py-2 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider text-right'>Katılım Oranı</th>" +
         "</tr></thead><tbody>" + govde + "</tbody></table></div>"
       : '<div class="rounded-xl border border-slate-200 bg-white py-12 text-center"><p class="text-[13px] font-semibold text-slate-500">Henüz öğrenci kaydı yok</p></div>';
 
     return '<div class="rounded-2xl border border-slate-200 bg-white p-3.5 md:p-4">' +
       '<div class="flex flex-wrap items-center justify-between gap-2 mb-3">' +
         '<div class="flex items-center gap-2"><span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center"><i class="fa-solid fa-user-clock text-[13px]"></i></span>' +
-        '<div><h4 class="text-[13.5px] font-extrabold text-slate-800 leading-tight">Devamsızlık Raporu</h4><p class="text-[10.5px] text-slate-400">' + satirlar.length + " öğrenci · oran işaretlenmiş dersler üzerinden</p></div></div>" +
+        '<div><h4 class="text-[13.5px] font-extrabold text-slate-800 leading-tight">Devamsızlık Raporu</h4><p class="text-[11px] text-slate-400">' + satirlar.length + " öğrenci · oran işaretlenmiş dersler üzerinden</p></div></div>" +
         '<div class="flex flex-wrap gap-1.5 no-print">' + donemBtn + "</div>" +
       "</div>" + tablo +
-      '<p class="text-[10px] text-slate-400 mt-2"><i class="fa-solid fa-circle-info mr-1 text-teal-400"></i>Katılım oranı = Katıldığı / (Katıldığı + Katılmadığı). Planlandı durumundaki dersler toplamda görünür, orana girmez.</p>' +
+      '<p class="text-[11px] text-slate-400 mt-2"><i class="fa-solid fa-circle-info mr-1 text-teal-400"></i>Katılım oranı = Katıldığı / (Katıldığı + Katılmadığı). Planlandı durumundaki dersler toplamda görünür, orana girmez.</p>' +
       "</div>";
   }
 
@@ -7863,15 +7935,15 @@ window.__karneAc = function (ogrId) {
       return '<div class="flex items-center gap-2.5 px-3 py-2.5 border-b border-amber-100 last:border-0">' +
         '<span class="w-7 h-7 rounded-full bg-amber-100 text-amber-700 text-[11px] font-extrabold flex items-center justify-center shrink-0">' + esc(rpBasHarf(rpKisiAd(o))) + "</span>" +
         '<div class="min-w-0 flex-1"><div class="text-[12.5px] font-bold text-slate-800 truncate">' + esc(rpKisiAd(o)) + "</div>" +
-        '<div class="text-[10px] text-slate-400 font-semibold">' + (o.sinif ? esc(o.sinif) + " · " : "") + "Veli telefonu yok</div></div>" +
-        '<button type="button" onclick="window.__rpOgrenciDuzenle(\'' + esc(o.id) + '\')" class="rounded-full border border-amber-300 bg-white px-3 py-1.5 text-[10.5px] font-bold text-amber-700 hover:bg-amber-100 transition-colors whitespace-nowrap"><i class="fa-solid fa-pen mr-1"></i>Düzenle</button>' +
+        '<div class="text-[11px] text-slate-400 font-semibold">' + (o.sinif ? esc(o.sinif) + " · " : "") + "Veli telefonu yok</div></div>" +
+        '<button type="button" onclick="window.__rpOgrenciDuzenle(\'' + esc(o.id) + '\')" class="rounded-full border border-amber-300 bg-white px-3 py-1.5 text-[11px] font-bold text-amber-700 hover:bg-amber-100 transition-colors whitespace-nowrap"><i class="fa-solid fa-pen mr-1"></i>Düzenle</button>' +
         "</div>";
     }).join("");
     return '<div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5 md:p-4">' +
       '<div class="flex items-start gap-2.5 mb-2.5">' +
         '<span class="w-8 h-8 rounded-xl bg-amber-400 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-triangle-exclamation text-[13px]"></i></span>' +
         '<div><div class="text-[13px] font-extrabold text-amber-900">Veli Numarası Eksik · ' + eksik.length + " öğrenci</div>" +
-        '<p class="text-[10.5px] text-amber-800/80 mt-0.5">Aşağıdaki öğrencilere veli telefonu ekleyin. “Düzenle” doğrudan Yönetim sekmesindeki o öğrencinin formunu açar.</p></div>' +
+        '<p class="text-[11px] text-amber-800/80 mt-0.5">Aşağıdaki öğrencilere veli telefonu ekleyin. “Düzenle” doğrudan Yönetim sekmesindeki o öğrencinin formunu açar.</p></div>' +
       "</div>" +
       '<div class="rounded-xl border border-amber-200 bg-white overflow-hidden">' + liste + "</div>" +
       "</div>";
@@ -7908,6 +7980,18 @@ window.__karneAc = function (ogrId) {
   };
   window.__rpFiltre = function (k, v) {
     if (["ogrenci", "ogretmen", "durum", "bas", "bit"].indexOf(k) < 0) return;
+    /* U7c: tarih aralığı doğrulaması — başlangıç bitişten sonra olamaz.
+       Geçersiz aralıkta değer UYGULANMAZ; kullanıcı toast ile uyarılır ve
+       alanlar eski (geçerli) değerine döndürülür. */
+    if (k === "bas" || k === "bit") {
+      var bas = k === "bas" ? v : RP.bas;
+      var bit = k === "bit" ? v : RP.bit;
+      if (bas && bit && bas > bit) {
+        if (typeof toast === "function") toast("Başlangıç tarihi bitiş tarihinden sonra olamaz.", "uyari");
+        rpCiz();
+        return;
+      }
+    }
     RP[k] = v;
     rpCiz();
   };
@@ -7919,6 +8003,25 @@ window.__karneAc = function (ogrId) {
   window.__rpTemizle = function () {
     RP.ogrenci = ""; RP.ogretmen = ""; RP.durum = "yapilan"; RP.bas = ""; RP.bit = "";
     rpCiz();
+  };
+  /* O anki filtrelere uyan satırları CSV olarak indirir (ekrandaki liste ile aynı kaynak:
+     rpListeVerisi). Mevcut CSV altyapısı kullanılır: UTF-8 BOM + CSV_SEP (Excel TR). */
+  window.__rpCsvIndir = function () {
+    var liste = rpListeVerisi().liste;
+    if (!liste.length) { toast("İndirilecek ders yok — filtreleri değiştirin.", "uyari"); return; }
+    var m = rpAdHaritasi();
+    var satirlar = liste.map(function (l) {
+      return [
+        l.tarih || "",
+        rpOgrenciAd(l, m),
+        rpOgretmenAd(l, m),
+        rpDersAd(l),
+        (DURUM_ETIKET[durumBirlesik(l)] || DURUM_ETIKET.planlandi)[0]
+      ];
+    });
+    var dosyaAd = "yks-rapor-birebir-dersler-" + todayKey() + ".csv";
+    csvIndir(dosyaAd, ["Tarih", "Öğrenci Adı", "Öğretmen Adı", "Ders / Branş", "Durum"], satirlar);
+    toast("Filtreli ders listesi CSV indirildi ✓ (" + satirlar.length + " kayıt)");
   };
   window.__rpOgrenciDuzenle = function (id) {
     var varMi = (DB.ogrenciler || []).some(function (o) { return o.id === id; });

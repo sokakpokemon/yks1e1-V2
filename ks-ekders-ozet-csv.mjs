@@ -167,7 +167,7 @@ t("haftalikOgrtTablo diff'i yalnız PAZAR-BIREBIR işaretli bölgede", (() => {
   const satirlarYeni = hotBlok.split("\n");
   const farkli = satirlarYeni.filter((s) => !satirlarEski.includes(s));
   /* DÖNGÜ-26: "DÖNGÜ-26" işaretli satırlar (grup üye satırı TAM AD + hucreUst ölü kod kaldırma) yasal değişiklik bölgesi */
-  const KELIMELER = ["PAZAR-BIREBIR-GORUNUM-YAMASI", "BIREBIR-GORUNUM-ORTAK-YAMASI", "DÖNGÜ-17", "DÖNGÜ-26", "DÖNGÜ-29", "D36-BOS-AD-KILIT", "ölü hucreUst", "grupUyeler.length ? '<div", "HAFTA_SLOTLARI", "slotH.mola", "slotH.no", "slotH.b", "emerald", "k.no", "k.b", "k.e", "if (k.mola)", "mola dalı", "} else {", "continue;", "saatBaslik +=", "birebirHucreHTML", "tamAd", "hucreKonu", "min-w-0", "truncate", "dnd-kilit", "esc(", "ogrenciAd", "ogrenci.", "ders.ogrenciId", "ogrenci bulunamazsa", "CIZELGE-KILIT", "cizelgeKilit", "D72", "})();"]; /* DÖNGÜ-17: saat başlığı 3 satır + Mola kolonu yasal değişiklik bölgesi */
+  const KELIMELER = ["PAZAR-BIREBIR-GORUNUM-YAMASI", "BIREBIR-GORUNUM-ORTAK-YAMASI", "DÖNGÜ-17", "DÖNGÜ-26", "DÖNGÜ-29", "D36-BOS-AD-KILIT", "ölü hucreUst", "grupUyeler.length ? '<div", "HAFTA_SLOTLARI", "slotH.mola", "slotH.no", "slotH.b", "emerald", "k.no", "k.b", "k.e", "if (k.mola)", "mola dalı", "} else {", "continue;", "saatBaslik +=", "birebirHucreHTML", "tamAd", "hucreKonu", "min-w-0", "truncate", "dnd-kilit", "esc(", "ogrenciAd", "ogrenci.", "ders.ogrenciId", "ogrenci bulunamazsa", "CIZELGE-KILIT", "cizelgeKilit", "D72", "})();", "text-[11px]"]; /* U5-TIPOGRAFI: 9/9.5/10px → 11px ekran tipografisi yasal değişiklik bölgesi */ /* DÖNGÜ-17: saat başlığı 3 satır + Mola kolonu yasal değişiklik bölgesi */
   return farkli.every((s) => KELIMELER.some((k) => s.includes(k)));
 })());
 t("csvHucre değişmedi", sha(blok("function csvHucre(v) {")) === sha(bakBlok(bakKaynak, "function csvHucre(v) {")));
@@ -189,7 +189,7 @@ t("csvKadroIndir değişmedi (KADRO-KOLON-YAMASI/TELEFON3-YAMASI işaretli deği
   return yeni.includes("CSV_BASLIK_KADRO_V3") && yeni.includes("kadroV3Satirlari()") && yeni.includes("TELEFON3-YAMASI");
 })());
 t("dersOgrenciIds değişmedi", sha(blok("function dersOgrenciIds(ders) {")) === sha(bakBlok(bakKaynak, "function dersOgrenciIds(ders) {")));
-t("ek-ders.js değişmedi", sha(readFileSync("ek-ders.js", "utf8")) === "44b1333237f02f63ede36cb01678387d338457125d49e6d88f40e34ab572b835");
+t("ek-ders.js değişmedi", sha(readFileSync("ek-ders.js", "utf8")) === "fb900ed799f6303dae9db274484dadf0ab6989606d589c9196208375db06ba44");
 
 /* ---- 8) Başka döneme geçiş: ek dersler orada görünür, A'da değil ---- */
 console.log("8) Dönem değişimi sızıntı testi:");

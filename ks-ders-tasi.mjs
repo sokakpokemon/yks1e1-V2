@@ -225,7 +225,7 @@ t("amber Ek Ders hücresi draggable DEĞİL",
 T.avail.musait = [dowIdx(gelecekPzt) + "-5"];
 h = haftaGorunum();
 t("gri Kapalı hücresi draggable DEĞİL, o slotta drop-zone da DEĞİL",
-  h.includes('<td class="dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100 bg-slate-100"><span class="text-[9px] text-slate-400">—</span></td>') &&
+  h.includes('<td class="dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100 bg-slate-100"><span class="text-[11px] text-slate-400">—</span></td>') &&
   !h.includes('data-drop-gun="0" data-drop-saat="' + KISA_KOD[4].b + '"'));
 T.avail.musait = [];
 
@@ -242,7 +242,7 @@ h = haftaGorunum();
 const beklenenZone = '<td class="dnd-bos px-1.5 py-1.5 text-center border-l border-slate-100 transition-colors"' +
   ' data-drop-ogrt="' + T.id + '" data-drop-gun="0" data-drop-saat="' + KOD6 + '"' +
   ' ondragover="istekDragOver(event, this)" ondragleave="istekDragLeave(this)" ondrop="istekBurak(event, this, \'' + T.id + '\', \'' + gelecekPzt + '\', \'' + KOD6 + '\')" title="Boş saat — havuzdan istek kartı sürükleyip bırakın">' +
-  '<span class="text-[9px] text-slate-300 select-none">+</span></td>';
+  '<span class="text-[11px] text-slate-300 select-none">+</span></td>';
 t("boş \"+\" drop-zone markup'ı birebir korundu (dnd-bos + data-* + istekBurak)", h.includes(beklenenZone));
 t("mola (12:00) için drop-zone YOK — KISA_KOD'da mola yok", !KISA_KOD.some(k => k.b === "12:00" || k.mola) && !h.includes('data-drop-saat="12:00"'));
 t("ksKodOf(\"12:00\") = '' (mola kısa kodda yok)", ksKodOf("12:00") === "");
@@ -414,7 +414,7 @@ DB.istekler = DB.istekler.filter(r => !String(r.id).startsWith("kd-i"));
 console.log("10) Süit kaydı ve dosya bütünlüğü:");
 const sha = (s) => createHash("sha256").update(s).digest("hex");
 t("bu süit test.mjs'te tam 1 kez", (readFileSync("test.mjs", "utf8").match(/ks-ders-tasi\.mjs/g) || []).length === 1);
-t("ek-ders.js değişmedi (bilinen hash)", sha(readFileSync("ek-ders.js", "utf8")) === "44b1333237f02f63ede36cb01678387d338457125d49e6d88f40e34ab572b835");
+t("ek-ders.js değişmedi (bilinen hash)", sha(readFileSync("ek-ders.js", "utf8")) === "fb900ed799f6303dae9db274484dadf0ab6989606d589c9196208375db06ba44");
 t("EK-DERS-GORUNUM mark sayısı 5 (değişmedi)", kez("EK-DERS-GORUNUM") === 5);
 
 console.log("");

@@ -221,7 +221,7 @@ export const elleVakaAdlari = {
     "D19 havuz adı ortak formatter'dan (birebir-etiket) + kırpmasız + sınıf etiketi VAR",
     "D18 görsel ad 'Ayşe Demir' biçiminde (DB ham adı değişmeden)",
     "D18 gorselAd('SONER AÇIKGÖZ') → 'Soner Açıkgöz' (Türkçe güvenli)",
-    "D18 grup üye badge'i ad'dan küçük ölçekte (text-[10px])",
+    "D18 grup üye badge'i ad'dan küçük ölçekte (text-[11px])",
     "D19 havuz kartı metadata ölçeği kompakt (ders 11px/600 · konu truncate YOK)",
     "D19 birebirEtiketHTML tek tanım (grep TAM 1)",
     "D19 sinif=null → sınıf spanı YOK ('Sınıf belirtilmemiş' üretilmez)",

@@ -135,7 +135,7 @@ t("ETKİ SINIRI: havuz chip'i TAM ad (kısaltma yok)", havuzHTML.includes(gorsel
   !appKaynak.includes("text-slate-400 shrink-0 whitespace-nowrap") &&
   uyeSatirlari(gTD).length === 5 &&
   uyeSatirlari(gTD).every((s) => !/^<div class="[^"]*whitespace-nowrap/.test(s)) &&
-  (function () { var sp = gTD.match(/<span class="text-\[10px\] font-medium text-slate-400 shrink-0[^"]*">/g) || []; return sp.length >= 4 && sp.every((x) => x.includes("whitespace-nowrap")); })(),
+  (function () { var sp = gTD.match(/<span class="text-\[11px\] font-medium text-slate-400 shrink-0[^"]*">/g) || []; return sp.length >= 4 && sp.every((x) => x.includes("whitespace-nowrap")); })(),
   "havuz nowrap=" + havuzHTML.includes("whitespace-nowrap") + " · sarmalayıcı nowrap=" + uyeSatirlari(gTD).filter((s) => /^<div class="[^"]*whitespace-nowrap/.test(s)).length + "/" + uyeSatirlari(gTD).length);
 
 /* RİSK A fixture: DAR HÜCRE — kısaltılmamış uzun ad + sınıf; AD serbest sarar, SINIF kırılmaz, kırpma YOK. */
@@ -144,7 +144,7 @@ t("RİSK A dar hücre fixture (uzun ad + sınıf): sarmalayıcı nowrap YOK · A
   !!riskSatir &&
   riskSatir.startsWith('<div class="min-w-0" title=') &&
   riskSatir.includes("text-[12px] font-semibold normal-case tracking-normal text-slate-800 whitespace-normal break-words") &&
-  riskSatir.includes('text-[10px] font-medium text-slate-400 shrink-0 whitespace-nowrap') &&
+  riskSatir.includes('text-[11px] font-medium text-slate-400 shrink-0 whitespace-nowrap') &&
   !riskSatir.includes("truncate") && !riskSatir.includes("overflow-hidden"),
   riskSatir.slice(0, 220));
 
@@ -164,7 +164,7 @@ t("statik: ad/sınıf için İKİNCİ formatter YOK (kisaAdlik tek tanım · hü
   (appKaynak.match(/function kisaAdlik\(/g) || []).length === 1 &&
   (appKaynak.match(/function birebirHucreHTML\(/g) || []).length === 1 &&
   appKaynak.includes("birebirEtiketHTML(kisaAdlik(") &&
-  !appKaynak.includes('text-[10px] font-bold text-slate-800 leading-tight truncate') &&
+  !appKaynak.includes('text-[11px] font-bold text-slate-800 leading-tight truncate') &&
   !blok("function haftalikOgrtTablo() {").includes("grupUyeEtiketleri(ders)") &&
   !blok("function gunlukTablo() {").includes("grupUyeEtiketleri(ders)") &&
   blok("function gunlukTablo() {").includes("birebirHucreHTML(ders, ogrenci, ders.ogrenciAd || \"\", sinif, durumRenkG)"));

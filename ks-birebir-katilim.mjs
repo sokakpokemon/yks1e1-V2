@@ -158,7 +158,7 @@ t("'Katılım' sütunu tamamen kaldırıldı (ekran + PDF)", !listeHTML.includes
 t("'Durum' başlığı iki tabloda", (listeHTML.match(/>Durum<\/th>/g) || []).length === 2);
 t("tablolarda 8 sütun var (16 <th>)", (listeHTML.match(/<th /g) || []).length === 16);
 t("3'lü segmented grup: Planlandı + Yapıldı + Öğrenci Gelmedi", (listeHTML.match(/role="group" aria-label="Ders durumu"/g) || []).length === 5 && ["planlandi", "yapildi", "gelmedi"].every(d => listeHTML.includes('data-durum3="' + d + '"')));
-t("aktif buton renkleri: mavi / yeşil / kırmızı", listeHTML.includes("bg-sky-500 text-white") && listeHTML.includes("bg-emerald-500 text-white") && listeHTML.includes("bg-rose-500 text-white"));
+t("aktif buton renkleri: slate / yeşil / kırmızı", listeHTML.includes("bg-slate-500 text-white") && listeHTML.includes("bg-emerald-500 text-white") && listeHTML.includes("bg-rose-500 text-white"));
 t("yapildi satırı yeşil zemin sınıfı", listeHTML.includes("katilim-yapildi bg-emerald-50/60"));
 t("gelmedi satırı kırmızı zemin sınıfı", listeHTML.includes("katilim-katilmadi bg-rose-50/60"));
 t("işaretsiz satırlar nötr (ekran + yazdırma: 2 yeşil + 4 kırmızı)", (listeHTML.match(/katilim-yapildi/g) || []).length === 2 && (listeHTML.match(/katilim-katilmadi/g) || []).length === 4);

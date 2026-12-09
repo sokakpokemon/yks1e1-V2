@@ -280,8 +280,8 @@ t("D17-6 günlük ekran ve PNG aynı görsel slot sırası", (() => { const sira
 t("D17-7 PNG başlık th = gövde td = 13 (GÜN + 12 kolon)", (() => { const trs = pngHTML.match(/<tr[^>]*>[\s\S]*?<\/tr>/g) || []; const baslik = trs.find(tr => tr.includes("<th")); const govde = trs.find(tr => tr.includes("<td") && !tr.includes("<th")); return baslik && govde && (baslik.match(/<th/g) || []).length === 13 && (govde.match(/<td/g) || []).length === 13; })());
 /* 8) PNG b/e EŞİT font; günlük+haftalık da öyle */
 t("D17-8 PNG başlık b/e eşit font (24 çift div eşit stil)", (() => { return (pngHTML.match(/font-size:9px;font-weight:600/g) || []).length === 24; })());
-t("D17-8b günlük ekran b/e eşit stil (24 çift)", (() => { return (gunlukHTMLD17.match(/text-\[9px\] font-semibold/g) || []).length === 24; })());
-t("D17-8c haftalık ekran b/e eşit stil (24 çift)", (() => { return (haftaHTML.match(/text-\[9px\] font-semibold/g) || []).length === 24; })());
+t("D17-8b günlük ekran b/e eşit stil (24 çift)", (() => { return (gunlukHTMLD17.match(/text-\[11px\] font-semibold/g) || []).length === 24; })());
+t("D17-8c haftalık ekran b/e eşit stil (24 çift)", (() => { return (haftaHTML.match(/text-\[11px\] font-semibold/g) || []).length === 24; })());
 /* PNG korumaları: marka, footer, tarih satırı büyüklüğü */
 t("D17-9 PNG marka 'Formül Kurs' + alt başlık 'Günlük Ders Programı' KORUNDU", (() => { const i0 = pngHTML.indexOf("Günlük Ders Programı"); const seg = pngHTML.slice(Math.max(0, i0 - 260), i0 + 60); return seg.includes("Formül Kurs"); })());
 t("D17-9b PNG footer YOK", !pngHTML.includes("Bu kart YKS Birebir Takip"));

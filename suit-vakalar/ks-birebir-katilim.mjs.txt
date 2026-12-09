@@ -29,7 +29,7 @@ günlük liste bugünü gösteriyor
 'Durum' başlığı iki tabloda
 tablolarda 8 sütun var (16 <th>)
 3'lü segmented grup: Planlandı + Yapıldı + Öğrenci Gelmedi
-aktif buton renkleri: mavi / yeşil / kırmızı
+aktif buton renkleri: slate / yeşil / kırmızı
 yapildi satırı yeşil zemin sınıfı
 gelmedi satırı kırmızı zemin sınıfı
 işaretsiz satırlar nötr (ekran + yazdırma: 2 yeşil + 4 kırmızı)

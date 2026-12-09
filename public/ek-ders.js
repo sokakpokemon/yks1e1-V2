@@ -305,12 +305,12 @@ if (
             '<select id="ek-sinif" onchange="ekFormSet(\'sinif\', this.value)" class="' + inp + '">' + sinifOps + "</select>" +
             '<div class="flex gap-1.5 mt-1.5">' +
               '<input id="ek-sinif-yeni" placeholder="Yeni sınıf (örn. 11-B)" autocomplete="off" class="flex-1 min-w-0 rounded-lg border border-slate-200 px-2 py-1 text-[11px] focus:outline-none focus:ring-2 focus:ring-teal-400/30" />' +
-              '<button onclick="ekSinifEkle()" title="Yeni sınıf ekle" class="text-[10px] font-bold text-teal-600 hover:bg-teal-50 border border-teal-200 rounded-lg px-2 py-1 transition-colors whitespace-nowrap"><i class="fa-solid fa-plus mr-0.5"></i>Ekle</button>' +
+              '<button onclick="ekSinifEkle()" title="Yeni sınıf ekle" class="text-[11px] font-bold text-teal-600 hover:bg-teal-50 border border-teal-200 rounded-lg px-2 py-1 transition-colors whitespace-nowrap"><i class="fa-solid fa-plus mr-0.5"></i>Ekle</button>' +
             "</div>" +
           "</div>" +
           /* Ders */
           '<div class="lg:col-span-1">' +
-            '<label class="' + lbl + '"><i class="fa-solid fa-book-open text-blue-500"></i> Ders</label>' +
+            '<label class="' + lbl + '"><i class="fa-solid fa-book-open text-teal-500"></i> Ders</label>' +
             '<select id="ek-ders" onchange="ekFormSet(\'dersId\', this.value)" class="' + inp + '">' + dersOps + "</select>" +
           "</div>" +
           /* Eksik Konu */
@@ -328,8 +328,8 @@ if (
             '<label class="' + lbl + '"><i class="fa-solid fa-calendar-days text-amber-500"></i> Tarih</label>' +
             '<input id="ek-tarih" type="date" value="' + esc(ui.ekForm.tarih) + '" onchange="ekFormSet(\'tarih\', this.value)" oninput="ekFormSet(\'tarih\', this.value)" class="' + inp + '" />' +
             '<div class="flex gap-1 mt-1.5">' +
-              '<button onclick="ekBugun()" class="text-[10px] font-semibold text-teal-600 hover:bg-teal-50 border border-teal-200 rounded-full px-2 py-0.5 transition-colors">Bugün</button>' +
-              '<button onclick="ekYarin()" class="text-[10px] font-semibold text-teal-600 hover:bg-teal-50 border border-teal-200 rounded-full px-2 py-0.5 transition-colors">Yarın</button>' +
+              '<button onclick="ekBugun()" class="text-[11px] font-semibold text-teal-600 hover:bg-teal-50 border border-teal-200 rounded-full px-2 py-0.5 transition-colors">Bugün</button>' +
+              '<button onclick="ekYarin()" class="text-[11px] font-semibold text-teal-600 hover:bg-teal-50 border border-teal-200 rounded-full px-2 py-0.5 transition-colors">Yarın</button>' +
             "</div>" +
           "</div>" +
           /* Saat */
@@ -358,10 +358,10 @@ if (
     liste.forEach(function (l) {
       var D = DERS[l.dersId] || DERS.tur;
       var durum = l.durum || "planlandi";
-      var durumEtiket = { planlandi: ["Planlandı", "bg-sky-100 text-sky-700"], tamamlandi: ["Tamamlandı", "bg-emerald-100 text-emerald-700"], iptal: ["İptal", "bg-rose-100 text-rose-500"] }[durum];
+      var durumEtiket = { planlandi: ["Planlandı", "bg-slate-100 text-slate-600"], tamamlandi: ["Tamamlandı", "bg-emerald-100 text-emerald-700"], iptal: ["İptal", "bg-rose-100 text-rose-500"] }[durum];
       var gunAd = GUN_KISA[dowIdx(l.tarih)];
       satirlar += '<tr class="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">' +
-        '<td class="px-4 py-3 whitespace-nowrap sticky left-0 z-10 bg-white shadow-[2px_0_5px_rgba(0,0,0,0.05)]"><div class="text-[13px] font-semibold text-slate-700" style="font-variant-numeric:tabular-nums">' + fmtTR(l.tarih) + '</div><div class="text-[10px] text-slate-400 font-semibold">' + gunAd + "</div></td>" +
+        '<td class="px-4 py-3 whitespace-nowrap sticky left-0 z-10 bg-white shadow-[2px_0_5px_rgba(0,0,0,0.05)]"><div class="text-[13px] font-semibold text-slate-700" style="font-variant-numeric:tabular-nums">' + fmtTR(l.tarih) + '</div><div class="text-[11px] text-slate-400 font-semibold">' + gunAd + "</div></td>" +
         '<td class="px-4 py-3 text-[13px] font-bold text-slate-600 whitespace-nowrap" style="font-variant-numeric:tabular-nums">' + esc(saatEtiket(l.saat)) + "</td>" +
         '<td class="px-4 py-3"><div class="flex items-center gap-2">' + avatar(l.sinif, 0) + '<span class="text-[13px] font-semibold text-slate-700 truncate max-w-[140px]">' + esc(l.sinif) + "</span></div></td>" +
         '<td class="px-4 py-3 hidden md:table-cell"><span class="inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap ' + D.bg + " " + D.tx + '">' + D.ad + "</span></td>" +
@@ -370,9 +370,9 @@ if (
         '<td class="px-4 py-3"><div class="flex items-center gap-1">' +
           '<button title="Tamamlandı işaretle" onclick="ekDurumTik(\'' + l.id + '\',\'tamamlandi\')" class="w-7 h-7 rounded-full flex items-center justify-center border transition-colors ' + (durum === "tamamlandi" ? "bg-emerald-500 border-emerald-500 text-white shadow-sm" : "border-slate-200 text-slate-300 hover:border-emerald-300 hover:text-emerald-500") + '"><i class="fa-solid fa-check text-[11px]"></i></button>' +
           '<button title="İptal et" onclick="ekDurumTik(\'' + l.id + '\',\'iptal\')" class="w-7 h-7 rounded-full flex items-center justify-center border transition-colors ' + (durum === "iptal" ? "bg-rose-500 border-rose-500 text-white shadow-sm" : "border-slate-200 text-slate-300 hover:border-rose-300 hover:text-rose-400") + '"><i class="fa-solid fa-xmark text-[11px]"></i></button>' +
-          '<span class="ml-1.5 rounded-full px-2.5 py-1 text-[10.5px] font-bold whitespace-nowrap ' + durumEtiket[1] + '">' + durumEtiket[0] + "</span></div></td>" +
+          '<span class="ml-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap ' + durumEtiket[1] + '">' + durumEtiket[0] + "</span></div></td>" +
         '<td class="px-4 py-3"><div class="flex items-center gap-1">' +
-          '<button title="Dersi düzenle" onclick="ekDuzenle(\'' + l.id + '\')" class="w-8 h-8 rounded-full text-slate-300 hover:text-blue-500 hover:bg-blue-50 transition-colors"><i class="fa-solid fa-pen text-[12px]"></i></button>' +
+          '<button title="Dersi düzenle" onclick="ekDuzenle(\'' + l.id + '\')" class="w-8 h-8 rounded-full text-slate-300 hover:text-teal-500 hover:bg-teal-50 transition-colors"><i class="fa-solid fa-pen text-[12px]"></i></button>' +
           '<button title="Dersi sil" onclick="ekSilOnay(\'' + l.id + '\')" class="w-8 h-8 rounded-full text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors"><i class="fa-solid fa-trash-can text-[12px]"></i></button>' +
           "</div></td></tr>";
     });
@@ -384,25 +384,25 @@ if (
     var tablo =
       '<div class="rounded-2xl border border-slate-200 bg-white overflow-hidden mt-5">' +
         '<div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-slate-100">' +
-          '<div><h3 class="text-[15px] font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-layer-group text-indigo-400"></i> Ek Ders Listesi <span class="text-slate-300 font-semibold text-[12px]">(sınıflara atanan)</span></h3>' +
+          '<div><h3 class="text-[15px] font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-layer-group text-teal-400"></i> Ek Ders Listesi <span class="text-slate-300 font-semibold text-[12px]">(sınıflara atanan)</span></h3>' +
           '<p class="text-[11.5px] text-slate-400 font-medium">Tüm ek ders arşivi · tarih ve saate göre sıralı</p></div>' +
           '<button onclick="ekKopyala()" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-bold text-slate-600 px-3.5 py-2 transition-colors"><i class="fa-regular fa-copy text-slate-400"></i>Listeyi Kopyala</button>' +
         "</div>" +
         /* MOBIL-SUTUN: min-w-[900px] yalnız md+; telefonda Ders / Eksik Konu / Öğretmen gizlenir, Tarih sticky kalır */
         '<div class="overflow-x-auto"><table class="w-full text-left border-collapse md:min-w-[900px]">' +
           '<thead><tr class="bg-slate-50/80 border-b border-slate-100">' +
-            "<th class='px-4 py-2.5 text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider sticky left-0 z-20 bg-slate-50 shadow-[2px_0_5px_rgba(0,0,0,0.05)]'>Tarih</th>" +
-            "<th class='px-4 py-2.5 text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider'>Ders Saati</th>" +
-            "<th class='px-4 py-2.5 text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider'>Sınıf</th>" +
-            "<th class='px-4 py-2.5 text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider hidden md:table-cell'>Ders</th>" +
-            "<th class='px-4 py-2.5 text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider hidden md:table-cell'>Eksik Konu</th>" +
-            "<th class='px-4 py-2.5 text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider hidden md:table-cell'>Öğretmen</th>" +
-            "<th class='px-4 py-2.5 text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider'>Durum</th>" +
-            "<th class='px-4 py-2.5 text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider'>İşlem</th>" +
+            "<th class='px-4 py-2.5 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider sticky left-0 z-20 bg-slate-50 shadow-[2px_0_5px_rgba(0,0,0,0.05)]'>Tarih</th>" +
+            "<th class='px-4 py-2.5 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider'>Ders Saati</th>" +
+            "<th class='px-4 py-2.5 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider'>Sınıf</th>" +
+            "<th class='px-4 py-2.5 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider hidden md:table-cell'>Ders</th>" +
+            "<th class='px-4 py-2.5 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider hidden md:table-cell'>Eksik Konu</th>" +
+            "<th class='px-4 py-2.5 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider hidden md:table-cell'>Öğretmen</th>" +
+            "<th class='px-4 py-2.5 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider'>Durum</th>" +
+            "<th class='px-4 py-2.5 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider'>İşlem</th>" +
           "</tr></thead><tbody>" + satirlar + "</tbody></table></div>" +
         '<div class="flex flex-wrap items-center gap-2 px-5 py-3 border-t border-slate-100 text-[11px] text-slate-400 font-semibold">' +
           liste.length + " ek ders" +
-          '<span class="rounded-full bg-sky-100 text-sky-700 px-2 py-0.5">' + say1 + " planlandı</span>" +
+          '<span class="rounded-full bg-slate-100 text-slate-600 px-2 py-0.5">' + say1 + " planlandı</span>" +
           '<span class="rounded-full bg-emerald-100 text-emerald-700 px-2 py-0.5">' + say2 + " tamamlandı</span>" +
           (say3 ? '<span class="rounded-full bg-rose-100 text-rose-500 px-2 py-0.5">' + say3 + " iptal</span>" : "") +
         "</div>" +

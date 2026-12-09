@@ -59,7 +59,7 @@
   .gun-serit-btn.secili.bos { opacity: 0.85; }
   .gun-serit-btn:focus-visible { outline: 2px solid #10b981; outline-offset: 2px; }
   </style>
-<script src="ek-ders.js?v=44b1333237f02f63" defer></script>
+<script src="ek-ders.js?v=fb900ed799f6303d" defer></script>
 <meta name="description" content="YKS Kurs/Etüt merkezleri için birebir ders, istek havuzu ve öğrenci eksik takip otomasyonu. Tüm veriler bu bilgisayarda saklanır." />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%2314b8a6'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='Arial'>Y</text></svg>" />
 
@@ -71,9 +71,9 @@
 <link rel="stylesheet" href="/src/index.css">
 <link rel="stylesheet" href="vendor/fonts.css">
 <link rel="stylesheet" href="vendor/fontawesome.css">
-<script src="vendor/chart.js"></script>
-<script src="vendor/html2canvas.js"></script>
-<script src="vendor/xlsx.full.min.js"></script>
+<!-- P1-LAZY: vendor/chart.js · vendor/html2canvas.js · vendor/xlsx.full.min.js artık BURADA değil.
+     Üç kütüphane de yalnız ilgili işlem (Excel indir / PNG üret / grafik çiz) tetiklendiğinde
+     app.js içindeki __libYukle() ile dinamik olarak (DOM'a script düğümü eklenerek) yüklenir. -->
 
 <style>
   html { scroll-behavior: smooth; }
@@ -302,7 +302,7 @@
       </div>
       <div class="lg:col-span-1">
         <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide flex items-center gap-1.5 mb-1.5">
-          <i class="fa-solid fa-book-open text-blue-500"></i> Ders
+          <i class="fa-solid fa-book-open text-teal-500"></i> Ders
         </label>
         <select id="f-ders" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-teal-400/40 focus:border-teal-400">
         </select>
@@ -450,7 +450,7 @@
 <!-- ============ BİLDİRİM ============ -->
 <div id="toastAlan" class="no-print fixed bottom-5 right-5 z-[60] flex flex-col gap-2 items-end"></div>
 
-<script src="app.js?v=7631a9f16da33544"></script>
+<script src="app.js?v=7a36d46102e2cf8a"></script>
 
 <script>
 /* ============ TAKİP SEKME DESTEĞİ — SINIF BAZLI YOKLAMA (eklendi — mevcut fonksiyonlara dokunmaz) ============ */
@@ -1084,11 +1084,11 @@
       html += '<div class="flex-1 min-w-0">';
       html += '<div class="flex items-center gap-2 flex-wrap">';
       html += '<span class="font-bold text-slate-800 text-[13px]">' + esc(o.sinif || "Bireysel") + '</span>';
-      html += '<span class="rounded-full px-2 py-0.5 text-[10px] font-bold bg-slate-100 text-slate-600">' + esc(o.ders) + '</span>';
+      html += '<span class="rounded-full px-2 py-0.5 text-[11px] font-bold bg-slate-100 text-slate-600">' + esc(o.ders) + '</span>';
       if (o.ogretmen) html += '<span class="text-[11px] text-slate-500">' + esc(o.ogretmen) + '</span>';
       html += '</div>';
       html += '<div class="text-[11px] text-slate-500 mt-0.5">' + esc(o.konu) + '</div>';
-      html += '<div class="text-[10px] text-slate-400 mt-0.5">Verildi: ' + esc(o.olusturmaTarihi || '-') + (o.teslimTarihi ? ' · Teslim: ' + esc(o.teslimTarihi) : '') + '</div>';
+      html += '<div class="text-[11px] text-slate-400 mt-0.5">Verildi: ' + esc(o.olusturmaTarihi || '-') + (o.teslimTarihi ? ' · Teslim: ' + esc(o.teslimTarihi) : '') + '</div>';
       html += '</div>';
       html += '<div class="flex gap-1">';
       html += '<button type="button" class="rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-700" onclick="window.__odToggle(\'' + o.id + '\')">' + (acik ? '▲ Kapat' : '▼ Aç') + '</button>';
@@ -1422,36 +1422,21 @@
     __odDersSelectDoldur("__odOgretmenB", "__odDersB");
   };
 
-  function gosterAlt(alt) {
-    altButonlar.forEach(function (b) {
-      if (b.getAttribute("data-alt") === alt) b.classList.add("aktif");
-      else b.classList.remove("aktif");
-    });
-    if (!takipIcerik) return;
-    if (alt === "yoklama") { yenile(); }
-    else if (alt === "odevler") {
-      takipIcerik.innerHTML = window.__odEkran();
-    }
-    else if (alt === "kutuphane") {
-      takipIcerik.innerHTML = window.__ktEkran();
-    }
-    else if (alt === "raporlar") {
-      takipIcerik.innerHTML = window.__rpEkran();
-    }
-    else {
-      takipIcerik.innerHTML = '<div class="rounded-xl border border-slate-200 bg-white p-6 md:p-8 text-center"><p class="text-slate-500 text-[14px] font-medium">Bu bölüm yakinda eklenecek.</p></div>';
-    }
-  }
+  /* K2-TEK-YONLENDIRICI: alt sekme yönlendirmesinin TEK sahibi takip-sistem.js'teki
+     window.gosterAlt'tır. Burada ikinci bir yönlendirici (kopya) TANIMLANMAZ; yalnız
+     tıklama köprüsü kurulur ve yoklama ekranının yerel çizicisi merkeze açılır. */
+  window.__takipYoklamaYenile = yenile;
 
   altButonlar.forEach(function (buton) {
-    buton.addEventListener("click", function () { gosterAlt(buton.getAttribute("data-alt")); });
+    buton.addEventListener("click", function () {
+      if (typeof window.gosterAlt === "function") window.gosterAlt(buton.getAttribute("data-alt"));
+    });
   });
-  gosterAlt("yoklama");
 })();
 </script>
-<script src="takip-sistem.js?v=6db7055c424c44a1"></script>
+<script src="takip-sistem.js?v=726542a932c173ed"></script>
 <!-- D67-OTOMATIK-YEDEK: D66 sarmalayıcısının EN DIŞINA kurulan IndexedDB yedek katmanı (en son yüklenir) -->
-<script src="depo-indexeddb.js?v=1"></script>
+<script src="depo-indexeddb.js?v=74e2a1d2990d26fd"></script>
 
 <!-- ============ PWA: service worker kaydı (çevrimdışı çalışma) ============ -->
 <script>

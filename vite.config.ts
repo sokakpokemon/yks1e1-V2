@@ -59,6 +59,7 @@ export default defineConfig({
           "app.js",
           "ek-ders.js",
           "takip-sistem.js",
+          "depo-indexeddb.js",
           ...listele(path.join(kok, "vendor")).map((p) => path.relative(kok, p)),
         ];
 

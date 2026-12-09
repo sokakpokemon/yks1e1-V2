@@ -202,7 +202,7 @@ let g = gunGorunum();
 const beklenenZone = '<td class="dnd-bos px-1.5 py-2 border-r border-slate-200 transition-colors"' +
   ' data-drop-ogrt="' + T.id + '" data-drop-gun="' + dowIdx(gunKey) + '" data-drop-saat="' + KOD1 + '"' +
   ' ondragover="istekDragOver(event, this)" ondragleave="istekDragLeave(this)" ondrop="istekBurak(event, this, \'' + T.id + '\', \'' + gunKey + '\', \'' + KOD1 + '\')" title="Boş saat — ders kartını ya da havuz isteğini bırakın">' +
-  '<span class="text-[9px] text-slate-300 select-none">+</span></td>';
+  '<span class="text-[11px] text-slate-300 select-none">+</span></td>';
 t("boş hücre drop-zone markup'ı birebir (dnd-bos + data-drop-ogrt/gun/saat + istekBurak)", g.includes(beklenenZone));
 t("satır öğretmen kimliği ogretmenId ile (data-drop-ogrt = T.id)", g.includes('data-drop-ogrt="' + T.id + '"'));
 t("hedef gün seçili güne sabit (data-drop-gun = " + dowIdx(gunKey) + ")", g.includes('data-drop-gun="' + dowIdx(gunKey) + '"'));
@@ -211,7 +211,7 @@ t("günlük tablo hâlâ 12 slot başlıklı (11 ders + Mola)", g.includes(">Mol
 /* Mola hücresi: KESİNLİKLE drop-zone değil */
 t("Mola hücresi drop-zone DEĞİL (data-drop-saat=\"12:00\" yok)", !g.includes('data-drop-saat="12:00"'));
 t("Mola hücresi markup'ı birebir korundu (emerald)",
-  g.includes('<td class="px-1.5 py-2 border-r border-slate-200 bg-emerald-50"><div class="text-[10px] font-bold text-emerald-600">Mola</div>'));
+  g.includes('<td class="px-1.5 py-2 border-r border-slate-200 bg-emerald-50"><div class="text-[11px] font-bold text-emerald-600">Mola</div>'));
 t("ksKodOf(\"12:00\") = '' (mola kısa kodda yok)", ksKodOf("12:00") === "");
 
 /* ---- 3) Draggable kaynak kuralı ---- */
@@ -439,7 +439,7 @@ console.log("9) Süit kaydı ve dosya bütünlüğü:");
 const sha = (s) => createHash("sha256").update(s).digest("hex");
 t("bu süit test.mjs'te tam 1 kez", (readFileSync("test.mjs", "utf8").match(/ks-gunluk-ders-tasi\.mjs/g) || []).length === 1);
 t("haftalık süit hâlâ test.mjs'te tam 1 kez", (readFileSync("test.mjs", "utf8").match(/ks-ders-tasi\.mjs/g) || []).length === 1);
-t("ek-ders.js değişmedi (bilinen hash)", sha(readFileSync("ek-ders.js", "utf8")) === "44b1333237f02f63ede36cb01678387d338457125d49e6d88f40e34ab572b835");
+t("ek-ders.js değişmedi (bilinen hash)", sha(readFileSync("ek-ders.js", "utf8")) === "fb900ed799f6303dae9db274484dadf0ab6989606d589c9196208375db06ba44");
 t("EK-DERS-GORUNUM mark sayısı 5 (değişmedi)", kez("EK-DERS-GORUNUM") === 5);
 t("haftalık süitteki stale günlük assert güncellendi (draggable DEĞİL → birebir draggable)",
   readFileSync("ks-ders-tasi.mjs", "utf8").includes("günlük tablo birebir hücresi draggable"));
