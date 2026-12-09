@@ -100,11 +100,25 @@ function boot(store) {
    (Sim DOM statik id'leri düz kaydeder; gerçek parent zinciri kaynak sırasından okunur.) */
 const idxSolAc = html.indexOf('<div id="ks-kart-kolon-sol"');
 const idxSagAc = html.indexOf('<div id="ks-kart-kolon-sag"');
-const idxWrapKapa = html.lastIndexOf("</div>\n</div>");
 const idxPlan = html.indexOf('id="planKart"');
 const idxHavuz = html.indexOf('id="havuzBolum"');
-const planSolda = idxSolAc !== -1 && idxSagAc !== -1 && idxSolAc < idxPlan && idxPlan < idxSagAc;
-const havuzSagda = idxSagAc !== -1 && idxWrapKapa !== -1 && idxSagAc < idxHavuz && idxHavuz < idxWrapKapa;
+/* O4: karakter konumu PINLENMEZ. Panel kapanışı <div> derinliği sayılarak bulunur
+   (sonIndexOf("</div>\n</div>") gibi kırılgan metin varsayımı YOK). */
+function panelKapanisi(kaynak, acIndex) {
+  if (acIndex < 0) return -1;
+  const etiket = /<\/??div\b[^>]*>/g;
+  etiket.lastIndex = acIndex;
+  let derinlik = 0, m;
+  while ((m = etiket.exec(kaynak))) {
+    if (m[0].indexOf("</div") === 0) { derinlik--; if (derinlik === 0) return m.index; }
+    else if (m[0].endsWith("/>") === false) derinlik++;
+  }
+  return -1;
+}
+const idxSolKapa = panelKapanisi(html, idxSolAc);
+const idxSagKapa = panelKapanisi(html, idxSagAc);
+const planSolda = idxSolAc !== -1 && idxSagAc !== -1 && idxSolAc < idxPlan && idxPlan < idxSolKapa;
+const havuzSagda = idxSagAc !== -1 && idxHavuz !== -1 && idxSagAc < idxHavuz && idxHavuz < idxSagKapa;
 function kartParentId(env, kid) {
   const k = env.REGISTRY[kid];
   return k && k.parentNode ? (k.parentNode.id || "?") : null;
@@ -127,15 +141,15 @@ function kartParentId(env, kid) {
        (sol=üst, sag=alt); CSS order YOK; grid-template-columns: minmax(0,1fr) tek kolon. */
     const sir = planSolda && havuzSagda ? ["ks-kart-kolon-sol", "ks-kart-kolon-sag"] : null;
     t("Wrapper TAM 2 çocuklu (üst→alt, kaynak sırası)", !!sir && sir.length === 2, JSON.stringify(sir));
-    t("Plan kartı ÜST panelde (statik parent)", planSolda, "sol=" + idxSolAc + " plan=" + idxPlan + " sag=" + idxSagAc);
-    t("İstek havuzu ALT panelde (statik parent)", havuzSagda, "sag=" + idxSagAc + " havuz=" + idxHavuz + " kapa=" + idxWrapKapa);
+    t("Plan kartı ÜST panelde (statik parent)", planSolda);
+    t("İstek havuzu ALT panelde (statik parent)", havuzSagda);
     t("Üst panel ilk (plan üstte)", !!sir && sir[0] === "ks-kart-kolon-sol");
     t("Alt panel ikinci (havuz altta)", !!sir && sir[1] === "ks-kart-kolon-sag");
     /* DÖNGÜ-20 yeni: tek-kolon CSS sözleşmesi (kaynak metni — jsdom gerçek layout hesaplamaz, geometri tarayıcıda kullanıcı kanıtlar) */
     t("Wrapper CSS TEK kolon (grid-template-columns: minmax(0,1fr) tek değer)", (() => { const m = html.match(/#ks-kart-kolon \{[^}]*\}/); return !!m && m[0].includes("grid-template-columns: minmax(0,1fr);") && !m[0].includes("minmax(0,1fr) minmax(0,1fr)"); })());
     t("CSS order KULLANILMADI (sıra yalnız DOM'dan)", !/order\s*:/.test(html.slice(html.indexOf("#ks-kart-kolon"), html.indexOf("#ks-kart-kolon") + 300)));
     /* DÖNGÜ-20: wrapper kaynak sırasında TAM 2 panel bölümü içerir (sol=üst, sag=alt; jsdom parent zinciri sim düz — kaynak sırasından kanıt) */
-    t("Wrapper kaynakta TAM 2 panel bölümü içerir (sol=üst + sag=alt)", idxSolAc !== -1 && idxSagAc !== -1 && idxSolAc < idxSagAc && html.indexOf('id="planKart"') > idxSolAc && html.indexOf('id="havuzBolum"') > idxSagAc && html.lastIndexOf("</div>\n</div>") > html.indexOf('id="havuzBolum"'));
+    t("Wrapper kaynakta TAM 2 panel bölümü içerir (sol=üst + sag=alt)", idxSolAc !== -1 && idxSagAc !== -1 && idxSolAc < idxSagAc && idxPlan > idxSolAc && idxHavuz > idxSagAc && idxSagKapa > idxHavuz);
 
     /* B) Form/panel/buton korunumu */
     t("Plan formu f-ogrenci DOM'da", !!env.REGISTRY["f-ogrenci"]);
@@ -146,7 +160,7 @@ function kartParentId(env, kid) {
     t("Plan formu f-saat DOM'da", !!env.REGISTRY["f-saat"]);
     t("Planlama butonu btnPlan DOM'da", !!env.REGISTRY["btnPlan"]);
     t("hizliOgr anchor DOM'da ve dolduruldu", !!env.REGISTRY["hizliOgr"] && (env.REGISTRY["hizliOgr"].innerHTML.includes("hizliSec") || env.REGISTRY["hizliOgr"].innerHTML.includes("Öğretmenler")));
-    t("hizliOgr plan kartının İÇİNDE (statik)", idxPlan < html.indexOf('id="hizliOgr"') && html.indexOf('id="hizliOgr"') < idxSagAc);
+    t("hizliOgr plan kartının İÇİNDE (statik)", idxPlan !== -1 && html.indexOf('id="hizliOgr"') > idxPlan && html.indexOf('id="hizliOgr"') < idxSolKapa);
     t("Grup paneli (#ek-ogrenciler) DOM'da", !!env.REGISTRY["ek-ogrenciler"]);
     t("Grup paneli f-ogrenci'ye inject edildi (plan kartı içinde)", env.REGISTRY["ek-ogrenciler"] && env.REGISTRY["ek-ogrenciler"].parentNode && env.REGISTRY["ek-ogrenciler"].parentNode.id === "f-ogrenci");
     t("Grup paneli plan kartı DIŞINA taşınmadı", !(env.REGISTRY["ek-ogrenciler"] && env.REGISTRY["ek-ogrenciler"].parentNode && (env.REGISTRY["ek-ogrenciler"].parentNode.id === "ks-kart-kolon-sag" || env.REGISTRY["ek-ogrenciler"].parentNode.id === "havuzBolum")));

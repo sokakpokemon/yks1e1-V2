@@ -111,8 +111,9 @@ const idxDersler = html.indexOf('id="derslerBolum"');
     const env = boot({});
     const { api } = env;
     t("boot hatasız", !!api.DB);
-    t("index.html'de planKart havuzBolum'den ÖNCE (statik sıra)", idxPlan !== -1 && idxHavuz !== -1 && idxPlan < idxHavuz, "plan=" + idxPlan + " havuz=" + idxHavuz);
-    t("havuzBolum derslerBolum'den önce", idxHavuz < idxDersler);
+    /* O4: karakter konumu pinlenmez — yalnız "id DOM'da var mı ve sıra doğru mu" kontrol edilir */
+    t("index.html'de planKart havuzBolum'den ÖNCE (statik sıra)", idxPlan !== -1 && idxHavuz !== -1 && idxPlan < idxHavuz);
+    t("havuzBolum derslerBolum'den önce", idxHavuz !== -1 && idxDersler !== -1 && idxHavuz < idxDersler);
     /* kaynak sırası: renderHavuz hedefi #havuzBolum kendi section'ı içinde; planKart'tan sonra */
     const planBlok = html.slice(idxPlan, idxHavuz);
     t("planKart bloğu ile havuzBolum arasına başka kart girmedi (bitişik)", planBlok.includes('id="cakismaUyari"') && !planBlok.includes('id="ozetBolum"') && !planBlok.includes('id="yonetimBolum"'));

@@ -380,7 +380,7 @@
 </main>
 
 <!-- ============ ONAY MODALI ============ -->
-<div id="onayModal" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+<div id="onayModal" role="dialog" aria-modal="true" aria-labelledby="onayBaslik" aria-hidden="true" tabindex="-1" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onclick="onayKapat()"></div>
   <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6 belir">
     <div class="flex items-start gap-4">
@@ -398,7 +398,7 @@
 </div>
 
 <!-- ============ WHATSAPP MODALI ============ -->
-<div id="waModal" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+<div id="waModal" role="dialog" aria-modal="true" aria-labelledby="waBaslik" aria-hidden="true" tabindex="-1" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <!-- D64-MODAL: arka plan tıklaması KAPATMAZ; kapatma yalnız X ve Kapat butonuyla. -->
   <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]"></div>
   <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-lg belir overflow-hidden">
@@ -406,7 +406,7 @@
       <div class="flex items-center gap-2.5">
         <span class="w-9 h-9 rounded-full bg-green-500 text-white flex items-center justify-center"><i class="fa-brands fa-whatsapp text-lg"></i></span>
         <div>
-          <h3 class="font-bold text-slate-900 text-[14px] leading-tight">WhatsApp Bilgilendirmesi</h3>
+          <h3 id="waBaslik" class="font-bold text-slate-900 text-[14px] leading-tight">WhatsApp Bilgilendirmesi</h3>
           <p id="waAlt" class="text-[11px] text-slate-400"></p>
         </div>
       </div>
@@ -434,7 +434,7 @@
 </div>
 
 <!-- ============ PNG RAPOR MODALI ============ -->
-<div id="pngModal" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+<div id="pngModal" role="dialog" aria-modal="true" aria-label="PNG Rapor Önizlemesi" aria-hidden="true" tabindex="-1" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onclick="pngKapat()"></div>
   <!-- MOBIL-PNG: kart telefonda 95vw'ye sınırlanır, iki eksende kaydırılır; kapat/indir çubuğu
        kaydırma alanının dışına alınıp sticky (top+left) yapıldı → 900px'lik rapor kaydırılsa da hep görünür. -->
@@ -448,9 +448,9 @@
 </div>
 
 <!-- ============ BİLDİRİM ============ -->
-<div id="toastAlan" class="no-print fixed bottom-5 right-5 z-[60] flex flex-col gap-2 items-end"></div>
+<div id="toastAlan" role="status" aria-live="polite" aria-atomic="true" class="no-print fixed bottom-5 right-5 z-[60] flex flex-col gap-2 items-end"></div>
 
-<script src="app.js?v=7a36d46102e2cf8a"></script>
+<script src="app.js?v=93610112113751a0"></script>
 
 <script>
 /* ============ TAKİP SEKME DESTEĞİ — SINIF BAZLI YOKLAMA (eklendi — mevcut fonksiyonlara dokunmaz) ============ */
@@ -708,7 +708,7 @@
           var rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: false });
           window.__ykExcelOnizle(rows, dosya.name);
         } catch (err) {
-          alert("Excel okunamadı: " + err.message);
+          if (typeof window.toast === "function") window.toast("Excel okunamadı: " + err.message, "hata");
         }
       };
       reader.readAsArrayBuffer(dosya);
@@ -722,7 +722,7 @@
       return r && r.some(function (c) { return c !== "" && c != null; });
     });
     if (rows.length < 2) {
-      alert("Excel boş veya geçersiz.");
+      if (typeof window.toast === "function") window.toast("Excel boş veya geçersiz.", "uyari");
       return;
     }
 
@@ -919,8 +919,8 @@
       var konu = document.getElementById("__odKonu").value.trim();
       var teslim = document.getElementById("__odTeslim").value;
       var aciklama = document.getElementById("__odAciklama").value.trim();
-      if (!ders) { alert("Ders alanı zorunlu."); return; }
-      if (!konu) { alert("Konu alanı zorunlu."); return; }
+      if (!ders) { if (typeof window.toast === "function") window.toast("Ders alanı zorunlu.", "uyari"); return; }
+      if (!konu) { if (typeof window.toast === "function") window.toast("Konu alanı zorunlu.", "uyari"); return; }
       odev = {
         id: "odev_" + Date.now() + "_" + Math.random().toString(36).slice(2,8),
         tip: "sinif", sinif: sinif, ogrenciId: null,
@@ -941,8 +941,8 @@
       var konuB = document.getElementById("__odKonuB").value.trim();
       var teslimB = document.getElementById("__odTeslimB").value;
       var aciklamaB = document.getElementById("__odAciklamaB").value.trim();
-      if (!dersB) { alert("Ders alanı zorunlu."); return; }
-      if (!konuB) { alert("Konu alanı zorunlu."); return; }
+      if (!dersB) { if (typeof window.toast === "function") window.toast("Ders alanı zorunlu.", "uyari"); return; }
+      if (!konuB) { if (typeof window.toast === "function") window.toast("Konu alanı zorunlu.", "uyari"); return; }
       odev = {
         id: "odev_" + Date.now() + "_" + Math.random().toString(36).slice(2,8),
         tip: "bireysel", sinif: null, ogrenciId: ogrId,
@@ -955,7 +955,7 @@
 
     veri.odevler.push(odev);
     veriYaz(veri);
-    alert("✅ Ödev kaydedildi.");
+    if (typeof window.toast === "function") window.toast("Ödev kaydedildi ✓");
     takipIcerik.innerHTML = window.__odEkran();
     setTimeout(function () { window.__odListeCiz(); }, 60);
   };
@@ -1015,11 +1015,17 @@
   };
 
   window.__odSil = function (odevId) {
-    if (!confirm("Bu ödev silinsin mi?")) return;
-    var veri = veriOku();
-    veri.odevler = (veri.odevler || []).filter(function (o) { return o.id !== odevId; });
-    veriYaz(veri);
-    window.__odListeCiz();
+    var sil = function () {
+      var veri = veriOku();
+      veri.odevler = (veri.odevler || []).filter(function (o) { return o.id !== odevId; });
+      veriYaz(veri);
+      window.__odListeCiz();
+    };
+    if (typeof window.onayAc === "function") {
+      window.onayAc({ baslik: "Ödev silinsin mi?", metin: "Bu ödev kalıcı olarak silinecek. Bu işlem geri alınamaz.", onay: "Sil", tehlikeli: true }, sil);
+      return;
+    }
+    sil();
   };
 
   window.__odOgrenciAd = function (id) {
@@ -1434,7 +1440,7 @@
   });
 })();
 </script>
-<script src="takip-sistem.js?v=726542a932c173ed"></script>
+<script src="takip-sistem.js?v=9bdd81d71fbd96b6"></script>
 <!-- D67-OTOMATIK-YEDEK: D66 sarmalayıcısının EN DIŞINA kurulan IndexedDB yedek katmanı (en son yüklenir) -->
 <script src="depo-indexeddb.js?v=74e2a1d2990d26fd"></script>
 

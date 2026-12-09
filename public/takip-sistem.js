@@ -5916,34 +5916,48 @@ window.__sysAnalizAra = function() {
 
 // === KESİN TARİH DÜZELTMESİ (12:00 öğlen) ===
 (function() {
+  /* E2-BOZUK-TARIH: geçersiz girdi → null. Invalid Date ve "NaN-NaN-NaN" anahtarı üretilmez.
+     Gerçek takvim günü kontrolü: 31 Şubat, 13. ay gibi taşan değerler REDDEDİLİR. */
+  function gecerliGun(y, mo, g) {
+    if (!(mo >= 1 && mo <= 12) || !(g >= 1 && g <= 31)) return null;
+    var d = new Date(y, mo - 1, g, 12, 0, 0);
+    if (d.getFullYear() !== y || d.getMonth() !== mo - 1 || d.getDate() !== g) return null;
+    return d;
+  }
   function guvenliDate(k) {
-    if (k instanceof Date) return new Date(k.getTime());
-    var s = String(k);
+    if (k instanceof Date) return isNaN(k.getTime()) ? null : new Date(k.getTime());
+    var s = String(k == null ? "" : k).trim();
     var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (m) return new Date(parseInt(m[1]), parseInt(m[2])-1, parseInt(m[3]), 12, 0, 0);
+    if (m) return gecerliGun(parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10));
     m = s.match(/^(\d{2})\.(\d{2})\.(\d{4})/);
-    if (m) return new Date(parseInt(m[3]), parseInt(m[2])-1, parseInt(m[1]), 12, 0, 0);
-    return new Date(s);
+    if (m) return gecerliGun(parseInt(m[3], 10), parseInt(m[2], 10), parseInt(m[1], 10));
+    if (!s) return null;
+    var d = new Date(s);
+    return isNaN(d.getTime()) ? null : d;
   }
   window.fromKey = function(k) { return guvenliDate(k); };
   window.toKey = function(d) {
     if (typeof d === "string") return d;
+    if (!d || typeof d.getTime !== "function" || isNaN(d.getTime())) return ""; /* E2: NaN-NaN-NaN YOK */
     return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
   };
   window.addDaysKey = function(k, n) {
     var d = guvenliDate(k);
+    if (!d) return "";
     d.setDate(d.getDate() + n);
     return window.toKey(d);
   };
   window.dowIdx = function(k) {
     var d = guvenliDate(k);
+    if (!d) return 0;
     return (d.getDay() + 6) % 7;
   };
   window.gunAdi = function(key) {
     var d = guvenliDate(key);
-    var i = (d.getDay() + 6) % 7;
     var gunler = ["Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"];
     var aylar = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+    if (!d) return "—";
+    var i = (d.getDay() + 6) % 7;
     return gunler[i] + ", " + d.getDate() + " " + aylar[d.getMonth()] + " " + d.getFullYear();
   };
   window.todayKey = function() {
@@ -5953,8 +5967,8 @@ window.__sysAnalizAra = function() {
   window.fmtTR = function(k) {
     if (!k) return "";
     var p = String(k).split("-");
-    if (p.length === 3) return p[2] + "." + p[1] + "." + p[0];
-    return k;
+    if (p.length === 3 && /^\d{4}$/.test(p[0]) && /^\d{2}$/.test(p[1]) && /^\d{2}$/.test(p[2])) return p[2] + "." + p[1] + "." + p[0]; /* E2: bozuk değer NaN basmaz */
+    return String(k);
   };
 })();
 
@@ -5978,7 +5992,7 @@ window.__sysAnalizAra = function() {
       var key = attr[1];
       var raw = String(c.textContent || "").replace(/\s+/g, " ").trim();
       var d = window.fromKey(key);
-      if (isNaN(d.getTime())) continue;
+      if (!d) continue; /* E2: bozuk tarih anahtarı → atla */
       var idx = (d.getDay() + 6) % 7;
       var gunKisa = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"][idx];
       var yeni = gunKisa + " " + d.getDate();

@@ -260,16 +260,38 @@ function trNormalize(s) {
     .trim();
 }
 function toKey(d) {
+  if (!d || typeof d.getTime !== "function" || isNaN(d.getTime())) return ""; /* E2: geçersiz tarih → NaN-NaN-NaN YOK */
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
 function todayKey() { return toKey(new Date()); }
-function fromKey(k) { var p = String(k).split("-").map(Number); return new Date(p[0], p[1] - 1, p[2], 12, 0, 0); }
-function addDaysKey(k, n) { var d = fromKey(k); d.setDate(d.getDate() + n); return toKey(d); }
-function dowIdx(k) { var p = String(k).split("-").map(Number); var d = new Date(p[0], p[1]-1, p[2], 12, 0, 0); return (d.getDay() + 6) % 7; }
-function fmtTR(k) { if (!k) return "—"; var p = k.split("-"); return p[2] + "." + p[1] + "." + p[0]; }
+/* E1: yerel saat damgası — UTC'ye çevirme yok, gece 00:00-02:59'da gün kaymaz. */
+function yerelZamanIso() {
+  var d = new Date();
+  return toKey(d) + "T" + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") + ":" + String(d.getSeconds()).padStart(2, "0");
+}
+/* E2: YYYY-AA-GG sözleşmesi — gerçek takvim günü mü (31 Şubat gibi taşan tarih reddedilir). */
+function tarihKeyGecerli(k) {
+  var s = String(k == null ? "" : k).trim();
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return false;
+  var y = Number(m[1]), mo = Number(m[2]), g = Number(m[3]);
+  if (mo < 1 || mo > 12 || g < 1 || g > 31) return false;
+  var d = new Date(y, mo - 1, g, 12, 0, 0);
+  return d.getFullYear() === y && d.getMonth() === mo - 1 && d.getDate() === g;
+}
+function fromKey(k) {
+  var s = String(k == null ? "" : k).trim();
+  if (!tarihKeyGecerli(s)) return null; /* E2: bozuk anahtar → null, Invalid Date üretilmez */
+  var p = s.split("-").map(Number);
+  return new Date(p[0], p[1] - 1, p[2], 12, 0, 0);
+}
+function addDaysKey(k, n) { var d = fromKey(k); if (!d) return ""; d.setDate(d.getDate() + n); return toKey(d); }
+function dowIdx(k) { var d = fromKey(k); if (!d) return 0; return (d.getDay() + 6) % 7; }
+function fmtTR(k) { if (!tarihKeyGecerli(k)) return "—"; var p = String(k).trim().split("-"); return p[2] + "." + p[1] + "." + p[0]; }
 function fmtSayi(n) { return Number(n || 0).toLocaleString("tr-TR"); }
 function haftaEtiket(sk) {
   var e = addDaysKey(sk, 6), d1 = fromKey(sk), d2 = fromKey(e);
+  if (!d1 || !d2) return fmtTR(sk);
   var s = String(d1.getDate()) + " " + AYLAR[d1.getMonth()] + " - " + String(d2.getDate()) + " " + AYLAR[d2.getMonth()];
   if (d1.getFullYear() !== d2.getFullYear()) s += " " + d2.getFullYear();
   return s;
@@ -728,10 +750,6 @@ function grupUyeToggle(dersId) {
   ui.grupAcikOgrId = dersId || null;
   renderDersler();
 }
-function grupUyeSatirlari(ders) {
-  /* WhatsApp / PNG düz metin: tüm grup üyeleri, ana öğrenci ilk sırada */
-  return grupOgrenciAdlari(ders);
-}
 
 /* ---------- Grup İSTEK uyumluluk katmanı ---------- */
 /* Sınıf kimliği okuma yardımcısı (KİMLİK-YAMASI): ada göre KALICI id — sinifIds'te yoksa boş döner.
@@ -893,7 +911,6 @@ function saveDB() {
 }
 /* KİMLİK-YAMASI: kimlik eksikleri localStorage'a YAZILMADAN önce kapanır → her kayıt kalıcı, benzersiz ID taşır.
    kimlikleriTamamla idempotenttir; zaten tam olan DB'de hiçbir alanı değiştirmez (JSON birebir aynı kalır). */
-function kimlikKaydet() { kimlikleriTamamla(DB); return saveDB(); }
 function loadDB() {
   try {
     var raw = localStorage.getItem(LS_KEY);
@@ -1150,12 +1167,13 @@ function pencere() {
   var f = ui.filtre, a = ui.anchor;
   if (f === "gun") { return { start: a, end: a }; }
   if (f === "hafta") { var s = addDaysKey(a, -dowIdx(a)); return { start: s, end: addDaysKey(s, 6) }; }
-  if (f === "ay") { var s2 = a.slice(0, 7) + "-01"; var d = fromKey(s2); var son = new Date(d.getFullYear(), d.getMonth() + 1, 0); return { start: s2, end: toKey(son) }; }
+  if (f === "ay") { var s2 = a.slice(0, 7) + "-01"; var d = fromKey(s2); if (!d) return { start: null, end: null }; var son = new Date(d.getFullYear(), d.getMonth() + 1, 0); return { start: s2, end: toKey(son) }; }
   if (f === "yil") { return { start: a.slice(0, 4) + "-01-01", end: a.slice(0, 4) + "-12-31" }; }
   return { start: null, end: null };
 }
 function gunAdi(key) {
   var d = fromKey(key);
+  if (!d) return "—";
   var gunler = ["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"];
   return gunler[d.getDay()] + ", " + d.getDate() + " " + AYLAR[d.getMonth()] + " " + d.getFullYear();
 }
@@ -1164,8 +1182,8 @@ function pencereAdi() {
   if (!p.start) return "Tüm arşiv";
   if (ui.filtre === "gun") return gunAdi(p.start);
   if (ui.filtre === "hafta") return haftaEtiket(p.start);
-  if (ui.filtre === "ay") { var d = fromKey(p.start); return AYLAR[d.getMonth()] + " " + d.getFullYear(); }
-  return String(fromKey(p.start).getFullYear());
+  if (ui.filtre === "ay") { var d = fromKey(p.start); if (!d) return "—"; return AYLAR[d.getMonth()] + " " + d.getFullYear(); }
+  var dy = fromKey(p.start); return dy ? String(dy.getFullYear()) : "—";
 }
 function donemAdi() {
   return { gun: "Bugün", hafta: "Bu Hafta", ay: "Bu Ay", yil: "Bu Yıl", tumu: "Tüm Zamanlar" }[ui.filtre];
@@ -1224,9 +1242,85 @@ function onayAc(opts, cb) {
     ik.innerHTML = '<i class="fa-solid fa-circle-question"></i>';
   }
   $("onayModal").classList.remove("hidden");
+  modalAcildi("onayModal");
 }
-function onayKapat() { $("onayModal").classList.add("hidden"); onayCb = null; }
+function onayKapat() { modalKapandi("onayModal"); $("onayModal").classList.add("hidden"); onayCb = null; }
 function onayOnayla() { var cb = onayCb; onayKapat(); if (cb) cb(); }
+
+/* ---- U4-ERISILEBILIRLIK: modal odak tuzağı + Escape ----
+   - Açılışta odak modalın içine girer, kapanışta açan elemana döner.
+   - Tab / Shift+Tab odak modalın içinde döner.
+   - Escape: onay ve PNG penceresi kapanır; WhatsApp penceresi KAPANMAZ (D64 kuralı). */
+var __modalSonOdak = {};
+var MODAL_IDLERI = ["onayModal", "waModal", "pngModal"];
+function modalOdakElemanlari(el) {
+  if (!el || !el.querySelectorAll) return [];
+  var sec = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+  var liste = [];
+  try { liste = Array.prototype.slice.call(el.querySelectorAll(sec)); } catch (e) { liste = []; }
+  return liste.filter(function (x) { return !x.hasAttribute("hidden") && !x.disabled; });
+}
+function modalAcildi(id) {
+  var el = (typeof document !== "undefined") ? document.getElementById(id) : null;
+  if (!el) return;
+  try { __modalSonOdak[id] = document.activeElement || null; } catch (e) { __modalSonOdak[id] = null; }
+  if (typeof el.setAttribute !== "function") return; /* mini-DOM stub: erişilebilirlik kancası sessizce atlanır */
+  el.setAttribute("aria-hidden", "false");
+  var od = modalOdakElemanlari(el);
+  var hedef = (typeof el.querySelector === "function" ? el.querySelector("[data-otomatik-odak]") : null) || od[0] || el;
+  try { hedef.focus(); } catch (e2) {}
+}
+function modalKapandi(id) {
+  var el = (typeof document !== "undefined") ? document.getElementById(id) : null;
+  if (el && typeof el.setAttribute === "function") el.setAttribute("aria-hidden", "true");
+  var geri = __modalSonOdak[id];
+  __modalSonOdak[id] = null;
+  if (geri && geri.focus && geri !== (typeof document !== "undefined" ? document.body : null)) { try { geri.focus(); } catch (e) {} }
+}
+function acikModallar() {
+  if (typeof document === "undefined") return [];
+  return MODAL_IDLERI.filter(function (id) {
+    var el = document.getElementById(id);
+    return el && el.classList && !el.classList.contains("hidden");
+  });
+}
+function modalEscapeKapat(id) {
+  if (id === "onayModal") { if (typeof onayKapat === "function") onayKapat(); return; }
+  if (id === "pngModal") { if (typeof pngKapat === "function") pngKapat(); return; }
+}
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("keydown", function (e) {
+    var acik = acikModallar();
+    if (!acik.length) return;
+    var id = acik[acik.length - 1];
+    var el = document.getElementById(id);
+    if (!el) return;
+    if (e.key === "Escape" || e.key === "Esc") {
+      if (id === "waModal") return; /* WhatsApp penceresi Escape ile kapanmaz */
+      e.preventDefault();
+      modalEscapeKapat(id);
+      return;
+    }
+    if (e.key === "Tab") {
+      var od = modalOdakElemanlari(el);
+      if (!od.length) return;
+      var ilk = od[0], son = od[od.length - 1];
+      var aktif = document.activeElement;
+      var icinde = (typeof el.contains === "function") ? el.contains(aktif) : true;
+      if (e.shiftKey && (!icinde || aktif === ilk)) { e.preventDefault(); try { son.focus(); } catch (e1) {} }
+      else if (!e.shiftKey && (!icinde || aktif === son)) { e.preventDefault(); try { ilk.focus(); } catch (e2) {} }
+    }
+  });
+  document.addEventListener("focusin", function (e) {
+    var acik = acikModallar();
+    if (!acik.length) return;
+    var el = document.getElementById(acik[acik.length - 1]);
+    if (el && typeof el.contains === "function" && !el.contains(e.target)) {
+      var od = modalOdakElemanlari(el);
+      if (od.length) { try { od[0].focus(); } catch (e0) {} }
+    }
+  });
+}
 
 // ===== SECTION: RENDER: ÖZET VE ANALİZ =====
 // ---------- Tamamlama (yeniden çizim) ----------
@@ -2540,6 +2634,11 @@ function csvImportUygula(dosyalar) {
       /* dersId doğrulaması: DERS tanımı mevcutsa ve değer bilinmiyorsa satır reddedilir (sessiz değişim yok) */
       var dersK = (v.dersId || "").trim();
       if (typeof DERS === "object" && DERS && Object.keys(DERS).length && !DERS[dersK]) { hatalar.push(c.dataset === "dersler" ? csvHata(c.dataset, sn, "dersId", "Bilinmeyen ders tanımı: " + (dersK || "(boş)")) : csvHata(c.dataset, sn, "dersId", "Bilinmeyen ders tanımı: " + (dersK || "(boş)"))); return; }
+      /* E2-BOZUK-TARIH: ders satırında tarih zorunlu ve YYYY-AA-GG olmalı; istek satırında doluysa aynı kural.
+         Hatalı satır TÜM dosyayı reddettirir (atomik içe aktarma) — hiçbir veri yazılmaz, toast ile bildirilir. */
+      var csvTarih = String(v.tarih == null ? "" : v.tarih).trim();
+      if (isDers && !csvTarih) { hatalar.push(csvHata(c.dataset, sn, "tarih", "Tarih boş (beklenen YYYY-AA-GG)")); return; }
+      if (csvTarih && !tarihKeyGecerli(csvTarih)) { hatalar.push(csvHata(c.dataset, sn, "tarih", "Geçersiz tarih: " + csvTarih + " (beklenen YYYY-AA-GG)")); return; }
 
       /* Upsert: mevcut kaydın donemId'si ASLA değiştirilmez; farklı dönem → satır reddedilir */
       var mevcutKayit = id ? hedefListe.find(function (x) { return x.id === id; }) : null;
@@ -2610,11 +2709,35 @@ function csvDosyalarOku(input, cb) {
     r.readAsText(f, "utf-8");
   });
 }
+/* ---- CSV KURU ÇALIŞTIRMA (dry-run): dosya YAZILMADAN önce satır + hata sayısı gösterilir.
+   csvImportUygula() zaten DB kopyası üzerinde çalışır ve hiçbir şey yazmaz; bu yüzden
+   aynı sonuç önizleme olarak kullanılır. Kullanıcı onaylayınca tek işlem uygulanır. */
+function csvSatirSayisi(dosyalar) {
+  var n = 0;
+  (dosyalar || []).forEach(function (d) {
+    var s = csvParse(String((d && d.metin) || ""));
+    n += Math.max(0, s.length - 1); /* ilk satır başlık (schema satırı da başlık sayılır) */
+  });
+  return n;
+}
+function csvOnizlemeMetni(sonuc, okunan) {
+  var satir = "<b>" + okunan + " satır okundu</b> · ";
+  if (!sonuc.ok) {
+    var hatalar = sonuc.hatalar || [];
+    var ilk = hatalar.slice(0, 3).map(function (h) {
+      return esc("[" + h.dataset + " satır " + h.satir + (h.kolon ? " · " + h.kolon : "") + "] " + h.sebep);
+    }).join("<br>");
+    return satir + "<b>" + hatalar.length + " hata</b> — hiçbir değişiklik yapılmadı." + (ilk ? "<br>" + ilk : "");
+  }
+  return satir + "<b>0 hata</b><br>Eklenecek: " + (sonuc.eklenen || 0) + " · Güncellenecek: " + (sonuc.guncellenen || 0) +
+    (sonuc.uretilen ? " · Yeni ID: " + sonuc.uretilen : "") + ". Onaylarsanız uygulanır.";
+}
 function csvImportTetik(input) {
   csvDosyalarOku(input, function (dosyalar) {
+    var okunan = csvSatirSayisi(dosyalar);
     var sonuc = csvImportUygula(dosyalar);
     if (!sonuc.ok) {
-      var mesaj = "İçe aktarma REDDEDİLDİ — hiçbir değişiklik yapılmadı.";
+      var mesaj = okunan + " satır okundu · " + ((sonuc.hatalar || []).length) + " hata — İçe aktarma REDDEDİLDİ, hiçbir değişiklik yapılmadı.";
       if (sonuc.hatalar && sonuc.hatalar.length) {
         mesaj += " İlk hatalar: " + sonuc.hatalar.slice(0, 4).map(function (h) {
           return "[" + h.dataset + " satır " + h.satir + (h.kolon ? " · " + h.kolon : "") + "] " + h.sebep;
@@ -2624,15 +2747,25 @@ function csvImportTetik(input) {
       if ($("csvMesaj")) $("csvMesaj").innerHTML = '<span class="text-rose-600 font-bold">' + esc(mesaj) + "</span>";
       return; /* snapshot TEMİZLENMEZ — başarılı işlem olmadan geri al butonu çıkmaz */
     }
-    /* Başarılı: snapshot'ı AL, DB'yi değiştir, TEK saveDB + yenile */
-    EXCEL_CSV_SNAPSHOT = JSON.stringify(DB);
-    DB = sonuc.kopya;
-    saveDB();
-    yenile();
-    var ozet = "İçe aktarma tamamlandı ✓ — eklenen: " + sonuc.eklenen + ", güncellenen: " + sonuc.guncellenen + (sonuc.uretilen ? ", üretilen yeni ID: " + sonuc.uretilen : "");
-    toast(ozet);
-    if ($("csvMesaj")) $("csvMesaj").innerHTML = '<span class="text-teal-600 font-bold">' + esc(ozet) + "</span>";
-    if ($("csvGeriBtn")) $("csvGeriBtn").classList.remove("hidden");
+    /* KURU ÇALIŞTIRMA bitti (yazım YOK): onay modalında önizleme göster, onayda uygula */
+    var uygula = function () {
+      /* Başarılı: snapshot'ı AL, DB'yi değiştir, TEK saveDB + yenile */
+      EXCEL_CSV_SNAPSHOT = JSON.stringify(DB);
+      DB = sonuc.kopya;
+      saveDB();
+      yenile();
+      var ozet = "İçe aktarma tamamlandı ✓ — eklenen: " + sonuc.eklenen + ", güncellenen: " + sonuc.guncellenen + (sonuc.uretilen ? ", üretilen yeni ID: " + sonuc.uretilen : "");
+      toast(ozet);
+      if ($("csvMesaj")) $("csvMesaj").innerHTML = '<span class="text-teal-600 font-bold">' + esc(ozet) + "</span>";
+      if ($("csvGeriBtn")) $("csvGeriBtn").classList.remove("hidden");
+    };
+    var onizleme = csvOnizlemeMetni(sonuc, okunan);
+    if (typeof onayAc === "function" && $("onayModal")) {
+      if ($("csvMesaj")) $("csvMesaj").innerHTML = '<span class="text-slate-600 font-bold">Kuru çalıştırma: ' + esc(okunan + " satır okundu, hata yok — onay bekleniyor.") + "</span>";
+      onayAc({ baslik: "CSV içe aktarma önizlemesi", metin: onizleme, onay: "İçe aktar" }, uygula);
+      return;
+    }
+    uygula(); /* mini-DOM / modal yok: doğrudan uygula */
   });
 }
 function csvGeriAl() {
@@ -4539,7 +4672,8 @@ function hizliSec(ad) { $("f-ogretmen").value = ad; }
    İlk iki buton "Bugün (Paz 6)" / "Yarın (Pzt 7)", kalan 5 gün "Sal 8" biçiminde.
    Tıklama yalnız #f-tarih değerini yazar (gg.aa.yyyy karşılığı YYYY-MM-DD); seçili hap yeşil. */
 function gunSeritEtiket(i, k) {
-  var ad = GUN_KISA[dowIdx(k)] + " " + fromKey(k).getDate();
+  var dg = fromKey(k);
+  var ad = GUN_KISA[dowIdx(k)] + " " + (dg ? dg.getDate() : "—");
   if (i === 0) return "Bugün (" + ad + ")";
   if (i === 1) return "Yarın (" + ad + ")";
   return ad;
@@ -4590,7 +4724,7 @@ function gunSeritOzelTarih() {
   });
   if (icinde) return;
   var d = fromKey(v);
-  if (isNaN(d.getTime())) return;
+  if (!d) return;
   var b = document.createElement("button");
   b.type = "button";
   b.className = "gun-serit-btn gun-serit-ozel secili";
@@ -5016,6 +5150,7 @@ function navGit(yon) {
   }
   else if (ui.filtre === "ay") {
     var d = fromKey(a.slice(0, 7) + "-01");
+    if (!d) return;
     ui.anchor = toKey(new Date(d.getFullYear(), d.getMonth() + yon, 1));
   }  else {
     ui.anchor = (parseInt(a.slice(0, 4), 10) + yon) + "-01-01";
@@ -5882,7 +6017,8 @@ function renderDersler() {
       var ck = addDaysKey(p.start, cd);
       var cAkt = ui.gunSecim === ck;
       var cBug = ck === todayKey();
-      var cLbl = GUN_KISA[cd] + " " + String(fromKey(ck).getDate());
+      var cdk = fromKey(ck);
+      var cLbl = GUN_KISA[cd] + " " + (cdk ? String(cdk.getDate()) : "—");
       gunChips += '<button onclick="gunSec(\'' + ck + '\')" title="' + fmtTR(ck) + '" class="rounded-full px-3 py-1.5 text-[11px] font-bold border transition-all ' + (cAkt ? "bg-teal-500 border-teal-500 text-white shadow-sm" : cBug ? "border-teal-300 text-teal-600 hover:bg-teal-50 bg-white" : "border-slate-200 text-slate-500 hover:bg-slate-100 bg-white") + '">' + cLbl + '</button>';
     }
     gunChips += '<button onclick="gunSec(\'\')" title="Haftalık listeye dön" class="rounded-full px-3 py-1.5 text-[11px] font-bold border border-slate-100 text-slate-400 hover:text-teal-600 hover:border-teal-200 transition-all bg-white ' + (ui.gunSecim ? "" : "opacity-70") + '"><i class="fa-solid fa-list-ul mr-1"></i>Hafta</button>';
@@ -6306,6 +6442,7 @@ function waAliciListeTazele() {
 function haftaBasiKey(k) { return addDaysKey(k, -dowIdx(k)); } /* Pazartesi başlangıçlı hafta */
 function waHaftaEtiket(b) {
   var d1 = fromKey(b), d2 = fromKey(addDaysKey(b, 6));
+  if (!d1 || !d2) return "—";
   var m1 = AYLAR[d1.getMonth()].slice(0, 3), m2 = AYLAR[d2.getMonth()].slice(0, 3);
   return d1.getDate() + " " + m1 + " – " + d2.getDate() + " " + m2;
 }
@@ -6332,6 +6469,7 @@ function waGunListe() {
 }
 function waGunEtiket(k) {
   var d = fromKey(k);
+  if (!d) return "—";
   return GUN_KISA[dowIdx(k)] + " " + d.getDate() + " " + AYLAR[d.getMonth()].slice(0, 3);
 }
 /* Seçili filtrenin alt başlık etiketi (Tümü → boş). */
@@ -6425,8 +6563,10 @@ function waAc() {
   /* WA-ONIZLEME-YAMASI: modal her açılışta onizleme panelini placeholder'a sıfırla (duplicate yok, tek panel) */
   waOnizlemeSifirla();
   $("waModal").classList.remove("hidden");
+  modalAcildi("waModal");
 }
 function waKapat() {
+  modalKapandi("waModal");
   $("waModal").classList.add("hidden");
   /* WA-ALICI-YAMASI: state temizle — alici seçimi yalnız bellek içi, kalıcı kayıt YOK */
   waAktifOgrenciId = null;
@@ -6470,7 +6610,7 @@ function waGonder(ogrenciId) {
   if (!a.varMi) { toast(a.etiket + " numarası eksik", "uyari"); return; }
   window.open(waUrl(metin, a.telefon), "_blank");
   /* D69: kalıcı gönderim günlüğü — satırlarda "Son: GG.AA.YYYY" rozeti buradan okunur. */
-  waGunlukEkle({ ogrenciId: ogrenciId, tarih: new Date().toISOString(), taslakTipi: waAktifTaslak, aliciTipi: waAliciTipi, telefon: a.telefon });
+  waGunlukEkle({ ogrenciId: ogrenciId, tarih: yerelZamanIso(), taslakTipi: waAktifTaslak, aliciTipi: waAliciTipi, telefon: a.telefon }); /* E1: yerel saat — "Son: dün" hatası yok */
   /* D64-MODAL: gönderimden sonra pencere KAPANMAZ (yalnız X / Kapat kapatır);
      satır açık yeşil + ✓ "Gönderildi" olur, böylece kime yazıldığı görsel olarak izlenir. */
   waGonderilen[waAktifTaslak + ":" + ogrenciId] = 1;
@@ -6519,10 +6659,6 @@ function dersKartiUygun(d) {
   /* DÖNGÜ-15: iptal ARTIK dışlanmaz — iptal birebir derste görsel kart butonu görünür ve PNG üretilebilir.
      WhatsApp METİN akışındaki iptal filtresi (ogrenciMesajMetni) AYNEN korunur ve bu fonksiyona bağlı değildir. */
   return !!(d && dersOgrenciIds(d).length === 1);
-}
-function dersKartiEtiket(d) {
-  /* WA-DURUM mantığıyla hizalı: planlandi → "... olacaktır", tamamlandi → "yapıldı" */
-  return d.durum === "tamamlandi" ? "Yapıldı" : "Planlandı / ... olacaktır";
 }
 /* DERS-KARTI-YAMASI-V2: buton td drag'ini TETİKLEMEZ —
    draggable="false" (drag kaynağı olamaz) + onmousedown stopPropagation (drag başlatmaz)
@@ -6754,11 +6890,6 @@ function dersKartiOgrtHTML(d) {
     '<div style="border-bottom:1px solid #f1f5f9;margin:14px 0"></div>' +
     '<div style="font-size:9.5px;color:#94a3b8">Bu kart YKS Birebir Takip tarafından oluşturuldu · ' + esc(pencereAdi()) + "</div>" +
   "</div>";
-}
-function dersKartiOgrtBtnHTML(d) {
-  return '<button draggable="false" title="Günlük ders görseli (PNG) üret" ' +
-    'onmousedown="event.stopPropagation()" onclick="event.stopPropagation();event.preventDefault();dersKartiOgrtAc(\'' + esc(d.id) + '\')" ' +
-    'class="w-6 h-6 rounded-full text-slate-300 hover:text-teal-600 hover:bg-teal-50 transition-colors"><i class="fa-solid fa-calendar-day text-[11px]"></i></button>';
 }
 function dersKartiOgrtAc(dersId) {
   var d = DB.dersler.find(function (x) { return x.id === dersId; });
@@ -7145,6 +7276,7 @@ function pngAc() {
         '<div style="font-size:10px;color:#94a3b8">YKS Birebir Takip · ' + esc(pencereAdi()) + "</div></div>" +
     "</div>";
   $("pngModal").classList.remove("hidden");
+  modalAcildi("pngModal");
   cizPngDonut(sirali);
   setTimeout(function () { pngYakala(); }, 500);
 }
@@ -7183,6 +7315,7 @@ function pngYakala() {
 }
 function pngKapat() {
   if (pngChart) { pngChart.destroy(); pngChart = null; }
+  modalKapandi("pngModal");
   $("pngModal").classList.add("hidden");
 }
 
@@ -7223,19 +7356,6 @@ function indirApp() {
    durur; render'lar kartların İÇİNİ yazar (havuzBolum.innerHTML / form alanları),
    wrapper'a dokunmaz. Wrapper DOM'dan kaldırıldıysa (dış müdahale) orijinal yerinde
    yeniden kurulur; VARSA hiçbir şey yapmaz (duplicate imkânsız). */
-function kartKolonMarkup() {
-  var plan = document.getElementById("planKart");
-  var havuz = document.getElementById("havuzBolum");
-  if (!plan || !havuz) return null;
-  var w = document.createElement("div");
-  w.id = "ks-kart-kolon";
-  var sol = document.createElement("div"); sol.id = "ks-kart-kolon-sol";
-  var sag = document.createElement("div"); sag.id = "ks-kart-kolon-sag";
-  sol.appendChild(plan); sag.appendChild(havuz);
-  w.appendChild(sol); w.appendChild(sag);
-  var parent = plan._kkEskiParent || null;
-  return { w: w, sol: sol, sag: sag, parent: parent, sonraki: null };
-}
 function kartKolonOnar() {
   if (document.getElementById("ks-kart-kolon")) return; /* zaten var — dokunma */
   var plan = document.getElementById("planKart");
@@ -7816,7 +7936,7 @@ window.__karneAc = function (ogrId) {
       var sec = durumBirlesik(l);
       var tarih = l.tarih ? fmtTR(l.tarih) : "—";
       return '<tr class="border-b border-slate-50 hover:bg-slate-50/60 transition-colors">' +
-        '<td class="px-3 py-2.5 whitespace-nowrap"><div class="text-[12px] font-semibold text-slate-700" style="font-variant-numeric:tabular-nums">' + tarih + '</div><div class="text-[11px] font-semibold text-slate-400">' + (l.tarih ? GUN_KISA[dowIdx(l.tarih)] + " · " + esc(saatEtiket(l.saat)) : "—") + "</div></td>" +
+        '<td class="sticky left-0 z-10 bg-white shadow-[2px_0_5px_rgba(0,0,0,0.05)] px-3 py-2.5 whitespace-nowrap"><div class="text-[12px] font-semibold text-slate-700" style="font-variant-numeric:tabular-nums">' + tarih + '</div><div class="text-[11px] font-semibold text-slate-400">' + (l.tarih ? GUN_KISA[dowIdx(l.tarih)] + " · " + esc(saatEtiket(l.saat)) : "—") + "</div></td>" +
         '<td class="px-3 py-2.5"><div class="flex items-center gap-2 min-w-0"><span class="w-6 h-6 rounded-full bg-slate-100 text-slate-500 text-[11px] font-extrabold flex items-center justify-center shrink-0">' + esc(rpBasHarf(rpOgrenciAd(l, m))) + '</span><span class="text-[12px] font-semibold text-slate-700 truncate">' + esc(rpOgrenciAd(l, m)) + "</span></div></td>" +
         '<td class="px-3 py-2.5 text-[12px] font-medium text-slate-600 whitespace-nowrap">' + esc(rpOgretmenAd(l, m)) + "</td>" +
         '<td class="px-3 py-2.5"><span class="inline-flex rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 whitespace-nowrap">' + esc(rpDersAd(l)) + "</span></td>" +
@@ -7826,7 +7946,7 @@ window.__karneAc = function (ogrId) {
 
     var tablo = liste.length
       ? '<div class="overflow-auto max-h-[540px] rounded-xl border border-slate-100"><table class="w-full min-w-[620px] text-left border-collapse"><thead class="sticky top-0 z-10 bg-slate-50/95 backdrop-blur"><tr class="border-b border-slate-200">' +
-        "<th class='px-3 py-2 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider'>Tarih</th>" +
+        "<th class='sticky left-0 z-30 bg-slate-50/95 shadow-[2px_0_5px_rgba(0,0,0,0.05)] px-3 py-2 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider'>Tarih</th>" +
         "<th class='px-3 py-2 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider'>Öğrenci Adı</th>" +
         "<th class='px-3 py-2 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider'>Öğretmen Adı</th>" +
         "<th class='px-3 py-2 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider'>Ders / Branş</th>" +
@@ -7889,7 +8009,7 @@ window.__karneAc = function (ogrId) {
 
     var govde = satirlar.map(function (s) {
       return '<tr class="border-b border-slate-50 hover:bg-slate-50/60 transition-colors">' +
-        '<td class="px-3 py-2.5"><div class="flex items-center gap-2 min-w-0"><span class="w-6 h-6 rounded-full bg-slate-100 text-slate-500 text-[11px] font-extrabold flex items-center justify-center shrink-0">' + esc(rpBasHarf(s.ad)) + '</span><div class="min-w-0"><div class="text-[12px] font-semibold text-slate-700 truncate">' + esc(s.ad) + '</div>' + (s.sinif ? '<div class="text-[11px] text-slate-400 font-semibold">' + esc(s.sinif) + "</div>" : "") + "</div></div></td>" +
+        '<td class="sticky left-0 z-10 bg-white shadow-[2px_0_5px_rgba(0,0,0,0.05)] px-3 py-2.5"><div class="flex items-center gap-2 min-w-0"><span class="w-6 h-6 rounded-full bg-slate-100 text-slate-500 text-[11px] font-extrabold flex items-center justify-center shrink-0">' + esc(rpBasHarf(s.ad)) + '</span><div class="min-w-0"><div class="text-[12px] font-semibold text-slate-700 truncate">' + esc(s.ad) + '</div>' + (s.sinif ? '<div class="text-[11px] text-slate-400 font-semibold">' + esc(s.sinif) + "</div>" : "") + "</div></div></td>" +
         '<td class="px-3 py-2.5 text-[12px] font-bold text-slate-700 text-center" style="font-variant-numeric:tabular-nums">' + s.toplam + "</td>" +
         '<td class="px-3 py-2.5 text-center"><span class="inline-flex min-w-[26px] justify-center rounded-full bg-emerald-50 border border-emerald-100 px-2 py-0.5 text-[11px] font-extrabold text-emerald-700" style="font-variant-numeric:tabular-nums">' + s.katildi + "</span></td>" +
         '<td class="px-3 py-2.5 text-center"><span class="inline-flex min-w-[26px] justify-center rounded-full bg-rose-50 border border-rose-100 px-2 py-0.5 text-[11px] font-extrabold text-rose-600" style="font-variant-numeric:tabular-nums">' + s.katilmadi + "</span></td>" +
@@ -7899,7 +8019,7 @@ window.__karneAc = function (ogrId) {
 
     var tablo = satirlar.length
       ? '<div class="overflow-auto max-h-[540px] rounded-xl border border-slate-100"><table class="w-full min-w-[560px] text-left border-collapse"><thead class="sticky top-0 z-10 bg-slate-50/95 backdrop-blur"><tr class="border-b border-slate-200">' +
-        "<th class='px-3 py-2 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider'>Öğrenci</th>" +
+        "<th class='sticky left-0 z-30 bg-slate-50/95 shadow-[2px_0_5px_rgba(0,0,0,0.05)] px-3 py-2 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider'>Öğrenci</th>" +
         "<th class='px-3 py-2 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider text-center'>Toplam Ders</th>" +
         "<th class='px-3 py-2 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider text-center'>Katıldığı</th>" +
         "<th class='px-3 py-2 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider text-center'>Katılmadığı</th>" +
