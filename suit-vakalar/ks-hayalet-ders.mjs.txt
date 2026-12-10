@@ -1,0 +1,15 @@
+boot hatasız (app.js + gerçek DB)
+12 DİL: öğretmensiz (hayalet) slot 1-1 programda
+slotDersKaynagiVarMi: hayalet slot false
+slotDersKaynagiVarMi: gerçek ders slotu true
+gridTablo: yalnız 3 geçerli hücre renkli (bg-blue-200)
+gridTablo: hayalet hücreler 'Boş' (74 hücre)
+sinifHayaletTemizle: hayalet slotlar DB.sinifProg'tan silindi
+sinifHayaletTemizle: dönem haritası identity korunur
+sinifHayaletTemizle: ikinci koşu 0 (idempotent)
+sinifHayaletTemizle: hayalet 'Kapalı' işareti silindi, geçerli kaldı
+togSinif: hayalet slotu veritabanından siler
+togSinif: öğretmensiz boş hücreye yeni hayalet kayıt AÇMAZ
+toast: eski bildirim temizlenir + 3 saniyede kapanır
+takip-sistem.js: kilit uyarısı hayalet veride gösterilmez
+ks-hayalet-ders.mjs test.mjs'te tam 1 kez

@@ -65,5 +65,7 @@ export const elleManifest = {
   "ks-d35-ad-sinif.mjs": 26, /* D35-AD-SINIF + RİSK: elle sayım (çizelge hücresi ad+sınıf · uzun soyad kısaltma · nowrap kapsamı · dar hücre fixture · boş sınıf hücre/chip · etki sınırı) */
   "ks-cakisma-raporu.mjs": 33, /* D63-CAKISMA-RAPORU: elle sayım (10 davranış: a-f + g/h + i/j + HTML sözleşmesi + ayarTab entegrasyonu) */
   "ks-devamsizlik-bos.mjs": 13, /* DEVAMSIZLIK-BOS-DURUM: elle sayım (boş liste: throw yok · boş mesaj · 0 öğrenci sayacı · tablo/sticky yok · 3 dönem butonu · NaN/undefined yok · salt-okuma · idempotent · derssiz öğrenci satırı · son30 · süit kaydı) */
+  "ks-hayalet-ders.mjs": 15, /* HAYALET-DERS-YAMASI: elle sayım (boot · 12 DİL hayalet slot · geçerlilik true/false · grid renk/Boş · DB temizliği · identity · idempotent · Kapalı temizliği · togSinif sil/açma · toast · kilit uyarısı · süit kaydı) */
   "ks-dis-liste.mjs": 38, /* D61-DIS-LISTE: elle sayım (ayraç otomatik · başlık normalizasyonu · zorunlu kolon dosya hatası · satır düzeyi boş Ad · dört sayaç · boş hücre ezmez · telefon aynen · sinifProg anahtarı açılmaz · Geri Al birebir · idempotent bölüm · disListeTetik) */
+  "ks-ogrenci-detay.mjs": 19, /* OGRENCI-DETAY: elle sayım (boot · kayıt sayısı · yabancı kayıt dışı · grup üyesi · sıra · aktif dönem · özet toplam/katıldı/oran · boş öğrenci · altı kart · tablo sırası · ders/öğretmen/konu/durum · salt-okunur · Escape · göz ikonu · boş hücre yönlendirmesi · üç index.html · süit kaydı) */
 };

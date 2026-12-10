@@ -64,7 +64,9 @@ export const manifest = {
   "ks-d35-ad-sinif.mjs": 26,
   "ks-cakisma-raporu.mjs": 33, /* D63-CAKISMA-RAPORU: Öğrenci Saat Çakışma Raporu (salt-okuma) — 33 assertion (elle sayım koşumla birebir) */
   "ks-devamsizlik-bos.mjs": 13, /* DEVAMSIZLIK-BOS-DURUM: Rapor Merkezi › Devamsızlık Raporu boş liste — çökme yok · boş mesaj TAM 1 kez · tablo/sticky yok · dönem filtreleri · salt-okuma · idempotent */
+  "ks-hayalet-ders.mjs": 15, /* HAYALET-DERS-YAMASI: elle sayım — geçerlilik kaynağı · hayalet temizliği (DB + Kapalı) · grid render · togSinif koruması · toast tek bildirim/3 sn · kilit uyarısı · süit kaydı */
   "ks-dis-liste.mjs": 38, /* D61-DIS-LISTE: "Dış Liste Yükle" toplu içe aktarma (ayraç otomatik · başlık normalizasyonu · dosya düzeyi zorunlu kolon hatası · satır düzeyi boş Ad · sayaçlar · boş hücre ezmez · sinifProg'a anahtar açılmaz · Geri Al snapshot · idempotent bölüm · disListeTetik) */
+  "ks-ogrenci-detay.mjs": 19, /* OGRENCI-DETAY: öğrenci detay modalı — kayıt seçimi (aktif dönem + grup üyesi) · sıra (yeni→eski) · özet/oran · salt-okunur HTML · Escape · göz ikonu · boş hücre yönlendirmesi · üç index.html · süit kaydı */
 };
 
 /* Süit içi yardımcı: kosan sayacını manifest ile KENDİ sunar.

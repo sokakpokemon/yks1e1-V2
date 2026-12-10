@@ -2934,5 +2934,43 @@ export const elleVakaAdlari = {
       "mesaj metni 'katılmadı' içerir",
       "yeni localStorage anahtarı YOK, arşiv iki alanı taşır",
       "tek tanım + Katılım sütunu kodu YOK + index/test sözleşmesi"
+   ],
+   "ks-hayalet-ders.mjs": [
+      "boot hatasız (app.js + gerçek DB)",
+      "12 DİL: öğretmensiz (hayalet) slot 1-1 programda",
+      "slotDersKaynagiVarMi: hayalet slot false",
+      "slotDersKaynagiVarMi: gerçek ders slotu true",
+      "gridTablo: yalnız 3 geçerli hücre renkli (bg-blue-200)",
+      "gridTablo: hayalet hücreler 'Boş' (74 hücre)",
+      "sinifHayaletTemizle: hayalet slotlar DB.sinifProg'tan silindi",
+      "sinifHayaletTemizle: dönem haritası identity korunur",
+      "sinifHayaletTemizle: ikinci koşu 0 (idempotent)",
+      "sinifHayaletTemizle: hayalet 'Kapalı' işareti silindi, geçerli kaldı",
+      "togSinif: hayalet slotu veritabanından siler",
+      "togSinif: öğretmensiz boş hücreye yeni hayalet kayıt AÇMAZ",
+      "toast: eski bildirim temizlenir + 3 saniyede kapanır",
+      "takip-sistem.js: kilit uyarısı hayalet veride gösterilmez",
+      "ks-hayalet-ders.mjs test.mjs'te tam 1 kez"
+   ],
+   "ks-ogrenci-detay.mjs": [
+      "boot hatasız (app.js + gerçek DB)",
+      "ogrenciBirebirKayitlari: kayıt sayısı 4 (aktif dönem)",
+      "ogrenciBirebirKayitlari: başka öğrencinin kaydı GİRMEZ",
+      "ogrenciBirebirKayitlari: grup üyesi (ogrenciIds) sayılır",
+      "ogrenciBirebirKayitlari: en yeniden eskiye sıralı",
+      "ogrenciBirebirKayitlari: yalnız aktif dönem kaydı",
+      "ogrenciDetayOzet: toplam 4",
+      "ogrenciDetayOzet: katıldı 2 · katılmadı 1",
+      "ogrenciDetayOzet: oran %67",
+      "ogrenciDetayOzet: kaydı olmayan öğrenci oran 0",
+      "ogrenciDetayIcerikHTML: altı özet kartı var",
+      "ogrenciDetayIcerikHTML: tablo en yeniden eskiye",
+      "ogrenciDetayIcerikHTML: ders/öğretmen/konu/durum yazılır",
+      "ogrenciDetayIcerikHTML: salt-okunur (input/select yok)",
+      "modal: MODAL_IDLERI'de ve Escape ile kapanır",
+      "ogrenciTab: her satırda göz (detay) ikonu",
+      "boş hücre tıklaması: Öğretmen Tanımlama yönlendirmesi",
+      "index.html üç kopyada detay modalı + yazdırma gizlemesi",
+      "ks-ogrenci-detay.mjs test.mjs'te tam 1 kez"
    ]
 };

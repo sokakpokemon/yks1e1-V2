@@ -3975,7 +3975,27 @@ window.__sysAnalizAra = function() {
       /* D69: dolu hücre koruması moddan BAĞIMSIZDIR. Öğretmen çizelgesiyle
          (D68) BİREBİR aynı metin ve turuncu uyarı; tıklama her zaman engellenir
          ve ders ataması silinmez. */
-      if (d64Program(veri, sinif).indexOf(slot) >= 0) { /* ders atanmış: dokunma */
+      if (d64Program(veri, sinif).indexOf(slot) >= 0) {
+        /* HAYALET-DERS: slot programda var ama arkasında geçerli ders kaydı yok.
+           Tıklama engellenmez: kayıt silinir, hücre boş ve düzenlenebilir olur. */
+        var kaynakVar = true;
+        try {
+          kaynakVar = typeof window.slotDersKaynagiVarMi === "function"
+            ? !!window.slotDersKaynagiVarMi(sinif, slot) : true;
+        } catch (eKaynak) { kaynakVar = true; }
+        if (!kaynakVar) {
+          e.preventDefault();
+          e.stopPropagation();
+          try {
+            if (typeof window.sinifHayaletTemizle === "function") window.sinifHayaletTemizle(sinif);
+          } catch (eHayalet) {}
+          if (typeof window.toast === "function") {
+            window.toast("Geçersiz ders kaydı silindi — hücre boş, düzenlenebilir.", "uyari");
+          }
+          try { if (typeof window.yenile === "function") window.yenile(); } catch (eYenile) {}
+          return;
+        }
+        /* ders atanmış: dokunma */
         e.preventDefault();
         e.stopPropagation();
         if (typeof window.toast === "function") {
@@ -3990,7 +4010,13 @@ window.__sysAnalizAra = function() {
       e.stopPropagation();
 
       /* "Kapalı" işaretleme yalnız mod AKTİFKEN yapılır. */
-      if (!D64_KAPALI_MOD) return;
+      if (!D64_KAPALI_MOD) {
+        /* BOS-HUCRE-YONLENDIRME: boş sınıf hücresine tıklanınca nasıl ders atanacağını söyle. */
+        if (typeof window.toast === "function") {
+          window.toast("Sınıf Dersi atamak için Öğretmen Tanımlama çizelgesini kullanın.", "uyari");
+        }
+        return;
+      }
 
       if (!veri.sinifKapali || typeof veri.sinifKapali !== "object") veri.sinifKapali = {};
       if (!veri.sinifKapali[sinif] || typeof veri.sinifKapali[sinif] !== "object") veri.sinifKapali[sinif] = {};
