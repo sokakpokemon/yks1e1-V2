@@ -639,6 +639,8 @@ function normalize(d) {
   d.ogrenciler = Array.isArray(d.ogrenciler) ? d.ogrenciler : [];
   d.istekler = Array.isArray(d.istekler) ? d.istekler : [];
   d.dersler = Array.isArray(d.dersler) ? d.dersler : [];
+  /* DENEME-SINAVI: deneme kayıtları DB içinde yaşar (yedek + saveDB korur). */
+  d.denemeler = Array.isArray(d.denemeler) ? d.denemeler : [];
   d.sinifProg = d.sinifProg && typeof d.sinifProg === "object" ? d.sinifProg : {};
   /* GRUP İSTEK uyumluluğu: isteklerdeki ogrenciIds benzersiz/geçerli/ana-haricî normalize edilir.
      Eski tekli isteklere (ogrenciIds alanı yok) DOKUNULMAZ — alan eklenmez, yapı bozulmaz. */
@@ -2164,6 +2166,8 @@ function ogrenciDetayIcerikHTML(ogrenciId) {
         '<th class="py-2 pr-2">Verildi</th><th class="py-2 pr-2">Ders</th><th class="py-2 pr-2">Konu / Kitap</th><th class="py-2 pr-2">Teslim</th><th class="py-2 text-right">Durum</th></tr></thead><tbody>' + odSatirlar + '</tbody></table></div>'
       : '<p class="text-[12px] text-slate-400 text-center py-6">Bu öğrenciye verilmiş ödev yok.</p>') +
   '</div>';
+  /* DENEME-DETAY-ENTEGRASYON: "Deneme Sınavları" bölümü index.html modülünden gelir (tek kayıt deposu). */
+  var denemeBolum = (typeof window !== "undefined" && typeof window.__dsOgrenciBolumHTML === "function") ? window.__dsOgrenciBolumHTML(ogrenciId) : "";
   var tablo = '<div class="rounded-xl border border-slate-100 overflow-hidden">' +
     '<div class="px-3.5 py-2.5 bg-slate-50/80 border-b border-slate-100 flex items-center justify-between gap-2">' +
       '<h4 class="text-[11.5px] font-extrabold uppercase tracking-wide text-slate-500"><i class="fa-solid fa-clock-rotate-left mr-1"></i>Birebir Ders Geçmişi</h4>' +
@@ -2178,7 +2182,7 @@ function ogrenciDetayIcerikHTML(ogrenciId) {
   return '<div class="flex items-center gap-3 mb-4">' + avatar(ad, 0) +
     '<div class="min-w-0"><div class="text-[14px] font-bold text-slate-900 truncate">' + esc(ad) + '</div>' +
     '<div class="text-[11px] text-slate-400">' + esc((o && o.sinif) ? o.sinif : "Sınıf yok") + '</div></div></div>' +
-    kartlar + tablo + odevBolum;
+    kartlar + denemeBolum + tablo + odevBolum;
 }
 function ogrenciDetayAc(id) {
   var o = DB.ogrenciler.filter(function (x) { return x.id === id; })[0] || null;
@@ -2190,6 +2194,8 @@ function ogrenciDetayAc(id) {
   m.classList.remove("hidden");
   modalAcildi("ogrenciDetayModal");
   try { if (ic) ic.scrollTop = 0; } catch (e) {}
+  /* DENEME-DETAY-ENTEGRASYON: modal göründükten sonra deneme grafiği çizilir (gizli canvas ölçülemez). */
+  try { if (typeof window.__dsOgrGrafikCiz === "function") setTimeout(function () { window.__dsOgrGrafikCiz(o.id); }, 60); } catch (e2) {}
 }
 function ogrenciDetayKapat() {
   var m = $("ogrenciDetayModal"); if (!m) return;
@@ -5304,6 +5310,88 @@ function planla() {
 function haftaBaslangiciD(k) { return addDaysKey(k, -dowIdx(k)); }
 
 /* ================================================================
+   AYLIK TAKVİM GÖRÜNÜMÜ: Ders Planla/Program ekranındaki görünüm değiştirici
+   (Haftalık Görünüm | Aylık Görünüm). Görünüm durumu ui.filtre ile yönetilir:
+   "hafta"/"gun" = haftalık, "ay" = aylık ızgara. Tek veri kaynağı DB.dersler
+   (aktif dönem, iptal hariç). Bir güne tıklanınca o günün ders listesi açılır.
+   ================================================================ */
+function aylikGunKey(yil, ayIdx, gun) {
+  var m = String(ayIdx + 1); if (m.length < 2) m = "0" + m;
+  var g = String(gun); if (g.length < 2) g = "0" + g;
+  return yil + "-" + m + "-" + g;
+}
+function takvimGorunum(g) {
+  var hedef = g === "ay" ? "ay" : "hafta";
+  ui.gunSecim = null;
+  setFiltre(hedef);
+  var bolum = null;
+  try { bolum = document.getElementById("derslerBolum"); } catch (e) { bolum = null; }
+  if (bolum && typeof bolum.scrollIntoView === "function") { try { bolum.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e2) {} }
+}
+/* Izgara verisi: Pzt başlangıçlı 7 kolon · baştaki/sondaki boşluklar null ·
+   her gün için o gün planlanmış (iptal olmayan) birebir ders sayısı. */
+function ayGridVerisi(anchorKey) {
+  var ham = String(anchorKey || todayKey()).slice(0, 7) + "-01";
+  var a = fromKey(ham) || fromKey(todayKey());
+  var yil = a.getFullYear(), ay = a.getMonth();
+  var ilk = new Date(yil, ay, 1);
+  var bosluk = (ilk.getDay() + 6) % 7; /* Pzt=0, Paz=6 */
+  var gunSayisi = new Date(yil, ay + 1, 0).getDate();
+  var bugun = todayKey();
+  var sayim = {};
+  aktifDonemKayitlari(DB.dersler).forEach(function (l) {
+    if (!l || l.durum === "iptal" || !l.tarih) return;
+    var t = String(l.tarih);
+    if (t.slice(0, 7) !== ham.slice(0, 7)) return;
+    sayim[t] = (sayim[t] || 0) + 1;
+  });
+  var hucreler = [];
+  for (var b = 0; b < bosluk; b++) hucreler.push(null);
+  for (var g = 1; g <= gunSayisi; g++) {
+    var k = aylikGunKey(yil, ay, g);
+    hucreler.push({ key: k, gun: g, dersSayisi: sayim[k] || 0, bugun: k === bugun });
+  }
+  while (hucreler.length % 7 !== 0) hucreler.push(null);
+  return { yil: yil, ay: ay, ayAdi: AYLAR[ay], hucreler: hucreler };
+}
+function ayTakvimHTML() {
+  var v = ayGridVerisi(ui.anchor);
+  var gunAdlari = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
+  var basliklar = gunAdlari.map(function (g) {
+    return '<div class="text-center text-[9px] sm:text-[10.5px] font-extrabold uppercase tracking-wide text-slate-400 py-1">' + g + '</div>';
+  }).join("");
+  var hucreHTML = v.hucreler.map(function (h) {
+    if (!h) return '<div class="rounded-lg bg-slate-50/40 min-h-[40px] sm:min-h-[62px]"></div>';
+    var stil = h.bugun
+      ? "border-teal-500 bg-teal-50 ring-1 sm:ring-2 ring-teal-300"
+      : (h.dersSayisi ? "border-slate-200 bg-white hover:border-teal-300" : "border-slate-100 bg-white hover:border-teal-200");
+    return '<button type="button" onclick="takvimGunSec(\'' + h.key + '\')" title="' + esc(fmtTR(h.key)) + ' · ' + h.dersSayisi + ' ders"' +
+      ' class="relative flex flex-col items-center justify-center rounded-lg border ' + stil + ' min-h-[40px] sm:min-h-[62px] px-0.5 sm:px-1 py-1 transition-colors">' +
+      '<span class="text-[11px] sm:text-[13px] font-bold leading-none ' + (h.bugun ? "text-teal-700" : "text-slate-700") + '" style="font-variant-numeric:tabular-nums">' + h.gun + '</span>' +
+      (h.dersSayisi ? '<span class="mt-0.5 sm:mt-1 inline-flex items-center justify-center rounded-full bg-teal-500 text-white text-[9px] sm:text-[10px] font-extrabold min-w-[15px] sm:min-w-[18px] h-[15px] sm:h-[18px] px-1" title="' + h.dersSayisi + ' planlı ders">' + h.dersSayisi + '</span>' : '') +
+      '</button>';
+  }).join("");
+  return '<div class="no-print px-3 sm:px-5 pb-3" data-ay-takvim="1">' +
+    '<div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">' +
+      '<span class="text-[12px] font-extrabold text-slate-700">' + esc(v.ayAdi + " " + v.yil) + '</span>' +
+      '<span class="text-[10.5px] font-semibold text-slate-400"><i class="fa-regular fa-hand-pointer mr-1"></i>Bir güne dokunun: o günün ders listesi açılır</span>' +
+    '</div>' +
+    '<div class="grid grid-cols-7 gap-0.5 sm:gap-1.5">' + basliklar + hucreHTML + '</div>' +
+  '</div>';
+}
+function takvimGunSec(k) {
+  if (!k) return;
+  ui.filtre = "gun";
+  ui.anchor = k;
+  ui.gunSecim = null;
+  ui.sayfa = 1;
+  renderOzet(); renderAnaliz(); renderDersler();
+  var bolum = null;
+  try { bolum = document.getElementById("derslerBolum"); } catch (e) { bolum = null; }
+  if (bolum && typeof bolum.scrollIntoView === "function") { try { bolum.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e2) {} }
+}
+
+/* ================================================================
    5) DERSLER TABLOSU + AKSİYON ÇUBUĞU
    ================================================================ */
 function setFiltre(f) {
@@ -6277,6 +6365,13 @@ function renderDersler() {
   var say3 = liste.filter(function (l) { return l.durum === "iptal"; }).length;
 
   var tekGun = ui.filtre === "gun" || !!ui.gunSecim;
+  /* AYLIK-TAKVIM: görünüm değiştirici — haftalık (liste) ↔ aylık (ızgara). */
+  var haftaAktif = ui.filtre === "hafta" || ui.filtre === "gun";
+  var ayAktif = ui.filtre === "ay";
+  var gorunumToggle = '<div class="inline-flex rounded-full bg-slate-100 p-0.5" role="group" aria-label="Görünüm seçimi">' +
+    '<button type="button" onclick="takvimGorunum(\'hafta\')" aria-pressed="' + (haftaAktif ? "true" : "false") + '" class="px-3 py-1.5 rounded-full text-[11.5px] font-bold transition-colors ' + (haftaAktif ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700") + '"><i class="fa-solid fa-list-ul mr-1"></i>Haftalık Görünüm</button>' +
+    '<button type="button" onclick="takvimGorunum(\'ay\')" aria-pressed="' + (ayAktif ? "true" : "false") + '" class="px-3 py-1.5 rounded-full text-[11.5px] font-bold transition-colors ' + (ayAktif ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700") + '"><i class="fa-regular fa-calendar mr-1"></i>Aylık Görünüm</button>' +
+  '</div>';
   var gunChips = "";
   if (ui.filtre === "hafta" && p.start) {
     gunChips = '<div class="no-print flex flex-wrap items-center gap-1.5 px-5 pb-3 -mt-1">';
@@ -6318,7 +6413,7 @@ function renderDersler() {
   $("derslerBolum").innerHTML =
     '<div class="kart overflow-hidden">' +
       '<div class="no-print flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-slate-100">' +
-        '<div class="flex items-center gap-2 flex-wrap">' + oklar + "</div>" +
+        '<div class="flex items-center gap-2 flex-wrap">' + oklar + gorunumToggle + "</div>" +
         (ogrSecici && !tekGun ? '<div class="flex items-center gap-2 mt-2 flex-wrap">' + ogrSecici + '</div>' : '') +
         '<div class="flex items-center gap-2 flex-wrap">' + aksiyon + "</div>" +
       "</div>" +
@@ -6333,6 +6428,7 @@ function renderDersler() {
         "</div>" +
         '<div class="print-goster px-6 py-3"><div class="border-b-2 border-slate-200"></div></div>' +
         (gunChips ? gunChips : "") +
+        (ui.filtre === "ay" ? ayTakvimHTML() : "") +
         (tekGun ? gunlukTablo() : "") +
         (ui.haftalikOgrtId && !tekGun ? haftalikOgrtTablo() : "") +
         (tekGun ? "" : 

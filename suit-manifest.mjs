@@ -67,6 +67,8 @@ export const manifest = {
   "ks-hayalet-ders.mjs": 15, /* HAYALET-DERS-YAMASI: elle sayım — geçerlilik kaynağı · hayalet temizliği (DB + Kapalı) · grid render · togSinif koruması · toast tek bildirim/3 sn · kilit uyarısı · süit kaydı */
   "ks-dis-liste.mjs": 38, /* D61-DIS-LISTE: "Dış Liste Yükle" toplu içe aktarma (ayraç otomatik · başlık normalizasyonu · dosya düzeyi zorunlu kolon hatası · satır düzeyi boş Ad · sayaçlar · boş hücre ezmez · sinifProg'a anahtar açılmaz · Geri Al snapshot · idempotent bölüm · disListeTetik) */
   "ks-ogrenci-detay.mjs": 19, /* OGRENCI-DETAY: öğrenci detay modalı — kayıt seçimi (aktif dönem + grup üyesi) · sıra (yeni→eski) · özet/oran · salt-okunur HTML · Escape · göz ikonu · boş hücre yönlendirmesi · üç index.html · süit kaydı */
+  "ks-deneme-sinavi.mjs": 23, /* DENEME-SINAVI: Takip › Deneme Sınavı alt sekmesi · TYT/AYT ders listeleri · Net + otomatik Boş · form/doğrulama · localStorage kaydı · liste+filtre · Chart.js net gelişim grafiği · üç index.html · süit kaydı */
+  "ks-aylik-takvim.mjs": 20, /* AYLIK-TAKVIM + DENEME-DETAY: görünüm değiştirici (Haftalık|Aylık) · Pzt başlangıçlı 7 kolonlu ızgara · gün rozeti (iptal/başka dönem hariç) · bugün vurgusu · önceki/sonraki ay · güne tıklayınca gün listesi · mobil kutu ölçüleri · Öğrenci Detay › Deneme Sınavları (tablo + Net Gelişim Grafiği) · üç kopya · süit kaydı */
   "ks-odev-kitap-rapor.mjs": 40, /* ODEV-KITAP-RAPOR: çoklu sınıf · ödev türü/kitap · durum etiketleri ve özeti · tek tık işaretleme · wa.me WhatsApp bildirimi (API yok) · Özel Rapor sekmesi ve CSV · üç index.html · süit kaydı */
 };
 

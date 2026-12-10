@@ -1,0 +1,20 @@
+boot hatasız (app.js + index.html: takvim + deneme detayı)
+Görünüm değiştirici: 'Haftalık Görünüm' | 'Aylık Görünüm' butonları
+Aylık görünüm: 7 kolonlu ızgara (Pzt-Paz başlıkları)
+Aralık 2026: 31 gün · 1 Aralık Salı → Pzt kolonunda 1 boşluk · 35 hücre
+Gün kutusunda planlı birebir ders sayısı rozeti (5 Aralık → 2)
+İptal ders ve başka dönemin dersi rozete girmez
+Bugünün tarihi takvimde özel renkle vurgulanır (teal halka)
+Takvimin üstünde önceki/sonraki ay butonları
+Sonraki ay butonu: Ocak 2027 ızgarasına geçer
+Güne tıklayınca o günün ders listesi açılır (gun filtresi + günlük tablo)
+Gün görünümünden aylık görünüme dönüş aynı ayı korur
+Mobil: ızgara taşmaz — 7 kolon + kutu ölçüsü küçülür (min-h 40px → 62px sm)
+Öğrenci Detay: 'Deneme Sınavları' bölümü + tablo başlıkları
+Öğrenci Detay: yalnız o öğrencinin deneme netleri, en yeni önce
+Öğrenci Detay: Net Gelişim Grafiği (Chart.js line · TYT/AYT serileri · tembel yükleme)
+Öğrenci Detay: denemesi olmayan öğrencide boş mesaj ve grafik yok
+ogrenciDetayIcerikHTML: deneme bölümünü içerir
+ogrenciDetayAc: grafiği modal açıldıktan sonra çizer
+Ayna kopyalar: aylık takvim + öğrenci detay deneme bölümü üç kopyada
+ks-aylik-takvim.mjs test.mjs'te tam 1 kez

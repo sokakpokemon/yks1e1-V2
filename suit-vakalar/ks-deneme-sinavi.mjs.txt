@@ -1,0 +1,23 @@
+boot hatasız (app.js + index.html)
+Takip alt sekmesinde 'Deneme Sınavı' butonu (data-alt=denemeler)
+gosterAlt denemeler dalı __dsEkran'ı çizer
+Net formülü: 30 doğru 10 yanlış → 27.5
+Net formülü: yanlış ağırlığı 1/4 (0 doğru 4 yanlış → -1)
+Boş otomatik: 40 soru - 25 doğru - 10 yanlış = 5
+Boş negatife düşmez (40 - 30 - 15 → 0)
+TYT dersleri: 4 ders, toplam 120 soru
+AYT dersleri: Matematik/Fizik/Kimya/Biyoloji + toplam 120 soru
+Toplam Net: ders netlerinin toplamı
+Filtre: öğrenciye göre süzer
+Filtre: tarih aralığına göre süzer
+Form: Tarih, Sınav Adı, Öğrenci, Sınav Türü alanları
+Form: ders başına Doğru/Yanlış kutucukları (data-alan)
+Form: Boş ve Net otomatik hesaplanır (__dsHesapla)
+Kaydet: doğru + yanlış toplam soruyu aşarsa kayıt yok
+Kaydet: deneme localStorage'a yazılır (denemeler alanı)
+Liste tablosu: Tarih/Öğrenci/Sınav Adı/Toplam Net/İşlemler
+Grafik: Chart.js line chart ve tembel yükleme
+Grafik: öğrenci + sınav türü + metrik seçimi
+Grafik: veriler tarihe göre artan sıralı
+index.html üç kopyada aynı deneme araçları
+ks-deneme-sinavi.mjs test.mjs'te tam 1 kez

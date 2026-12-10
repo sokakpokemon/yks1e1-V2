@@ -165,6 +165,7 @@
           if (typeof window.__takipYoklamaYenile === "function") window.__takipYoklamaYenile();
       }
       else if (alt === "odevler" && typeof window.__odEkran === "function") icerik.innerHTML = window.__odEkran();
+      else if (alt === "denemeler" && typeof window.__dsEkran === "function") icerik.innerHTML = window.__dsEkran();
       else if (alt === "kutuphane" && typeof window.__ktEkran === "function") icerik.innerHTML = window.__ktEkran();
       else if (alt === "raporlar" && typeof window.__rpEkran === "function") icerik.innerHTML = window.__rpEkran();
       else if (alt === "sinav") icerik.innerHTML = window.__sysSinavEkran();

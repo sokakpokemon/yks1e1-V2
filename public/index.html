@@ -265,6 +265,7 @@
       <button type="button" id="takip-yoklama" class="takip-alt-btn" data-alt="yoklama">Yoklama</button>
       <button type="button" id="takip-odevler" class="takip-alt-btn" data-alt="odevler">Ödevler</button>
       <button type="button" id="takip-kutuphanе" class="takip-alt-btn" data-alt="kutuphane">Kütüphane</button>
+      <button type="button" id="takip-denemeler" class="takip-alt-btn" data-alt="denemeler">📈 Deneme Sınavı</button>
       <button type="button" id="takip-raporlar" class="takip-alt-btn" data-alt="raporlar">📊 Rapor Merkezi</button>
     </div>
     <div id="takipIcerik" class="takip-icerik"></div>
@@ -488,7 +489,7 @@
 <!-- ============ BİLDİRİM ============ -->
 <div id="toastAlan" role="status" aria-live="polite" aria-atomic="true" class="no-print fixed bottom-5 right-5 z-[60] flex flex-col gap-2 items-end"></div>
 
-<script src="app.js?v=a6dd2597dea07162"></script>
+<script src="app.js?v=357e2ab47aaf8112"></script>
 
 <script>
 /* ============ TAKİP SEKME DESTEĞİ — SINIF BAZLI YOKLAMA (eklendi — mevcut fonksiyonlara dokunmaz) ============ */
@@ -1733,6 +1734,382 @@
     __odDersSelectDoldur("__odOgretmenB", "__odDersB");
   };
 
+  /* ===== DENEME-SINAVI: Takip › Deneme Sınavı Takibi =====
+     Veri: DB.denemeler + localStorage arşivi (aynı anahtar, iki yönlü yazılır).
+     Net = Doğru - Yanlış/4 · Boş = ders soru sayısı - Doğru - Yanlış.
+     Grafik: Chart.js yalnız grafik çizilirken tembel yüklenir (__libYukle). */
+  var __dsDurum = {
+    tur: "tyt", grafikTur: "tyt", grafikOgr: "", grafikMetrik: "toplam",
+    filtreOgr: "", filtreBas: "", filtreBit: ""
+  };
+  var __dsChart = null;
+  var __DS_TUR = {
+    tyt: [
+      { ad: "TÜRKÇE", soru: 40 },
+      { ad: "SOSYAL BİLİMLER", soru: 20 },
+      { ad: "TEMEL MATEMATİK", soru: 40 },
+      { ad: "FEN BİLİMLERİ", soru: 20 }
+    ],
+    ayt: [
+      { ad: "MATEMATİK", soru: 40 },
+      { ad: "FİZİK", soru: 14 },
+      { ad: "KİMYA", soru: 13 },
+      { ad: "BİYOLOJİ", soru: 13 },
+      { ad: "EDEBİYAT", soru: 24 },
+      { ad: "TARİH", soru: 10 },
+      { ad: "COĞRAFYA", soru: 6 }
+    ]
+  };
+
+  function __dsTarihTR(t) {
+    var p = String(t || "").split("-");
+    return p.length === 3 ? p[2] + "." + p[1] + "." + p[0] : String(t || "—");
+  }
+  function __dsUyari(m) { if (typeof window.toast === "function") window.toast(m, "uyari"); }
+
+  window.__dsDersler = function (tur) {
+    return (__DS_TUR[tur] || __DS_TUR.tyt).map(function (d) { return { ad: d.ad, soru: d.soru }; });
+  };
+  window.__dsTurToplam = function (tur) {
+    return window.__dsDersler(tur).reduce(function (a, d) { return a + d.soru; }, 0);
+  };
+  window.__dsNet = function (dogru, yanlis) {
+    var n = (Number(dogru) || 0) - (Number(yanlis) || 0) / 4;
+    return Math.round(n * 100) / 100;
+  };
+  window.__dsBos = function (soru, dogru, yanlis) {
+    var b = (Number(soru) || 0) - (Number(dogru) || 0) - (Number(yanlis) || 0);
+    return b > 0 ? b : 0;
+  };
+  window.__dsToplamNet = function (dersler) {
+    var t = 0;
+    (Array.isArray(dersler) ? dersler : []).forEach(function (d) { t += window.__dsNet(d.dogru, d.yanlis); });
+    return Math.round(t * 100) / 100;
+  };
+  window.__dsListe = function () {
+    var liste = null;
+    try { if (typeof DB !== "undefined" && DB && Array.isArray(DB.denemeler)) liste = DB.denemeler; } catch (e) {}
+    if (!liste) { var a = veriOku(); liste = Array.isArray(a.denemeler) ? a.denemeler : []; }
+    return liste.slice().sort(function (a, b) {
+      return String((a && a.tarih) || "").localeCompare(String((b && b.tarih) || "")) ||
+        String((a && a.id) || "").localeCompare(String((b && b.id) || ""));
+    });
+  };
+  window.__dsFiltre = function (liste, ogrId, bas, bit) {
+    return (Array.isArray(liste) ? liste : []).filter(function (k) {
+      if (!k) return false;
+      if (ogrId && k.ogrenciId !== ogrId) return false;
+      if (bas && String(k.tarih || "") < bas) return false;
+      if (bit && String(k.tarih || "") > bit) return false;
+      return true;
+    });
+  };
+
+  function __dsYaz(liste) {
+    var a = veriOku();
+    a.denemeler = liste;
+    veriYaz(a);
+    try {
+      if (typeof DB !== "undefined" && DB) { DB.denemeler = liste; if (typeof saveDB === "function") saveDB(); }
+    } catch (e) { /* DB yok: arşiv yazımı yeterli */ }
+  }
+  function __dsOgrenciler() {
+    var liste = (typeof DB !== "undefined" && DB && Array.isArray(DB.ogrenciler)) ? DB.ogrenciler : (veriOku().ogrenciler || []);
+    return liste.slice().sort(function (a, b) {
+      return String(a.adSoyad || a.ad || "").localeCompare(String(b.adSoyad || b.ad || ""), "tr");
+    });
+  }
+  function __dsOgrAd(id) {
+    var o = __dsOgrenciler().filter(function (x) { return x.id === id; })[0];
+    return o ? (o.adSoyad || o.ad || id) : (id || "—");
+  }
+  function __dsGrafikVerisi() {
+    var tur = __dsDurum.grafikTur;
+    var metrik = __dsDurum.grafikMetrik;
+    return window.__dsFiltre(window.__dsListe(), __dsDurum.grafikOgr, "", "").filter(function (k) {
+      return k.tur === tur;
+    }).map(function (k) {
+      var net = 0;
+      if (metrik === "toplam") net = Number(k.toplamNet) || 0;
+      else {
+        var d = (k.dersler || []).filter(function (x) { return x.ad === metrik; })[0];
+        net = d ? window.__dsNet(d.dogru, d.yanlis) : 0;
+      }
+      return { tarih: k.tarih, ad: k.ad, net: net };
+    });
+  }
+  window.__dsGrafikVerisi = __dsGrafikVerisi;
+
+  function __dsGrafikCiz() {
+    var kutu = document.getElementById("__dsGrafikKutu");
+    if (!kutu) return;
+    var veri = __dsGrafikVerisi();
+    if (!veri.length) {
+      kutu.innerHTML = '<p class="text-[12px] text-slate-400 text-center py-8">Bu seçimde deneme kaydı yok. Kayıt ekleyince grafik oluşur.</p>';
+      return;
+    }
+    if (typeof Chart === "undefined") {
+      if (typeof window.__libYukle === "function") {
+        window.__libYukle("chart").then(function () { __dsGrafikCiz(); }).catch(function () {
+          kutu.innerHTML = '<p class="text-[12px] text-rose-500 text-center py-8">Grafik motoru yüklenemedi. Sayfayı yenileyin.</p>';
+        });
+      }
+      return;
+    }
+    kutu.innerHTML = '<div style="position:relative;height:240px"><canvas id="__dsGrafik"></canvas></div>';
+    var cv = document.getElementById("__dsGrafik");
+    if (!cv || !cv.getContext) return;
+    if (__dsChart) { try { __dsChart.destroy(); } catch (e) {} __dsChart = null; }
+    __dsChart = new Chart(cv.getContext("2d"), {
+      type: "line",
+      data: {
+        labels: veri.map(function (v) { return __dsTarihTR(v.tarih); }),
+        datasets: [{
+          label: __dsDurum.grafikMetrik === "toplam" ? "Toplam Net" : __dsDurum.grafikMetrik,
+          data: veri.map(function (v) { return v.net; }),
+          borderColor: "#14b8a6", backgroundColor: "rgba(20,184,166,0.12)",
+          fill: true, tension: 0.3, pointRadius: 4, pointBackgroundColor: "#0f766e"
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true } }
+      }
+    });
+  }
+
+  /* OGRENCI-DETAY-ENTEGRASYON: Öğrenci Detay modalındaki "Deneme Sınavları" bölümü.
+     Aynı kayıt deposunu (DB.denemeler + arşiv) ve aynı Chart.js altyapısını kullanır. */
+  var __dsOgrChart = null;
+  var __dsSonDetayOgr = "";
+  window.__dsOgrenciNetler = function (ogrenciId) {
+    return window.__dsFiltre(window.__dsListe(), ogrenciId, "", "").slice().reverse().map(function (k) {
+      return { id: k.id, tarih: k.tarih, ad: k.ad, tur: k.tur, net: Number(k.toplamNet) || 0 };
+    });
+  };
+  window.__dsOgrenciBolumHTML = function (ogrenciId) {
+    if (ogrenciId) __dsSonDetayOgr = ogrenciId;
+    var kayitlar = window.__dsOgrenciNetler(ogrenciId);
+    var tytSay = kayitlar.filter(function (k) { return k.tur === "tyt"; }).length;
+    var aytSay = kayitlar.filter(function (k) { return k.tur === "ayt"; }).length;
+    var baslik = '<div class="mt-4 rounded-xl border border-slate-100 overflow-hidden">' +
+      '<div class="px-3.5 py-2.5 bg-slate-50/80 border-b border-slate-100 flex flex-wrap items-center justify-between gap-1">' +
+        '<h4 class="text-[11.5px] font-extrabold uppercase tracking-wide text-slate-500"><i class="fa-solid fa-chart-line mr-1"></i>Deneme Sınavları</h4>' +
+        '<span class="text-[11px] font-semibold text-slate-400 whitespace-nowrap">' + kayitlar.length + ' kayıt · TYT ' + tytSay + ' · AYT ' + aytSay + '</span>' +
+      '</div>';
+    if (!kayitlar.length) return baslik + '<p class="text-[12px] text-slate-400 text-center py-6">Bu öğrencinin deneme kaydı yok.</p></div>';
+    var satirlar = kayitlar.map(function (k) {
+      return '<tr class="border-t border-slate-100">' +
+        '<td class="py-2 pr-2 whitespace-nowrap text-[11.5px] font-semibold text-slate-600">' + esc(__dsTarihTR(k.tarih)) + '</td>' +
+        '<td class="py-2 pr-2 text-[11.5px] text-slate-600">' + esc(k.ad || "—") + '</td>' +
+        '<td class="py-2 pr-2"><span class="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-bold text-slate-600">' + esc(String(k.tur || "").toUpperCase()) + '</span></td>' +
+        '<td class="py-2 text-right text-[12px] font-extrabold text-teal-700" style="font-variant-numeric:tabular-nums">' + esc(String(k.net)) + '</td>' +
+      '</tr>';
+    }).join("");
+    return baslik +
+      '<div class="px-3.5 pt-3">' +
+        '<p class="text-[10.5px] font-bold uppercase tracking-wide text-slate-400 mb-1">Net Gelişim Grafiği</p>' +
+        '<div style="position:relative;height:220px"><canvas id="__dsOgrGrafik" role="img" aria-label="Net gelişim grafiği"></canvas></div>' +
+      '</div>' +
+      '<div class="overflow-x-auto px-3.5 pb-2"><table class="w-full min-w-[320px] text-left"><thead><tr class="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">' +
+        '<th class="py-2 pr-2">Tarih</th><th class="py-2 pr-2">Sınav Adı</th><th class="py-2 pr-2">Tür</th><th class="py-2 text-right">Toplam Net</th>' +
+      '</tr></thead><tbody>' + satirlar + '</tbody></table></div></div>';
+  };
+  window.__dsOgrGrafikCiz = function (ogrenciId) {
+    if (ogrenciId) __dsSonDetayOgr = ogrenciId;
+    var cv = document.getElementById("__dsOgrGrafik");
+    if (!cv || typeof cv.getContext !== "function") return;
+    if (typeof Chart === "undefined") {
+      if (typeof window.__libYukle === "function") {
+        window.__libYukle("chart").then(function () { window.__dsOgrGrafikCiz(); }).catch(function () {});
+      }
+      return;
+    }
+    var kayitlar = window.__dsOgrenciNetler(__dsSonDetayOgr).slice().reverse();
+    if (!kayitlar.length) return;
+    if (__dsOgrChart) { try { __dsOgrChart.destroy(); } catch (e) {} __dsOgrChart = null; }
+    function seri(tur) {
+      return kayitlar.map(function (k) { return k.tur === tur ? k.net : null; });
+    }
+    __dsOgrChart = new Chart(cv.getContext("2d"), {
+      type: "line",
+      data: {
+        labels: kayitlar.map(function (k) { return __dsTarihTR(k.tarih); }),
+        datasets: [
+          { label: "TYT", data: seri("tyt"), borderColor: "#14b8a6", backgroundColor: "rgba(20,184,166,0.12)", fill: true, tension: 0.3, pointRadius: 3, spanGaps: true },
+          { label: "AYT", data: seri("ayt"), borderColor: "#8b5cf6", backgroundColor: "rgba(139,92,246,0.10)", fill: false, tension: 0.3, pointRadius: 3, spanGaps: true }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: true } }, scales: { y: { beginAtZero: true } } }
+    });
+  };
+
+  window.__dsGrafikSec = function (alan, deger) {
+    if (alan === "tur") { __dsDurum.grafikTur = deger === "ayt" ? "ayt" : "tyt"; __dsDurum.grafikMetrik = "toplam"; }
+    else if (alan === "ogr") __dsDurum.grafikOgr = deger;
+    else if (alan === "metrik") __dsDurum.grafikMetrik = deger || "toplam";
+    if (takipIcerik) takipIcerik.innerHTML = window.__dsEkran();
+  };
+  window.__dsFiltreSec = function (alan, deger) {
+    if (alan === "ogr") __dsDurum.filtreOgr = deger;
+    else if (alan === "bas") __dsDurum.filtreBas = deger;
+    else if (alan === "bit") __dsDurum.filtreBit = deger;
+    var k = document.getElementById("__dsListeKutu");
+    if (k) k.innerHTML = __dsListeHTML();
+  };
+  window.__dsTurSec = function (tur) {
+    __dsDurum.tur = tur === "ayt" ? "ayt" : "tyt";
+    if (takipIcerik) takipIcerik.innerHTML = window.__dsEkran();
+  };
+  window.__dsHesapla = function () {
+    var toplamNet = 0;
+    window.__dsDersler(__dsDurum.tur).forEach(function (d, i) {
+      var dv = document.getElementById("__ds-d" + i + "-dogru");
+      var yv = document.getElementById("__ds-d" + i + "-yanlis");
+      var dogru = Number(dv && dv.value) || 0, yanlis = Number(yv && yv.value) || 0;
+      var net = window.__dsNet(dogru, yanlis);
+      toplamNet += net;
+      var bosEl = document.getElementById("__ds_bos" + i); if (bosEl) bosEl.textContent = String(window.__dsBos(d.soru, dogru, yanlis));
+      var netEl = document.getElementById("__ds_net" + i); if (netEl) netEl.textContent = String(net);
+    });
+    var t = document.getElementById("__dsToplamNetGoster");
+    if (t) t.textContent = String(Math.round(toplamNet * 100) / 100);
+  };
+
+  window.__dsKaydet = function () {
+    function v(id) { var el = document.getElementById(id); return el && el.value != null ? String(el.value).trim() : ""; }
+    var tarih = v("__dsTarih"), ad = v("__dsAd"), ogrId = v("__dsOgr"), tur = v("__dsTur") || "tyt";
+    if (!tarih || !ad || !ogrId) { __dsUyari("Tarih, sınav adı ve öğrenci zorunlu."); return false; }
+    var dersler = [], dolu = 0, hata = "";
+    window.__dsDersler(tur).forEach(function (d, i) {
+      var dogru = Number(v("__ds-d" + i + "-dogru")) || 0;
+      var yanlis = Number(v("__ds-d" + i + "-yanlis")) || 0;
+      if (dogru < 0 || yanlis < 0) { hata = hata || d.ad + ": doğru/yanlış negatif olamaz."; return; }
+      if (dogru + yanlis > d.soru) { hata = hata || d.ad + ": doğru + yanlış toplam soruyu aşamaz (" + d.soru + ")."; return; }
+      if (dogru + yanlis > 0) dolu++;
+      dersler.push({ ad: d.ad, soru: d.soru, dogru: dogru, yanlis: yanlis, bos: window.__dsBos(d.soru, dogru, yanlis), net: window.__dsNet(dogru, yanlis) });
+    });
+    if (hata) { __dsUyari(hata); return false; }
+    if (!dolu) { __dsUyari("En az bir derse doğru veya yanlış girin."); return false; }
+    var kayit = {
+      id: "deneme_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8),
+      tarih: tarih, ad: ad, ogrenciId: ogrId, ogrenciAd: __dsOgrAd(ogrId), tur: tur,
+      dersler: dersler, toplamNet: window.__dsToplamNet(dersler), olusturmaTarihi: bugunKey()
+    };
+    var liste = window.__dsListe();
+    liste.push(kayit);
+    __dsYaz(liste);
+    if (typeof window.toast === "function") window.toast("Deneme kaydedildi ✓ · " + kayit.toplamNet + " net");
+    if (takipIcerik) takipIcerik.innerHTML = window.__dsEkran();
+    return true;
+  };
+
+  window.__dsSil = function (id) {
+    if (typeof window.confirm === "function" && !window.confirm("Bu deneme kaydı silinsin mi?")) return;
+    __dsYaz(window.__dsListe().filter(function (k) { return k.id !== id; }));
+    if (takipIcerik) takipIcerik.innerHTML = window.__dsEkran();
+  };
+
+  function __dsListeHTML() {
+    var liste = window.__dsFiltre(window.__dsListe(), __dsDurum.filtreOgr, __dsDurum.filtreBas, __dsDurum.filtreBit).slice().reverse();
+    if (!liste.length) return '<p class="text-[12px] text-slate-400 text-center py-6">Bu filtrede deneme kaydı yok.</p>';
+    var satirlar = liste.map(function (k) {
+      return '<tr class="border-b border-slate-50 hover:bg-slate-50/60 transition-colors">' +
+        '<td class="px-3 py-2.5 whitespace-nowrap text-[12px] font-semibold text-slate-700">' + esc(__dsTarihTR(k.tarih)) + '</td>' +
+        '<td class="px-3 py-2.5 text-[12px] font-medium text-slate-600">' + esc(k.ogrenciAd || __dsOgrAd(k.ogrenciId)) + '</td>' +
+        '<td class="px-3 py-2.5 text-[12px] text-slate-700">' + esc(k.ad || "—") + '</td>' +
+        '<td class="px-3 py-2.5"><span class="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">' + esc(String(k.tur || "").toUpperCase()) + '</span></td>' +
+        '<td class="px-3 py-2.5 text-[12px] font-extrabold text-teal-700" style="font-variant-numeric:tabular-nums">' + esc(String(k.toplamNet == null ? "—" : k.toplamNet)) + '</td>' +
+        '<td class="px-3 py-2.5 text-right"><button type="button" onclick="window.__dsSil(\'' + esc(k.id) + '\')" title="Kaydı sil" class="rounded-full border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-50">Sil</button></td>' +
+        '</tr>';
+    }).join("");
+    return '<div class="overflow-x-auto rounded-xl border border-slate-200"><table class="w-full min-w-[680px] text-left border-collapse">' +
+      '<thead class="bg-slate-50"><tr>' +
+      ['Tarih', 'Öğrenci', 'Sınav Adı', 'Tür', 'Toplam Net', 'İşlemler'].map(function (b) {
+        return '<th class="px-3 py-2 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider whitespace-nowrap">' + b + '</th>';
+      }).join("") +
+      '</tr></thead><tbody>' + satirlar + '</tbody></table></div>';
+  }
+
+  window.__dsEkran = function () {
+    var ogrenciler = __dsOgrenciler();
+    var tum = window.__dsListe();
+    if (!__dsDurum.grafikOgr) {
+      __dsDurum.grafikOgr = (tum.length && tum[tum.length - 1].ogrenciId) || (ogrenciler[0] && ogrenciler[0].id) || "";
+    }
+    var dersler = window.__dsDersler(__dsDurum.tur);
+    var dersOpt = dersler.map(function (d) {
+      return '<option value="' + esc(d.ad) + '"' + (d.ad === __dsDurum.grafikMetrik ? " selected" : "") + '>' + esc(d.ad) + '</option>';
+    }).join("");
+    var metrikGecerli = __dsDurum.grafikMetrik === "toplam" || dersler.some(function (d) { return d.ad === __dsDurum.grafikMetrik; });
+    if (!metrikGecerli) __dsDurum.grafikMetrik = "toplam";
+
+    var ogrOpt = ogrenciler.length
+      ? ogrenciler.map(function (o) {
+          return '<option value="' + esc(o.id) + '"' + (o.id === __dsDurum.filtreOgr ? " selected" : "") + '>' + esc(o.adSoyad || o.ad) + '</option>';
+        }).join("")
+      : '<option value="">(Önce öğrenci ekleyin)</option>';
+    var ogrOptForm = ogrenciler.length
+      ? ogrenciler.map(function (o) { return '<option value="' + esc(o.id) + '">' + esc(o.adSoyad || o.ad) + '</option>'; }).join("")
+      : '<option value="">(Önce öğrenci ekleyin)</option>';
+    var ogrOptGrafik = ogrenciler.length
+      ? ogrenciler.map(function (o) {
+          return '<option value="' + esc(o.id) + '"' + (o.id === __dsDurum.grafikOgr ? " selected" : "") + '>' + esc(o.adSoyad || o.ad) + '</option>';
+        }).join("")
+      : '<option value="">(Öğrenci yok)</option>';
+
+    var satirHTML = dersler.map(function (d, i) {
+      return '<tr class="border-b border-slate-100">' +
+        '<td class="px-2 py-2 text-[12px] font-bold text-slate-700 whitespace-nowrap">' + esc(d.ad) + '</td>' +
+        '<td class="px-1 py-2 text-center text-[11px] text-slate-400">' + d.soru + '</td>' +
+        '<td class="px-1 py-2"><input id="__ds-d' + i + '-dogru" data-ders="' + esc(d.ad) + '" data-alan="dogru" type="number" min="0" max="' + d.soru + '" value="0" oninput="window.__dsHesapla()" class="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[12px] font-semibold text-center" /></td>' +
+        '<td class="px-1 py-2"><input id="__ds-d' + i + '-yanlis" data-ders="' + esc(d.ad) + '" data-alan="yanlis" type="number" min="0" max="' + d.soru + '" value="0" oninput="window.__dsHesapla()" class="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[12px] font-semibold text-center" /></td>' +
+        '<td id="__ds_bos' + i + '" class="px-2 py-2 text-center text-[12px] font-bold text-slate-500">' + d.soru + '</td>' +
+        '<td id="__ds_net' + i + '" class="px-2 py-2 text-center text-[12px] font-extrabold text-teal-700">0</td>' +
+        '</tr>';
+    }).join("");
+
+    var html = '<div class="rounded-xl border border-slate-200 bg-white p-4 mb-4">' +
+      '<div class="flex items-center gap-2 mb-3"><span class="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center"><i class="fa-solid fa-pen-to-square text-[13px]"></i></span>' +
+      '<h3 class="text-[13px] font-extrabold text-slate-800">Yeni Deneme Ekle</h3></div>' +
+      '<div class="grid grid-cols-1 md:grid-cols-4 gap-2.5">' +
+      '<div><label class="text-[11px] font-semibold text-slate-500 uppercase">Tarih</label><input id="__dsTarih" type="date" value="' + bugunKey() + '" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium" /></div>' +
+      '<div class="md:col-span-2"><label class="text-[11px] font-semibold text-slate-500 uppercase">Sınav Adı</label><input id="__dsAd" type="text" placeholder="Örn. 3D TYT Denemesi" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium" /></div>' +
+      '<div><label class="text-[11px] font-semibold text-slate-500 uppercase">Sınav Türü</label><select id="__dsTur" onchange="window.__dsTurSec(this.value)" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium">' +
+        '<option value="tyt"' + (__dsDurum.tur === "tyt" ? " selected" : "") + '>TYT</option><option value="ayt"' + (__dsDurum.tur === "ayt" ? " selected" : "") + '>AYT</option></select></div>' +
+      '<div class="md:col-span-2"><label class="text-[11px] font-semibold text-slate-500 uppercase">Öğrenci</label><select id="__dsOgr" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium">' + ogrOptForm + '</select></div>' +
+      '</div>' +
+      '<div class="mt-3 overflow-x-auto rounded-xl border border-slate-100"><table class="w-full min-w-[520px] text-left"><thead class="bg-slate-50"><tr>' +
+      ['Ders', 'Soru', 'Doğru', 'Yanlış', 'Boş', 'Net'].map(function (b) {
+        return '<th class="px-2 py-2 text-[10.5px] font-extrabold text-slate-400 uppercase tracking-wider text-center first:text-left">' + b + '</th>';
+      }).join("") + '</tr></thead><tbody>' + satirHTML + '</tbody></table></div>' +
+      '<div class="mt-3 flex flex-wrap items-center justify-between gap-2">' +
+        '<span class="text-[12px] font-semibold text-slate-500">Toplam Net: <span id="__dsToplamNetGoster" class="text-[15px] font-extrabold text-teal-700" style="font-variant-numeric:tabular-nums">0</span></span>' +
+        '<button type="button" onclick="window.__dsKaydet()" class="rounded-xl bg-teal-500 px-5 py-2.5 text-[13px] font-bold text-white hover:bg-teal-600">📝 Denemeyi Kaydet</button>' +
+      '</div></div>';
+
+    html += '<div class="rounded-xl border border-slate-200 bg-white p-4 mb-4">' +
+      '<div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h3 class="text-[13px] font-extrabold text-slate-800"><i class="fa-solid fa-chart-line mr-1.5 text-teal-500"></i>Net Gelişim Grafiği</h3>' +
+      '<div class="flex flex-wrap gap-1.5">' +
+      '<select onchange="window.__dsGrafikSec(\'ogr\',this.value)" class="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11.5px] font-semibold">' + ogrOptGrafik + '</select>' +
+      '<select onchange="window.__dsGrafikSec(\'tur\',this.value)" class="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11.5px] font-semibold"><option value="tyt"' + (__dsDurum.grafikTur === "tyt" ? " selected" : "") + '>TYT</option><option value="ayt"' + (__dsDurum.grafikTur === "ayt" ? " selected" : "") + '>AYT</option></select>' +
+      '<select onchange="window.__dsGrafikSec(\'metrik\',this.value)" class="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11.5px] font-semibold"><option value="toplam"' + (__dsDurum.grafikMetrik === "toplam" ? " selected" : "") + '>Toplam Net</option>' + dersOpt + '</select>' +
+      '</div></div><div id="__dsGrafikKutu"><p class="text-[12px] text-slate-400 text-center py-8">Grafik hazırlanıyor…</p></div></div>';
+
+    html += '<div class="rounded-xl border border-slate-200 bg-white p-4">' +
+      '<div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h3 class="text-[13px] font-extrabold text-slate-800">Deneme Kayıtları</h3>' +
+      '<div class="flex flex-wrap gap-1.5">' +
+      '<select onchange="window.__dsFiltreSec(\'ogr\',this.value)" class="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11.5px] font-semibold"><option value="">Tüm öğrenciler</option>' + ogrOpt + '</select>' +
+      '<input type="date" value="' + esc(__dsDurum.filtreBas) + '" onchange="window.__dsFiltreSec(\'bas\',this.value)" title="Başlangıç tarihi" class="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11.5px] font-semibold" />' +
+      '<input type="date" value="' + esc(__dsDurum.filtreBit) + '" onchange="window.__dsFiltreSec(\'bit\',this.value)" title="Bitiş tarihi" class="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11.5px] font-semibold" />' +
+      '</div></div>' +
+      '<div id="__dsListeKutu">' + __dsListeHTML() + '</div></div>';
+
+    setTimeout(function () { __dsGrafikCiz(); }, 40);
+    return html;
+  };
+
   /* K2-TEK-YONLENDIRICI: alt sekme yönlendirmesinin TEK sahibi takip-sistem.js'teki
      window.gosterAlt'tır. Burada ikinci bir yönlendirici (kopya) TANIMLANMAZ; yalnız
      tıklama köprüsü kurulur ve yoklama ekranının yerel çizicisi merkeze açılır. */
@@ -1745,7 +2122,7 @@
   });
 })();
 </script>
-<script src="takip-sistem.js?v=a79f0915624acd34"></script>
+<script src="takip-sistem.js?v=65154a778b650463"></script>
 <!-- D67-OTOMATIK-YEDEK: D66 sarmalayıcısının EN DIŞINA kurulan IndexedDB yedek katmanı (en son yüklenir) -->
 <script src="depo-indexeddb.js?v=74e2a1d2990d26fd"></script>
 
