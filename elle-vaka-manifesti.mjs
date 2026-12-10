@@ -68,4 +68,5 @@ export const elleManifest = {
   "ks-hayalet-ders.mjs": 15, /* HAYALET-DERS-YAMASI: elle sayım (boot · 12 DİL hayalet slot · geçerlilik true/false · grid renk/Boş · DB temizliği · identity · idempotent · Kapalı temizliği · togSinif sil/açma · toast · kilit uyarısı · süit kaydı) */
   "ks-dis-liste.mjs": 38, /* D61-DIS-LISTE: elle sayım (ayraç otomatik · başlık normalizasyonu · zorunlu kolon dosya hatası · satır düzeyi boş Ad · dört sayaç · boş hücre ezmez · telefon aynen · sinifProg anahtarı açılmaz · Geri Al birebir · idempotent bölüm · disListeTetik) */
   "ks-ogrenci-detay.mjs": 19, /* OGRENCI-DETAY: elle sayım (boot · kayıt sayısı · yabancı kayıt dışı · grup üyesi · sıra · aktif dönem · özet toplam/katıldı/oran · boş öğrenci · altı kart · tablo sırası · ders/öğretmen/konu/durum · salt-okunur · Escape · göz ikonu · boş hücre yönlendirmesi · üç index.html · süit kaydı) */
+  "ks-odev-kitap-rapor.mjs": 40, /* ODEV-KITAP-RAPOR: çoklu sınıf · ödev türü/kitap · durum etiketleri ve özeti · tek tık işaretleme · wa.me WhatsApp bildirimi (API yok) · Özel Rapor sekmesi ve CSV · üç index.html · süit kaydı */
 };

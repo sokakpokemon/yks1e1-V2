@@ -3318,6 +3318,16 @@ window.__sysAnalizAra = function() {
       function odSinifAdi(form) {
         var f = FORMLAR[form];
         if (!f) return "";
+        /* ODEV-COKLU-SINIF: Sınıfa Ödev formu artık checkbox listesi kullanır;
+           seçili sınıfların DİZİSİ döner. Boşsa aşağıdaki eski tekli <select> yoluna düşer. */
+        if (form === "sinif") {
+          var kutular = document.querySelectorAll(".__odSinifKutu");
+          var secili = [];
+          for (var k = 0; k < (kutular ? kutular.length : 0); k++) {
+            if (kutular[k] && kutular[k].checked) secili.push(String(kutular[k].value || "").trim());
+          }
+          if (secili.length) return secili;
+        }
         var kaynak = eleman(f.kaynak);
         if (!kaynak) return "";
         if (form === "sinif") return String(kaynak.value || "").trim();
@@ -3332,14 +3342,14 @@ window.__sysAnalizAra = function() {
 
       // "10. SINIF" ≡ "10.SINIF" — norm aksan/boşluk/noktalama duyarsızdır.
       function odSiniftaMi(t, sinif) {
-        if (!sinif) return true;
+        if (!sinif || (Array.isArray(sinif) && !sinif.length)) return true;
         var av = t && t.avail && t.avail.sinif;
         if (!av || typeof av !== "object" || Array.isArray(av)) return false;
-        var hedef = norm(sinif);
+        var hedefler = Array.isArray(sinif) ? sinif.map(norm) : [norm(sinif)];
         var anahtarlar = Object.keys(av);
         for (var i = 0; i < anahtarlar.length; i++) {
           var v = av[anahtarlar[i]];
-          if (v && norm(v) === hedef) return true;
+          if (v && hedefler.indexOf(norm(v)) >= 0) return true;
         }
         return false;
       }

@@ -1,0 +1,40 @@
+boot hatasız (app.js + index.html)
+Sınıfa Ödev: tekli sınıf <select> KALDIRILDI
+Sınıfa Ödev: çoklu sınıf checkbox listesi var
+Seçili sınıflar yalnız işaretli kutulardan okunur
+Kaydet: seçilen TÜM sınıfların öğrencilerine atanır
+Kaydet: odev.siniflar dizisi + sinif etiketi saklanır
+Kaydet: sınıf seçilmezse uyarı (atama yok)
+Ödev Türü alanı: Standart Ödev + Kitap Kontrolü
+Kitap Kontrolü: Kitap Adı + Çözülen Sayfa/Soru alanları
+Kitap alanları tür seçilince açılır (__odTurDegisti)
+Kitap türünde kitap adı + sayfa zorunlu
+Tür + kitap bilgisi kayda yazılır
+Durum etiketi: bekliyor→Verildi, yapildi→Kontrol Edildi, yapmadi→Yapılmadı
+Durum özeti: hepsi Verildi → 'Verildi'
+Durum özeti: hepsi Kontrol Edildi → 'Kontrol Edildi'
+Durum özeti: karışık → 'Devam Ediyor' + sayaçlar
+Verilen Ödevler listesinde Durum sütunu var
+Tek tıkla işaretleme: Kontrol Edildi / Yapılmadı butonları
+Her ödev satırında 'WhatsApp ile Bildir' butonu
+WhatsApp bağlantısı https://wa.me/ + encodeURIComponent
+Ödev WhatsApp: tüm atanan öğrenciler listelenir
+WhatsApp: hiçbir dış API çağrısı yok (fetch/XHR/axios YOK)
+__odWaUrl: '0532…' → 90532… (uluslararası biçim)
+__odWaUrl: numara yoksa wa.me/?text=
+__odWaMesaj: öğrenci + ders + kitap + sayfa + teslim yazılır
+odWaModal Escape ile kapanır (MODAL_IDLERI + dal)
+Rapor Merkezi'nde 'Özel Rapor Oluştur' sekmesi
+Özel Rapor: dört veri türü seçilebilir (Birebir/Ödev/Sınav/Görüşme)
+Özel Rapor: tarih aralığı + seçilen türler tek CSV'de birleşir
+Ödev durum etiketi: Verildi / Kontrol Edildi / Yapılmadı
+Öğrenci Detay: ödev geçmişi bölümü durumla listelenir
+Öğrenci Detay: ödev kayıtları en yeniden eskiye
+gecikenOdevSayisi: yalnız teslimi geçmiş bekleyen atama sayılır
+Bakış panosunda 'Geciken Ödev' kırmızı uyarı kartı
+WhatsApp penceresinde 'Mesajı Kopyala' butonu (her alıcı)
+Kopyalama: clipboard + execCommand yedeği, dış API yok
+Özel Rapor: 'Sadece Yapılan Birebir Dersler' seçeneği
+Filtre açıkken yapılmayan/planlanan dersler çıktıya girmez
+index.html üç kopyada aynı ödev araçları
+ks-odev-kitap-rapor.mjs test.mjs'te tam 1 kez

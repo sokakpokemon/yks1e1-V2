@@ -3,7 +3,7 @@ boot hatasız (app.js + window.__rpEkran yüzeyi)
 (b) boş mesaj 'Henüz öğrenci kaydı yok' TAM 1 kez
 (c) sayaç '0 öğrenci · oran işaretlenmiş dersler üzerinden'
 (d) tablo ve sticky sütun üretilmez (boş mesaj kartı)
-(e) dönem filtreleri yine görünür (3 dönem butonu + 3 sekme = 6 aria-pressed)
+(e) dönem filtreleri yine görünür (3 dönem butonu + 4 sekme = 7 aria-pressed)
 (f) çıktıda 'NaN' ve 'undefined' YOK
 (g) salt-okuma: JSON.stringify(DB) BİREBİR + localStorage anahtarı YOK
 (h) HTML idempotent (iki çağrı birebir)

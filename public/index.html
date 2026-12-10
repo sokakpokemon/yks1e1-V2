@@ -92,7 +92,7 @@
   .print-goster { display:none; }
   @media print {
     body { background:#fff !important; }
-    .no-print, #pngModal, #onayModal, #waModal, #ogrenciDetayModal, #toastAlan { display:none !important; }
+    .no-print, #pngModal, #onayModal, #waModal, #odWaModal, #ogrenciDetayModal, #toastAlan { display:none !important; }
     body * { visibility:hidden; }
     #yazdir, #yazdir * { visibility:visible; }
     #yazdir { position:absolute; left:0; top:0; width:100%; border:none; box-shadow:none; border-radius:0; }
@@ -433,6 +433,28 @@
   </div>
 </div>
 
+<!-- ============ ÖDEV WHATSAPP MODALI (wa.me — API yok) ============ -->
+<div id="odWaModal" role="dialog" aria-modal="true" aria-labelledby="odWaBaslik" aria-hidden="true" tabindex="-1" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onclick="__odWaKapat()"></div>
+  <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-lg belir overflow-hidden">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+      <div class="flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-full bg-green-500 text-white flex items-center justify-center"><i class="fa-brands fa-whatsapp text-lg"></i></span>
+        <div>
+          <h3 id="odWaBaslik" class="font-bold text-slate-900 text-[14px] leading-tight">WhatsApp ile Ödev Bildirimi</h3>
+          <p id="odWaAlt" class="text-[11px] text-slate-400"></p>
+        </div>
+      </div>
+      <button type="button" onclick="__odWaKapat()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="odWaIcerik" class="py-1"></div>
+    <div class="flex items-center justify-between gap-2 px-5 py-3 border-t border-slate-100">
+      <span class="text-[11px] text-slate-400 font-semibold"><i class="fa-solid fa-circle-info mr-1"></i>Her öğrenci için ayrı mesaj: Gönder veya Kopyala.</span>
+      <button type="button" onclick="__odWaKapat()" class="rounded-full px-4 py-2 text-[12.5px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">Kapat</button>
+    </div>
+  </div>
+</div>
+
 <!-- ============ PNG RAPOR MODALI ============ -->
 <div id="pngModal" role="dialog" aria-modal="true" aria-label="PNG Rapor Önizlemesi" aria-hidden="true" tabindex="-1" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onclick="pngKapat()"></div>
@@ -466,7 +488,7 @@
 <!-- ============ BİLDİRİM ============ -->
 <div id="toastAlan" role="status" aria-live="polite" aria-atomic="true" class="no-print fixed bottom-5 right-5 z-[60] flex flex-col gap-2 items-end"></div>
 
-<script src="app.js?v=621d36e3db0fdd65"></script>
+<script src="app.js?v=a6dd2597dea07162"></script>
 
 <script>
 /* ============ TAKİP SEKME DESTEĞİ — SINIF BAZLI YOKLAMA (eklendi — mevcut fonksiyonlara dokunmaz) ============ */
@@ -857,14 +879,29 @@
     // SINIFA ÖDEV FORMU
     html += '<div id="__odFormSinif">';
     html += '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">';
-    html += '<div><label class="text-[11px] font-semibold text-slate-500 uppercase">Sınıf</label><select id="__odSinif" onchange="window.__odSinifDegisti()" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium">';
-    siniflar.forEach(function (s) { html += '<option value="' + esc(s) + '">' + esc(s) + '</option>'; });
-    html += '</select></div>';
+    /* ODEV-COKLU-SINIF: tekli <select> yerine checkbox listesi — aynı ödev birden fazla sınıfa verilebilir. */
+    html += '<div class="md:col-span-2"><label class="text-[11px] font-semibold text-slate-500 uppercase">Sınıflar (birden fazla seçilebilir)</label>';
+    html += '<div id="__odSinifListe" class="mt-1 flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">';
+    siniflar.forEach(function (s) {
+      html += '<label class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-slate-700 cursor-pointer hover:border-teal-300">' +
+        '<input type="checkbox" class="__odSinifKutu" value="' + esc(s) + '" onchange="window.__odSinifSayacGuncelle();window.__odSinifDegisti()" />' + esc(s) + '</label>';
+    });
+    if (!siniflar.length) html += '<span class="text-[11px] text-slate-400 font-semibold">Sınıf programı boş — önce sınıf tanımlayın.</span>';
+    html += '</div>';
+    html += '<div class="flex items-center gap-2 mt-1.5 no-print"><button type="button" class="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-500 hover:border-teal-300" onclick="window.__odSinifTumunuSec(true)">Tümünü seç</button>';
+    html += '<button type="button" class="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-500 hover:border-teal-300" onclick="window.__odSinifTumunuSec(false)">Temizle</button>';
+    html += '<span id="__odSinifSayac" class="text-[11px] text-slate-400 font-bold"></span></div></div>';
+    /* ODEV-TUR: Standart Ödev | Kitap Kontrolü */
+    html += '<div><label class="text-[11px] font-semibold text-slate-500 uppercase">Ödev Türü</label><select id="__odTur" onchange="window.__odTurDegisti()" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium"><option value="standart">Standart Ödev</option><option value="kitap">Kitap Kontrolü</option></select></div>';
     html += '<div><label class="text-[11px] font-semibold text-slate-500 uppercase">Öğretmen</label><select id="__odOgretmen" onchange="window.__odOgretmenDegisti()" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium"></select></div>';
     html += '<div><label class="text-[11px] font-semibold text-slate-500 uppercase">Ders</label><select id="__odDers" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium"></select></div>';
     html += '<div><label class="text-[11px] font-semibold text-slate-500 uppercase">Konu</label><input type="text" id="__odKonu" placeholder="Örn. Türev" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium" /></div>';
     html += '<div><label class="text-[11px] font-semibold text-slate-500 uppercase">Teslim Tarihi (opsiyonel)</label><input type="date" id="__odTeslim" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium" /></div>';
     html += '<div><label class="text-[11px] font-semibold text-slate-500 uppercase">Açıklama (opsiyonel)</label><input type="text" id="__odAciklama" placeholder="Ek not" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium" /></div>';
+    html += '<div id="__odKitapAlanlar" class="md:col-span-2" style="display:none;"><div class="grid grid-cols-1 md:grid-cols-2 gap-3 rounded-xl border border-amber-200 bg-amber-50/60 p-3">';
+    html += '<div><label class="text-[11px] font-semibold text-amber-700 uppercase">Kitap Adı</label><input type="text" id="__odKitapAdi" placeholder="Örn. 10. Sınıf Matematik Soru Bankası" class="mt-1 w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-[13px] font-medium" /></div>';
+    html += '<div><label class="text-[11px] font-semibold text-amber-700 uppercase">Çözülen Sayfa / Soru Sayısı</label><input type="text" id="__odKitapSayfa" placeholder="Örn. sf. 40-52 · 30 soru" class="mt-1 w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-[13px] font-medium" /></div>';
+    html += '</div></div>';
     html += '</div>';
     html += '<button type="button" class="mt-4 rounded-xl bg-teal-500 px-5 py-2.5 text-[13px] font-bold text-white hover:bg-teal-600" onclick="window.__odKaydet(\'sinif\')">📝 Ödevi Ver</button>';
     html += '</div>';
@@ -878,11 +915,16 @@
       html += '<option value="' + esc(o.id) + '">' + esc(ad) + ' (' + esc(o.sinif||'') + ')</option>';
     });
     html += '</select></div>';
+    html += '<div><label class="text-[11px] font-semibold text-slate-500 uppercase">Ödev Türü</label><select id="__odTurB" onchange="window.__odTurDegisti()" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium"><option value="standart">Standart Ödev</option><option value="kitap">Kitap Kontrolü</option></select></div>';
     html += '<div><label class="text-[11px] font-semibold text-slate-500 uppercase">Öğretmen</label><select id="__odOgretmenB" onchange="window.__odOgretmenDegistiB()" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium"></select></div>';
     html += '<div><label class="text-[11px] font-semibold text-slate-500 uppercase">Ders</label><select id="__odDersB" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium"></select></div>';
     html += '<div><label class="text-[11px] font-semibold text-slate-500 uppercase">Konu</label><input type="text" id="__odKonuB" placeholder="Örn. Türev" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium" /></div>';
     html += '<div><label class="text-[11px] font-semibold text-slate-500 uppercase">Teslim Tarihi (opsiyonel)</label><input type="date" id="__odTeslimB" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium" /></div>';
     html += '<div><label class="text-[11px] font-semibold text-slate-500 uppercase">Açıklama (opsiyonel)</label><input type="text" id="__odAciklamaB" placeholder="Ek not" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium" /></div>';
+    html += '<div id="__odKitapAlanlarB" class="md:col-span-2" style="display:none;"><div class="grid grid-cols-1 md:grid-cols-2 gap-3 rounded-xl border border-amber-200 bg-amber-50/60 p-3">';
+    html += '<div><label class="text-[11px] font-semibold text-amber-700 uppercase">Kitap Adı</label><input type="text" id="__odKitapAdiB" placeholder="Örn. TYT Geometri Soru Bankası" class="mt-1 w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-[13px] font-medium" /></div>';
+    html += '<div><label class="text-[11px] font-semibold text-amber-700 uppercase">Çözülen Sayfa / Soru Sayısı</label><input type="text" id="__odKitapSayfaB" placeholder="Örn. sf. 12-20 · 40 soru" class="mt-1 w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-[13px] font-medium" /></div>';
+    html += '</div></div>';
     html += '</div>';
     html += '<button type="button" class="mt-4 rounded-xl bg-teal-500 px-5 py-2.5 text-[13px] font-bold text-white hover:bg-teal-600" onclick="window.__odKaydet(\'bireysel\')">📝 Ödevi Ver</button>';
     html += '</div>';
@@ -892,6 +934,7 @@
     setTimeout(function () {
       window.__odSinifDegisti();
       window.__odOgrDegisti();
+      window.__odTurDegisti();
     }, 50);
 
     html += '<div id="__odListe" class="mt-4"></div>';
@@ -924,9 +967,23 @@
     if (!veri.odevler) veri.odevler = [];
     var bugun = bugunKey();
     var odev = null;
+    /* ODEV-TUR / KITAP-KONTROL: tür her iki formda da okunur; "kitap" seçilirse iki alan zorunlu. */
+    var son = tip === "sinif" ? "" : "B";
+    var turEl = document.getElementById("__odTur" + son);
+    var tur = turEl ? turEl.value : "standart";
+    var kitapAdi = "", kitapSayfa = "";
+    if (tur === "kitap") {
+      var kadiEl = document.getElementById("__odKitapAdi" + son);
+      var ksayEl = document.getElementById("__odKitapSayfa" + son);
+      kitapAdi = kadiEl ? String(kadiEl.value || "").trim() : "";
+      kitapSayfa = ksayEl ? String(ksayEl.value || "").trim() : "";
+      if (!kitapAdi) { if (typeof window.toast === "function") window.toast("Kitap adı zorunlu.", "uyari"); return; }
+      if (!kitapSayfa) { if (typeof window.toast === "function") window.toast("Çözülen sayfa/soru sayısı zorunlu.", "uyari"); return; }
+    }
 
     if (tip === "sinif") {
-      var sinif = document.getElementById("__odSinif").value;
+      var siniflar = window.__odSeciliSiniflar();
+      if (!siniflar.length) { if (typeof window.toast === "function") window.toast("En az bir sınıf seçin.", "uyari"); return; }
       var ogrSel = document.getElementById("__odOgretmen");
       var ogrOpt = ogrSel.options[ogrSel.selectedIndex];
       var ogretmenAd = ogrOpt ? (ogrOpt.textContent.split(" — ")[0] || "") : "";
@@ -939,15 +996,17 @@
       if (!konu) { if (typeof window.toast === "function") window.toast("Konu alanı zorunlu.", "uyari"); return; }
       odev = {
         id: "odev_" + Date.now() + "_" + Math.random().toString(36).slice(2,8),
-        tip: "sinif", sinif: sinif, ogrenciId: null,
+        tip: "sinif", sinif: siniflar.join(", "), siniflar: siniflar, ogrenciId: null,
+        tur: tur, kitapAdi: kitapAdi, kitapSayfa: kitapSayfa,
         ders: ders, ogretmen: ogretmen, konu: konu,
         teslimTarihi: teslim || null, aciklama: aciklama,
         olusturmaTarihi: bugun, durumlar: {}
       };
-      // Sınıftaki tüm öğrencilere "bekliyor" ata
+      // Seçilen TÜM sınıfların öğrencilerine "bekliyor" (= Verildi) ata
       (veri.ogrenciler || []).forEach(function (o) {
-        if (o.sinif === sinif) odev.durumlar[o.id] = "bekliyor";
+        if (siniflar.indexOf(o.sinif) >= 0) odev.durumlar[o.id] = "bekliyor";
       });
+      if (!Object.keys(odev.durumlar).length) { if (typeof window.toast === "function") window.toast("Seçilen sınıflarda kayıtlı öğrenci yok.", "uyari"); return; }
     } else {
       var ogrId = document.getElementById("__odOgr").value;
       var dersB = document.getElementById("__odDersB").value;
@@ -961,7 +1020,8 @@
       if (!konuB) { if (typeof window.toast === "function") window.toast("Konu alanı zorunlu.", "uyari"); return; }
       odev = {
         id: "odev_" + Date.now() + "_" + Math.random().toString(36).slice(2,8),
-        tip: "bireysel", sinif: null, ogrenciId: ogrId,
+        tip: "bireysel", sinif: null, siniflar: [], ogrenciId: ogrId,
+        tur: tur, kitapAdi: kitapAdi, kitapSayfa: kitapSayfa,
         ders: dersB, ogretmen: ogretmenB, konu: konuB,
         teslimTarihi: teslimB || null, aciklama: aciklamaB,
         olusturmaTarihi: bugun, durumlar: {}
@@ -971,7 +1031,7 @@
 
     veri.odevler.push(odev);
     veriYaz(veri);
-    if (typeof window.toast === "function") window.toast("Ödev kaydedildi ✓");
+    if (typeof window.toast === "function") window.toast("Ödev kaydedildi ✓ · " + Object.keys(odev.durumlar).length + " öğrenciye atandı");
     takipIcerik.innerHTML = window.__odEkran();
     setTimeout(function () { window.__odListeCiz(); }, 60);
   };
@@ -986,6 +1046,203 @@
   };
 
   var __OD_DURUM_SIRA = ["bekliyor", "yapildi", "yapmadi", "eksik", "gec"];
+
+  /* ===== ODEV-COKLU-SINIF / ODEV-TUR / DURUM / WHATSAPP yardımcıları ===== */
+  window.__odSeciliSiniflar = function () {
+    var kutular = document.querySelectorAll(".__odSinifKutu");
+    var liste = [];
+    for (var i = 0; i < kutular.length; i++) {
+      if (kutular[i] && kutular[i].checked) liste.push(String(kutular[i].value || ""));
+    }
+    return liste;
+  };
+
+  window.__odSeciliSinifSayisi = function () {
+    var kutular = document.querySelectorAll(".__odSinifKutu");
+    var n = 0;
+    for (var i = 0; i < kutular.length; i++) if (kutular[i] && kutular[i].checked) n++;
+    return n;
+  };
+
+  window.__odSinifSayacGuncelle = function () {
+    var sayac = document.getElementById("__odSinifSayac");
+    if (!sayac) return;
+    var n = window.__odSeciliSinifSayisi();
+    sayac.textContent = n ? n + " sınıf seçili" : "Sınıf seçin";
+  };
+
+  window.__odSinifTumunuSec = function (ac) {
+    var kutular = document.querySelectorAll(".__odSinifKutu");
+    for (var i = 0; i < kutular.length; i++) if (kutular[i]) kutular[i].checked = !!ac;
+    window.__odSinifSayacGuncelle();
+    window.__odSinifDegisti();
+  };
+
+  window.__odTurDegisti = function () {
+    [["__odTur", "__odKitapAlanlar"], ["__odTurB", "__odKitapAlanlarB"]].forEach(function (p) {
+      var sec = document.getElementById(p[0]);
+      var alan = document.getElementById(p[1]);
+      if (sec && alan) alan.style.display = sec.value === "kitap" ? "block" : "none";
+    });
+  };
+
+  /* Depoda "bekliyor" = "Verildi". Eski kayıtlar bozulmaz, yeni kayıt da aynı değeri kullanır. */
+  window.__odDurumEtiket = function (d) {
+    return ({ bekliyor: "Verildi", yapildi: "Kontrol Edildi", yapmadi: "Yapılmadı", eksik: "Eksik", gec: "Geç" })[d] || "Verildi";
+  };
+
+  window.__odDurumOzet = function (odev) {
+    var anahtar = Object.keys((odev && odev.durumlar) || {});
+    var toplam = anahtar.length, yapildi = 0, yapmadi = 0, bekleyen = 0;
+    anahtar.forEach(function (k) {
+      var d = odev.durumlar[k];
+      if (d === "yapildi") yapildi++;
+      else if (d === "bekliyor") bekleyen++;
+      else yapmadi++; /* yapmadi / eksik / geç → yapılmadı sayılır */
+    });
+    var etiket, renk;
+    if (toplam && yapildi === toplam) { etiket = "Kontrol Edildi"; renk = { bg: "#dcfce7", fg: "#166534" }; }
+    else if (toplam && yapmadi === toplam) { etiket = "Yapılmadı"; renk = { bg: "#fee2e2", fg: "#991b1b" }; }
+    else if (bekleyen === toplam) { etiket = "Verildi"; renk = { bg: "#f1f5f9", fg: "#475569" }; }
+    else { etiket = "Devam Ediyor"; renk = { bg: "#fef3c7", fg: "#92400e" }; }
+    return { etiket: etiket, renk: renk, toplam: toplam, yapildi: yapildi, yapmadi: yapmadi, bekleyen: bekleyen };
+  };
+
+  window.__odIsaretle = function (odevId, ogrId, durum) {
+    var veri = veriOku();
+    var odev = (veri.odevler || []).filter(function (o) { return o.id === odevId; })[0];
+    if (!odev || !odev.durumlar) return;
+    odev.durumlar[ogrId] = durum;
+    veriYaz(veri);
+    window.__odListeCiz();
+  };
+
+  /* WHATSAPP: yalnız tarayıcı üzerinden wa.me bağlantısı — API / fetch YOK. */
+  window.__odTelefonGorunum = function (tel) {
+    var t = String(tel || "").replace(/\D/g, "");
+    if (t.length === 11 && t.charAt(0) === "0") return t.slice(0, 4) + " " + t.slice(4, 7) + " " + t.slice(7, 9) + " " + t.slice(9);
+    return String(tel || "");
+  };
+
+  window.__odVeliTel = function (ogr) {
+    if (!ogr) return "";
+    return String(ogr.veliTel || ogr.veliTelefon || ogr.veliTelefonu || ogr.anneTel || ogr.babaTel || ogr.tel || "").trim();
+  };
+
+  window.__odTelRakam = function (tel) {
+    var t = String(tel == null ? "" : tel).replace(/\D/g, "");
+    if (t.length === 10 && t.charAt(0) === "5") t = "90" + t;
+    else if (t.length === 11 && t.slice(0, 2) === "05") t = "9" + t;
+    return t.length >= 10 ? t : "";
+  };
+
+  window.__odWaUrl = function (tel, mesaj) {
+    var t = window.__odTelRakam(tel);
+    return t ? "https://wa.me/" + t + "?text=" + encodeURIComponent(mesaj) : "https://wa.me/?text=" + encodeURIComponent(mesaj);
+  };
+
+  window.__odWaMesaj = function (odev, ogr) {
+    if (!odev) return "";
+    var ad = ogr ? (ogr.adSoyad || ogr.ad || ogr.isim || "") : "";
+    var satirlar = [];
+    satirlar.push("Merhaba" + (ad ? " " + ad + " velisi" : "") + ",");
+    satirlar.push("📚 " + (odev.ders || "Ders") + " dersinden ödev verildi.");
+    if (odev.konu) satirlar.push("📝 Konu: " + odev.konu);
+    if (odev.tur === "kitap") {
+      satirlar.push("📖 Kitap: " + (odev.kitapAdi || "-"));
+      if (odev.kitapSayfa) satirlar.push("🔢 Çözülecek: " + odev.kitapSayfa);
+    }
+    if (odev.teslimTarihi) satirlar.push("📅 Teslim: " + odev.teslimTarihi);
+    if (odev.ogretmen) satirlar.push("👤 Öğretmen: " + odev.ogretmen);
+    if (odev.aciklama) satirlar.push("ℹ️ " + odev.aciklama);
+    satirlar.push("");
+    satirlar.push("formul kurs merkezi");
+    return satirlar.join("\n");
+  };
+
+  window.__odWaKapat = function () {
+    var m = document.getElementById("odWaModal");
+    if (!m) return;
+    m.classList.add("hidden");
+    m.setAttribute("aria-hidden", "true");
+    if (typeof window.modalKapandi === "function") window.modalKapandi("odWaModal");
+  };
+
+  /* MESAJ-KOPYALA: panoya yaz (clipboard yoksa textarea + execCommand yedeği). API yok. */
+  window.__odWaKopyala = function (odevId, ogrId) {
+    var veri = veriOku();
+    var odev = (veri.odevler || []).filter(function (o) { return o.id === odevId; })[0];
+    if (!odev) return;
+    var ogr = (veri.ogrenciler || []).filter(function (o) { return o.id === ogrId; })[0] || null;
+    var mesaj = window.__odWaMesaj(odev, ogr);
+    var tamam = function () { if (typeof window.toast === "function") window.toast("Mesaj kopyalandı ✓"); };
+    var yedek = function () {
+      try {
+        var t = document.createElement("textarea");
+        t.value = mesaj;
+        t.setAttribute("readonly", "");
+        t.style.position = "fixed";
+        t.style.top = "-1000px";
+        document.body.appendChild(t);
+        t.select();
+        document.execCommand("copy");
+        document.body.removeChild(t);
+        tamam();
+      } catch (e) {
+        if (typeof window.toast === "function") window.toast("Kopyalanamadı — mesajı seçip elle kopyalayın.", "uyari");
+      }
+    };
+    if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(mesaj).then(tamam, yedek);
+      return;
+    }
+    yedek();
+  };
+
+  window.__odWaOnizle = function (odevId) {
+    var veri = veriOku();
+    var odev = (veri.odevler || []).filter(function (o) { return o.id === odevId; })[0];
+    var m = document.getElementById("odWaModal");
+    if (!odev || !m) return;
+    var ogrenciler = veri.ogrenciler || [];
+    var kisiler = Object.keys(odev.durumlar || {}).map(function (id) {
+      return ogrenciler.filter(function (o) { return o.id === id; })[0] || { id: id, adSoyad: "Bilinmeyen öğrenci" };
+    }).sort(function (a, b) {
+      return String(a.adSoyad || a.ad || "").localeCompare(String(b.adSoyad || b.ad || ""), "tr");
+    });
+    var baslik = document.getElementById("odWaBaslik");
+    if (baslik) baslik.textContent = "WhatsApp ile Ödev Bildirimi";
+    var alt = document.getElementById("odWaAlt");
+    if (alt) alt.textContent = kisiler.length + " öğrenci · " + (odev.sinif || "Bireysel") + " · " + (odev.ders || "");
+    var icerik = document.getElementById("odWaIcerik");
+    if (!icerik) return;
+    var html = "";
+    var numarasiz = 0;
+    kisiler.forEach(function (ogr) {
+      var tel = window.__odVeliTel(ogr);
+      var url = window.__odWaUrl(tel, window.__odWaMesaj(odev, ogr));
+      var ad = ogr.adSoyad || ogr.ad || ogr.isim || "Öğrenci";
+      if (!tel) numarasiz++;
+      html += '<div class="flex items-center gap-2 px-3 py-2.5 border-b border-slate-100 last:border-0">' +
+        '<div class="min-w-0 flex-1"><div class="text-[12.5px] font-bold text-slate-800 truncate">' + esc(ad) + '</div>' +
+        '<div class="text-[11px] font-semibold ' + (tel ? "text-slate-500" : "text-rose-500") + '">' + (tel ? esc(window.__odTelefonGorunum(tel)) : "Veli numarası yok") + '</div></div>' +
+        '<button type="button" onclick="window.__odWaKopyala(\'' + odev.id + '\',\'' + ogr.id + '\')" title="Mesajı Kopyala" class="rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-600 hover:border-teal-300 hover:text-teal-700 whitespace-nowrap"><i class="fa-regular fa-copy mr-1"></i>Kopyala</button>' +
+        (tel
+          ? '<a href="' + esc(url) + '" target="_blank" rel="noopener" class="rounded-full border border-green-200 bg-green-50 px-3 py-1.5 text-[11px] font-bold text-green-700 hover:bg-green-100 whitespace-nowrap"><i class="fa-brands fa-whatsapp mr-1"></i>Gönder</a>'
+          : '<span class="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-bold text-slate-400 whitespace-nowrap">Numara yok</span>') +
+        '</div>';
+    });
+    if (!kisiler.length) html = '<p class="text-center text-[12px] text-slate-500 py-6">Bu ödevde öğrenci yok.</p>';
+    var ozet = '<div class="mx-3 mt-2 rounded-xl border border-slate-200 bg-slate-50 p-3"><div class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wide mb-1">Mesaj Önizlemesi</div>' +
+      '<pre class="whitespace-pre-wrap font-sans text-[11.5px] leading-relaxed text-slate-700">' + esc(window.__odWaMesaj(odev, kisiler[0] || null)) + '</pre></div>';
+    icerik.innerHTML = '<div class="px-3 pt-2 text-[11px] font-semibold text-slate-400">' + (numarasiz ? numarasiz + " öğrencide veli numarası eksik" : "Tüm öğrencilerde veli numarası dolu") + '</div>' + ozet +
+      '<div class="px-3 pb-1 pt-2 text-[11px] font-extrabold text-slate-500 uppercase tracking-wide">Alıcılar · ' + kisiler.length + '</div>' +
+      '<div class="px-3 max-h-[42vh] overflow-y-auto">' + html + '</div>' +
+      '<p class="px-3 py-2 text-[10.5px] text-slate-400">Bağlantılar wa.me ile tarayıcıda açılır; mesaj WhatsApp\'ta hazır gelir. Çoklu sekme engelinde Kopyala ile mesajı elle gönderin. Sunucu/API kullanılmaz.</p>';
+    m.classList.remove("hidden");
+    m.setAttribute("aria-hidden", "false");
+    if (typeof window.modalAcildi === "function") window.modalAcildi("odWaModal");
+  };
 
   window.__odFiltre = "hafta";
   window.__odAcik = {};
@@ -1093,55 +1350,84 @@
       return;
     }
 
+    /* ODEV-DURUM: tablo (masaüstü) + kart (mobil) aynı satır verisinden üretilir. */
+    var masaustu = "", mobil = "";
     odevler.forEach(function (o) {
-      var durumlar = Object.keys(o.durumlar || {});
-      var toplam = durumlar.length;
-      var yapildi = durumlar.filter(function (k) { return o.durumlar[k] === "yapildi"; }).length;
-      var bekleyen = durumlar.filter(function (k) { return o.durumlar[k] === "bekliyor"; }).length;
+      var oz = window.__odDurumOzet(o);
       var acik = window.__odAcik[o.id];
-
-      html += '<div class="rounded-xl border border-slate-200 bg-white mb-2">';
-      html += '<div class="p-3">';
-      html += '<div class="flex flex-wrap items-start justify-between gap-2">';
-      html += '<div class="flex-1 min-w-0">';
-      html += '<div class="flex items-center gap-2 flex-wrap">';
-      html += '<span class="font-bold text-slate-800 text-[13px]">' + esc(o.sinif || "Bireysel") + '</span>';
-      html += '<span class="rounded-full px-2 py-0.5 text-[11px] font-bold bg-slate-100 text-slate-600">' + esc(o.ders) + '</span>';
-      if (o.ogretmen) html += '<span class="text-[11px] text-slate-500">' + esc(o.ogretmen) + '</span>';
-      html += '</div>';
-      html += '<div class="text-[11px] text-slate-500 mt-0.5">' + esc(o.konu) + '</div>';
-      html += '<div class="text-[11px] text-slate-400 mt-0.5">Verildi: ' + esc(o.olusturmaTarihi || '-') + (o.teslimTarihi ? ' · Teslim: ' + esc(o.teslimTarihi) : '') + '</div>';
-      html += '</div>';
-      html += '<div class="flex gap-1">';
-      html += '<button type="button" class="rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-700" onclick="window.__odToggle(\'' + o.id + '\')">' + (acik ? '▲ Kapat' : '▼ Aç') + '</button>';
-      html += '<button type="button" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-500" onclick="window.__odSil(\'' + o.id + '\')">🗑</button>';
-      html += '</div></div>';
-
-      html += '<div class="flex flex-wrap gap-2 mt-2 text-[11px]">';
-      html += '<span style="padding:2px 8px;border-radius:99px;background:#f1f5f9;color:#475569;font-weight:700;">Toplam: ' + toplam + '</span>';
-      html += '<span style="padding:2px 8px;border-radius:99px;background:#dcfce7;color:#166534;font-weight:700;">Yapıldı: ' + yapildi + '</span>';
-      html += '<span style="padding:2px 8px;border-radius:99px;background:#fef3c7;color:#92400e;font-weight:700;">Bekleyen: ' + bekleyen + '</span>';
-      html += '</div>';
-
+      var turEtiket = o.tur === "kitap" ? "Kitap Kontrolü" : "Standart Ödev";
+      var baslik = o.ders || "Ders";
+      var detay = "";
       if (acik) {
-        html += '<div class="mt-3 pt-3 border-t border-slate-100">';
-        html += '<div class="flex gap-1 mb-2">';
-        html += '<button type="button" class="rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-700" onclick="window.__odTumuYapildi(\'' + o.id + '\')">✅ Tümünü Yapıldı</button>';
-        html += '<button type="button" class="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-bold text-red-700" onclick="window.__odTumuYapmadi(\'' + o.id + '\')">❌ Tümünü Yapmadı</button>';
-        html += '</div>';
-        html += '<div class="flex flex-wrap gap-2">';
-        durumlar.sort(function (a, b) {
-          return window.__odOgrenciAd(a).localeCompare(window.__odOgrenciAd(b));
-        }).forEach(function (ogrId) {
-          var d = o.durumlar[ogrId] || "bekliyor";
-          var r = __OD_DURUM_RENK[d] || __OD_DURUM_RENK.bekliyor;
-          html += '<button type="button" class="rounded-full border px-3 py-1.5 text-[12px] font-semibold transition-colors" style="background:' + r.bg + ';color:' + r.fg + ';border-color:' + r.bg + ';" onclick="window.__odChip(\'' + o.id + '\',\'' + ogrId + '\')">' + esc(window.__odOgrenciAd(ogrId)) + ' · ' + r.label + '</button>';
+        var anahtarlar = Object.keys(o.durumlar || {}).sort(function (a, b) {
+          return window.__odOgrenciAd(a).localeCompare(window.__odOgrenciAd(b), "tr");
         });
-        html += '</div></div>';
+        detay += '<div class="mt-2 pt-2 border-t border-slate-100">';
+        detay += '<div class="flex flex-wrap gap-1 mb-2">';
+        detay += '<button type="button" class="rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-700" onclick="window.__odTumuYapildi(\'' + o.id + '\')">✅ Tümünü Kontrol Edildi</button>';
+        detay += '<button type="button" class="rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-bold text-red-700" onclick="window.__odTumuYapmadi(\'' + o.id + '\')">❌ Tümünü Yapılmadı</button>';
+        detay += '</div>';
+        if (!anahtarlar.length) detay += '<p class="text-[11.5px] text-slate-400">Bu ödevde öğrenci yok.</p>';
+        anahtarlar.forEach(function (ogrId) {
+          var d = o.durumlar[ogrId] || "bekliyor";
+          var e = window.__odDurumEtiket(d);
+          detay += '<div class="flex flex-wrap items-center gap-2 py-1.5 border-b border-slate-50 last:border-0">';
+          detay += '<span class="flex-1 min-w-0 text-[12px] font-semibold text-slate-700 truncate">' + esc(window.__odOgrenciAd(ogrId)) + '</span>';
+          detay += '<span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full ' + (d === "yapildi" ? "bg-emerald-100 text-emerald-700" : d === "yapmadi" ? "bg-rose-100 text-rose-700" : d === "bekliyor" ? "bg-slate-100 text-slate-500" : "bg-amber-100 text-amber-700") + '">' + esc(e) + '</span>';
+          detay += '<button type="button" class="rounded-full border px-2.5 py-1 text-[10.5px] font-bold" style="' + (d === "yapildi" ? "background:#22c55e;color:#fff;border-color:#22c55e;" : "background:#fff;color:#15803d;border-color:#86efac;") + '" onclick="window.__odIsaretle(\'' + o.id + '\',\'' + ogrId + '\',\'yapildi\')">✓ Kontrol Edildi</button>';
+          detay += '<button type="button" class="rounded-full border px-2.5 py-1 text-[10.5px] font-bold" style="' + (d === "yapmadi" ? "background:#ef4444;color:#fff;border-color:#ef4444;" : "background:#fff;color:#b91c1c;border-color:#fecaca;") + '" onclick="window.__odIsaretle(\'' + o.id + '\',\'' + ogrId + '\',\'yapmadi\')">✗ Yapılmadı</button>';
+          detay += '</div>';
+        });
+        detay += '</div>';
+      }
+      var islem = '<div class="flex gap-1 justify-end">' +
+        '<button type="button" class="rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-700" onclick="window.__odToggle(\'' + o.id + '\')">' + (acik ? '▲ Kapat' : '▼ Aç') + '</button>' +
+        '<button type="button" class="rounded-lg border border-green-200 bg-green-50 px-2 py-1 text-[11px] font-bold text-green-700" onclick="window.__odWaOnizle(\'' + o.id + '\')"><i class="fa-brands fa-whatsapp mr-1"></i>WhatsApp ile Bildir</button>' +
+        '<button type="button" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-500" onclick="window.__odSil(\'' + o.id + '\')">🗑</button>' +
+        '</div>';
+      var ozet = '<span style="padding:2px 8px;border-radius:99px;background:' + oz.renk.bg + ';color:' + oz.renk.fg + ';font-weight:700;">Durum: ' + oz.etiket + '</span>' +
+        '<span style="padding:2px 8px;border-radius:99px;background:#f1f5f9;color:#475569;font-weight:700;">Toplam: ' + oz.toplam + '</span>' +
+        '<span style="padding:2px 8px;border-radius:99px;background:#dcfce7;color:#166534;font-weight:700;">Kontrol Edildi: ' + oz.yapildi + '</span>' +
+        '<span style="padding:2px 8px;border-radius:99px;background:#fee2e2;color:#991b1b;font-weight:700;">Yapılmadı: ' + oz.yapmadi + '</span>' +
+        '<span style="padding:2px 8px;border-radius:99px;background:#fef3c7;color:#92400e;font-weight:700;">Bekleyen: ' + oz.bekleyen + '</span>';
+
+      /* Masaüstü tablo satırı */
+      masaustu += '<tr class="border-b border-slate-100 hover:bg-slate-50/60 transition-colors align-top">';
+      masaustu += '<td class="px-3 py-2.5"><div class="text-[12px] font-bold text-slate-700">' + esc(o.sinif || "Bireysel") + '</div>' + (o.tip === "bireysel" ? '<div class="text-[10.5px] text-slate-400">Bireysel</div>' : '') + '</td>';
+      masaustu += '<td class="px-3 py-2.5"><div class="text-[12px] font-semibold text-slate-700">' + esc(baslik) + '</div><div class="text-[11px] text-slate-500">' + esc(o.konu || '') + '</div>' + (o.tur === "kitap" ? '<div class="text-[10.5px] text-amber-700">📖 ' + esc(o.kitapAdi || '') + (o.kitapSayfa ? ' · ' + esc(o.kitapSayfa) : '') + '</div>' : '') + '</td>';
+      masaustu += '<td class="px-3 py-2.5"><span class="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10.5px] font-bold text-slate-600 whitespace-nowrap">' + esc(turEtiket) + '</span></td>';
+      masaustu += '<td class="px-3 py-2.5 text-[11.5px] font-semibold text-slate-500 whitespace-nowrap" style="font-variant-numeric:tabular-nums">' + esc(o.olusturmaTarihi || '-') + '</td>';
+      masaustu += '<td class="px-3 py-2.5 text-[11.5px] font-semibold text-slate-500 whitespace-nowrap" style="font-variant-numeric:tabular-nums">' + (o.teslimTarihi ? esc(o.teslimTarihi) : '—') + '</td>';
+      masaustu += '<td class="px-3 py-2.5"><span class="inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold whitespace-nowrap" style="background:' + oz.renk.bg + ';color:' + oz.renk.fg + ';">' + esc(oz.etiket) + ' · ' + oz.yapildi + '/' + oz.toplam + '</span></td>';
+      masaustu += '<td class="px-3 py-2.5 no-print">' + islem + '</td>';
+      masaustu += '</tr>';
+      if (acik) {
+        masaustu += '<tr class="border-b border-slate-100 bg-slate-50/40"><td colspan="7" class="px-3 py-1">' + detay + '</td></tr>';
       }
 
-      html += '</div></div>';
+      /* Mobil kart */
+      mobil += '<div class="rounded-xl border border-slate-200 bg-white mb-2"><div class="p-3">';
+      mobil += '<div class="flex items-start justify-between gap-2"><div class="min-w-0">';
+      mobil += '<div class="flex items-center gap-2 flex-wrap"><span class="font-bold text-slate-800 text-[13px]">' + esc(o.sinif || "Bireysel") + '</span>';
+      mobil += '<span class="rounded-full px-2 py-0.5 text-[11px] font-bold bg-slate-100 text-slate-600">' + esc(baslik) + '</span>';
+      mobil += '<span class="rounded-full px-2 py-0.5 text-[10.5px] font-bold ' + (o.tur === "kitap" ? "bg-amber-100 text-amber-700" : "bg-slate-100 text-slate-500") + '">' + esc(turEtiket) + '</span></div>';
+      mobil += '<div class="text-[11px] text-slate-500 mt-0.5">' + esc(o.konu || '') + '</div>';
+      if (o.tur === "kitap") mobil += '<div class="text-[11px] text-amber-700">📖 ' + esc(o.kitapAdi || '') + (o.kitapSayfa ? ' · ' + esc(o.kitapSayfa) : '') + '</div>';
+      mobil += '<div class="text-[11px] text-slate-400 mt-0.5">Verildi: ' + esc(o.olusturmaTarihi || '-') + (o.teslimTarihi ? ' · Teslim: ' + esc(o.teslimTarihi) : '') + '</div>';
+      mobil += '</div></div>';
+      mobil += '<div class="flex flex-wrap gap-2 mt-2 text-[11px]">' + ozet + '</div>';
+      mobil += '<div class="mt-2">' + islem + '</div>';
+      mobil += detay + '</div></div>';
     });
+
+    if (masaustu) {
+      html += '<div class="hidden md:block overflow-x-auto rounded-xl border border-slate-200"><table class="w-full min-w-[900px] text-left border-collapse"><thead class="bg-slate-50"><tr>';
+      ["Sınıf", "Ders / Konu", "Tür", "Verildi", "Teslim", "Durum", "İşlem"].forEach(function (b) {
+        html += '<th class="px-3 py-2 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider whitespace-nowrap">' + b + '</th>';
+      });
+      html += '</tr></thead><tbody>' + masaustu + '</tbody></table></div>';
+    }
+    html += '<div class="md:hidden">' + mobil + '</div>';
 
     html += '</div>';
     el.innerHTML = html;
@@ -1364,13 +1650,16 @@
     geo: ["geo", "mat"]
   };
 
-  function __odOgretmenlerGetir(sinifAd) {
+  function __odOgretmenlerGetir(sinifSecim) {
     var veri = veriOku();
     var tum = veri.ogretmenler || [];
+    /* ODEV-COKLU-SINIF: tek sınıf adı ya da seçili sınıf dizisi kabul edilir. */
+    var hedefler = Array.isArray(sinifSecim) ? sinifSecim : (sinifSecim ? [sinifSecim] : []);
     return tum.filter(function (o) {
+      if (!hedefler.length) return false;
       var av = o.avail && o.avail.sinif ? o.avail.sinif : {};
       var siniflar = Object.keys(av).map(function (k) { return av[k]; });
-      return siniflar.indexOf(sinifAd) !== -1;
+      return hedefler.some(function (s) { return siniflar.indexOf(s) !== -1; });
     }).sort(function (a, b) { return (a.ad || '').localeCompare(b.ad || ''); });
   }
 
@@ -1422,9 +1711,9 @@
   }
 
   window.__odSinifDegisti = function () {
-    var s = document.getElementById("__odSinif");
-    if (!s) return;
-    __odOgretmenSelectDoldur("__odOgretmen", "__odDers", s.value);
+    var secili = window.__odSeciliSiniflar();
+    window.__odSinifSayacGuncelle();
+    __odOgretmenSelectDoldur("__odOgretmen", "__odDers", secili);
   };
 
   window.__odOgretmenDegisti = function () {
@@ -1456,7 +1745,7 @@
   });
 })();
 </script>
-<script src="takip-sistem.js?v=e8142b4a3852081f"></script>
+<script src="takip-sistem.js?v=a79f0915624acd34"></script>
 <!-- D67-OTOMATIK-YEDEK: D66 sarmalayıcısının EN DIŞINA kurulan IndexedDB yedek katmanı (en son yüklenir) -->
 <script src="depo-indexeddb.js?v=74e2a1d2990d26fd"></script>
 

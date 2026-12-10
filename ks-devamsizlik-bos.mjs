@@ -61,7 +61,7 @@ t("(a) boş öğrenci listesinde çağrı THROW ETMEZ", hata === null && typeof 
 t("(b) boş mesaj 'Henüz öğrenci kaydı yok' TAM 1 kez", !!bos && (bos.match(/Henüz öğrenci kaydı yok/g) || []).length === 1);
 t("(c) sayaç '0 öğrenci · oran işaretlenmiş dersler üzerinden'", !!bos && bos.includes("0 öğrenci · oran işaretlenmiş dersler üzerinden"));
 t("(d) tablo ve sticky sütun üretilmez (boş mesaj kartı)", !!bos && !bos.includes("<table") && !bos.includes("sticky left-0 z-30") && bos.includes("py-12 text-center"));
-t("(e) dönem filtreleri yine görünür (3 dönem butonu + 3 sekme = 6 aria-pressed)", !!bos && (bos.match(/aria-pressed=/g) || []).length === 6 && bos.includes("Tüm Zamanlar") && bos.includes("Son 30 Gün") && bos.includes("Bu Dönem"));
+t("(e) dönem filtreleri yine görünür (3 dönem butonu + 4 sekme = 7 aria-pressed)", !!bos && (bos.match(/aria-pressed=/g) || []).length === 7 && bos.includes("Tüm Zamanlar") && bos.includes("Son 30 Gün") && bos.includes("Bu Dönem"));
 t("(f) çıktıda 'NaN' ve 'undefined' YOK", !!bos && !/\bNaN\b/.test(bos) && !/\bundefined\b/.test(bos));
 t("(g) salt-okuma: JSON.stringify(DB) BİREBİR + localStorage anahtarı YOK", JSON.stringify(db()) === dbOnce && Object.keys(store).sort().join(",") === lsOnce, lsOnce + " → " + Object.keys(store).sort().join(","));
 t("(h) HTML idempotent (iki çağrı birebir)", !!bos && api.ekran() === bos);

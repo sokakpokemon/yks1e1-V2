@@ -1260,7 +1260,7 @@ function onayOnayla() { var cb = onayCb; onayKapat(); if (cb) cb(); }
    - Tab / Shift+Tab odak modalın içinde döner.
    - Escape: onay ve PNG penceresi kapanır; WhatsApp penceresi KAPANMAZ (D64 kuralı). */
 var __modalSonOdak = {};
-var MODAL_IDLERI = ["onayModal", "waModal", "pngModal", "ogrenciDetayModal"];
+var MODAL_IDLERI = ["onayModal", "waModal", "pngModal", "ogrenciDetayModal", "odWaModal"];
 function modalOdakElemanlari(el) {
   if (!el || !el.querySelectorAll) return [];
   var sec = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
@@ -1296,6 +1296,7 @@ function modalEscapeKapat(id) {
   if (id === "onayModal") { if (typeof onayKapat === "function") onayKapat(); return; }
   if (id === "pngModal") { if (typeof pngKapat === "function") pngKapat(); return; }
   if (id === "ogrenciDetayModal") { if (typeof ogrenciDetayKapat === "function") ogrenciDetayKapat(); return; }
+  if (id === "odWaModal") { if (typeof window.__odWaKapat === "function") window.__odWaKapat(); return; }
 }
 if (typeof document !== "undefined" && document.addEventListener) {
   document.addEventListener("keydown", function (e) {
@@ -1512,7 +1513,13 @@ var kartlar =
     kart("#ebf8ff", "#60a5fa", "fa-solid fa-users", "Aktif Öğrenci", ogrenciSayi, "takip edilen öğrenci · " + donemAlt()) +
     kart("#fefcbf", "#f59e0b", "fa-solid fa-calendar-check", c3Ad, planlanan, "planlanan ders sayısı") +
     kart("#faf5ff", "#a78bfa", "fa-solid fa-book-open", "Toplam Ders", tumArsiv, "tüm zamanlar") +
-    kart("#fffbeb", "#f59e0b", "fa-solid fa-clipboard-list", "Ek Ders", ekDerslerAktif.length, "sınıf ek dersi · " + donemAlt()); /* EKDERS-OZET-CSV-YAMASI: ayrı "Ek Ders" kategorisi */
+    kart("#fffbeb", "#f59e0b", "fa-solid fa-clipboard-list", "Ek Ders", ekDerslerAktif.length, "sınıf ek dersi · " + donemAlt()) + /* EKDERS-OZET-CSV-YAMASI: ayrı "Ek Ders" kategorisi */
+    (function () {
+      var geciken = gecikenOdevSayisi();
+      return geciken > 0
+        ? kart("#fff1f2", "#e11d48", "fa-solid fa-triangle-exclamation", "Geciken Ödev", geciken, "teslim tarihi geçti · hemen kontrol edin")
+        : kart("#f8fafc", "#94a3b8", "fa-solid fa-triangle-exclamation", "Geciken Ödev", 0, "geciken ödev yok");
+    })(); /* ODEV-GECIKEN: Bakış panosunda kırmızı uyarı kartı */
 
   // Ders dağılımı
   var dagilim = {}, sirali = [];
@@ -2035,6 +2042,40 @@ function ogrenciDetayKart(baslik, deger, alt, renk) {
     (alt ? '<div class="text-[10.5px] text-slate-400 font-semibold truncate">' + esc(alt) + '</div>' : '') +
   '</div>';
 }
+/* ODEV-GECMIS: ödev durumu Öğrenci Detay'da ve Bakış panosunda tek kaynaktan okunur. */
+function odevDurumEtiketi(d) {
+  return ({ bekliyor: "Verildi", yapildi: "Kontrol Edildi", yapmadi: "Yapılmadı", eksik: "Eksik", gec: "Geç" })[d] || String(d || "—");
+}
+function arsivOdevListesi() {
+  try {
+    var d = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+    if (d && typeof d === "object" && Array.isArray(d.odevler)) return d.odevler;
+  } catch (e) { /* bozuk kayıt: DB'ye düş */ }
+  return (DB && Array.isArray(DB.odevler)) ? DB.odevler : [];
+}
+function ogrenciOdevKayitlari(ogrenciId) {
+  if (!ogrenciId) return [];
+  var liste = arsivOdevListesi().filter(function (o) {
+    return o && o.durumlar && Object.prototype.hasOwnProperty.call(o.durumlar, ogrenciId);
+  }).map(function (o) {
+    return { odev: o, durum: o.durumlar[ogrenciId] };
+  });
+  liste.sort(function (a, b) {
+    return String((b.odev && b.odev.olusturmaTarihi) || "").localeCompare(String((a.odev && a.odev.olusturmaTarihi) || ""));
+  });
+  return liste;
+}
+/* Geciken = teslim tarihi geçmiş ve öğrenci durumu hâlâ "bekliyor" (Verildi). */
+function gecikenOdevSayisi() {
+  var bugun = todayKey();
+  var n = 0;
+  arsivOdevListesi().forEach(function (o) {
+    if (!o || !o.teslimTarihi || !o.durumlar) return;
+    if (String(o.teslimTarihi) >= bugun) return;
+    Object.keys(o.durumlar).forEach(function (id) { if (o.durumlar[id] === "bekliyor") n++; });
+  });
+  return n;
+}
 function ogrenciDetayIcerikHTML(ogrenciId) {
   var o = DB.ogrenciler.filter(function (x) { return x.id === ogrenciId; })[0] || null;
   var ad = o ? o.ad : "";
@@ -2072,6 +2113,57 @@ function ogrenciDetayIcerikHTML(ogrenciId) {
       '<div class="text-[11px] text-slate-400 mt-0.5">Eksik konu: ' + esc(l.konu || "—") + '</div>' +
     '</div>';
   }).join("");
+  var odKayitlar = ogrenciOdevKayitlari(ogrenciId);
+  var odSayac = { yapildi: 0, yapmadi: 0 };
+  odKayitlar.forEach(function (k) {
+    if (k.durum === "yapildi") odSayac.yapildi++;
+    else if (k.durum === "yapmadi" || k.durum === "eksik") odSayac.yapmadi++;
+  });
+  function odRenk(d) {
+    if (d === "yapildi") return "bg-emerald-50 text-emerald-700";
+    if (d === "yapmadi") return "bg-rose-50 text-rose-700";
+    if (d === "eksik") return "bg-amber-50 text-amber-700";
+    if (d === "gec") return "bg-orange-50 text-orange-700";
+    return "bg-slate-100 text-slate-500";
+  }
+  function odKonu(o) {
+    var k = o.konu || "—";
+    if (o.tur === "kitap") k += " · Kitap: " + (o.kitapAdi || "-") + (o.kitapSayfa ? " · " + o.kitapSayfa : "");
+    return k;
+  }
+  var odSatirlar = odKayitlar.map(function (k) {
+    var o = k.odev;
+    return '<tr class="border-t border-slate-100 align-top">' +
+      '<td class="py-2 pr-2 whitespace-nowrap text-[11.5px] font-semibold text-slate-600">' + esc(fmtTR(o.olusturmaTarihi)) + '</td>' +
+      '<td class="py-2 pr-2 text-[11.5px] text-slate-600">' + esc(o.ders || "—") + '</td>' +
+      '<td class="py-2 pr-2 text-[11.5px] text-slate-600">' + esc(odKonu(o)) + '</td>' +
+      '<td class="py-2 pr-2 whitespace-nowrap text-[11.5px] text-slate-500">' + esc(o.teslimTarihi ? fmtTR(o.teslimTarihi) : "—") + '</td>' +
+      '<td class="py-2 text-right"><span class="inline-flex items-center whitespace-nowrap rounded-full ' + odRenk(k.durum) + ' font-bold px-2 py-0.5">' + esc(odevDurumEtiketi(k.durum)) + '</span></td>' +
+    '</tr>';
+  }).join("");
+  var odMobil = odKayitlar.map(function (k) {
+    var o = k.odev;
+    return '<div class="rounded-xl border border-slate-100 px-3 py-2.5">' +
+      '<div class="flex items-start justify-between gap-2">' +
+        '<span class="text-[11.5px] font-bold text-slate-600">' + esc(fmtTR(o.olusturmaTarihi)) + '</span>' +
+        '<span class="inline-flex items-center whitespace-nowrap rounded-full ' + odRenk(k.durum) + ' font-bold px-2 py-0.5">' + esc(odevDurumEtiketi(k.durum)) + '</span>' +
+      '</div>' +
+      '<div class="mt-1 text-[12px] font-bold text-slate-800">' + esc(o.ders || "—") + '</div>' +
+      '<div class="text-[11px] text-slate-500">' + esc(odKonu(o)) + '</div>' +
+      '<div class="text-[11px] text-slate-400 mt-0.5">Teslim: ' + esc(o.teslimTarihi ? fmtTR(o.teslimTarihi) : "—") + '</div>' +
+    '</div>';
+  }).join("");
+  var odevBolum = '<div class="mt-4 rounded-xl border border-slate-100 overflow-hidden">' +
+    '<div class="px-3.5 py-2.5 bg-slate-50/80 border-b border-slate-100 flex flex-wrap items-center justify-between gap-1">' +
+      '<h4 class="text-[11.5px] font-extrabold uppercase tracking-wide text-slate-500"><i class="fa-solid fa-book-open mr-1"></i>Ödev Geçmişi</h4>' +
+      '<span class="text-[11px] font-semibold text-slate-400 whitespace-nowrap">' + odKayitlar.length + ' kayıt · ' + odSayac.yapildi + ' yapıldı · ' + odSayac.yapmadi + ' yapılmadı</span>' +
+    '</div>' +
+    (odKayitlar.length
+      ? '<div class="md:hidden p-3 space-y-2">' + odMobil + '</div>' +
+        '<div class="hidden md:block overflow-x-auto px-3.5 pb-2"><table class="w-full min-w-[480px] text-left"><thead><tr class="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">' +
+        '<th class="py-2 pr-2">Verildi</th><th class="py-2 pr-2">Ders</th><th class="py-2 pr-2">Konu / Kitap</th><th class="py-2 pr-2">Teslim</th><th class="py-2 text-right">Durum</th></tr></thead><tbody>' + odSatirlar + '</tbody></table></div>'
+      : '<p class="text-[12px] text-slate-400 text-center py-6">Bu öğrenciye verilmiş ödev yok.</p>') +
+  '</div>';
   var tablo = '<div class="rounded-xl border border-slate-100 overflow-hidden">' +
     '<div class="px-3.5 py-2.5 bg-slate-50/80 border-b border-slate-100 flex items-center justify-between gap-2">' +
       '<h4 class="text-[11.5px] font-extrabold uppercase tracking-wide text-slate-500"><i class="fa-solid fa-clock-rotate-left mr-1"></i>Birebir Ders Geçmişi</h4>' +
@@ -2086,7 +2178,7 @@ function ogrenciDetayIcerikHTML(ogrenciId) {
   return '<div class="flex items-center gap-3 mb-4">' + avatar(ad, 0) +
     '<div class="min-w-0"><div class="text-[14px] font-bold text-slate-900 truncate">' + esc(ad) + '</div>' +
     '<div class="text-[11px] text-slate-400">' + esc((o && o.sinif) ? o.sinif : "Sınıf yok") + '</div></div></div>' +
-    kartlar + tablo;
+    kartlar + tablo + odevBolum;
 }
 function ogrenciDetayAc(id) {
   var o = DB.ogrenciler.filter(function (x) { return x.id === id; })[0] || null;
@@ -7949,7 +8041,9 @@ window.__karneAc = function (ogrId) {
     durum: "yapilan",     /* yapilan (varsayılan) | yapildi | gelmedi | planlandi | tumu */
     bas: "",
     bit: "",
-    donem: "buDonem"      /* son30 | buDonem | tum */
+    donem: "buDonem",     /* son30 | buDonem | tum */
+    /* ÖZEL-RAPOR: kullanıcı hangi veri türlerinin çıktıya gireceğini seçer. */
+    ozel: { birebir: true, odev: true, sinav: false, gorusme: false, sadeceYapilan: false, bas: "", bit: "" }
   });
 
   var DURUM_ETIKET = {
@@ -8060,7 +8154,8 @@ window.__karneAc = function (ogrId) {
     var sekmeler = [
       { k: "liste", ad: "Ders Listesi", ikon: "fa-solid fa-table-list" },
       { k: "devamsizlik", ad: "Devamsızlık Raporu", ikon: "fa-solid fa-user-clock" },
-      { k: "numara", ad: "Eksik Numaralar", ikon: "fa-solid fa-phone-slash" }
+      { k: "numara", ad: "Eksik Numaralar", ikon: "fa-solid fa-phone-slash" },
+      { k: "ozel", ad: "Özel Rapor Oluştur", ikon: "fa-solid fa-sliders" }
     ];
     return '<div class="flex flex-wrap gap-2 mb-4 no-print">' + sekmeler.map(function (s) {
       var aktif = RP.bolum === s.k;
@@ -8244,10 +8339,158 @@ window.__karneAc = function (ogrId) {
       "</div>";
   }
 
+  /* ===== ÖZEL RAPOR: seçilen veri türleri + tarih aralığı → tek CSV =====
+     SALT OKUNUR: arşivi okur, hiçbir kaydı değiştirmez. Sütunlar tüm türler için ortaktır. */
+  function rpArsiv() {
+    try {
+      var d = JSON.parse(localStorage.getItem(LS_KEY) || "{}");
+      if (d && typeof d === "object" && Array.isArray(d.dersler)) return d;
+    } catch (e) { /* bozuk kayıt: DB'ye düş */ }
+    return DB || {};
+  }
+  function rpOzelTarihte(tarih) {
+    var bas = RP.ozel.bas, bit = RP.ozel.bit;
+    if (!tarih) return !(bas || bit);
+    if (bas && tarih < bas) return false;
+    if (bit && tarih > bit) return false;
+    return true;
+  }
+  function rpSinavEtiket(d) {
+    var x = (d && typeof d === "object") ? d.durum : d;
+    return ({ geldi: "Geldi", gelmedi: "Gelmedi", gec: "Geç", iptal: "İptal" })[x] || String(x || "—");
+  }
+  function rpOzelVeri() {
+    var arsiv = rpArsiv();
+    var ml = rpAdHaritasi();
+    var oListe = (Array.isArray(arsiv.ogrenciler) && arsiv.ogrenciler.length) ? arsiv.ogrenciler : (DB.ogrenciler || []);
+    var oAd = {};
+    oListe.forEach(function (o) { if (o && o.id) oAd[o.id] = rpKisiAd(o); });
+    function sinifOf(id) {
+      var o = oListe.filter(function (x) { return x.id === id; })[0];
+      return (o && o.sinif) || "";
+    }
+    var satirlar = [];
+
+    if (RP.ozel.birebir) {
+      (Array.isArray(arsiv.dersler) ? arsiv.dersler : []).forEach(function (l) {
+        if (!l || !l.tarih || !rpOzelTarihte(l.tarih)) return;
+        if (RP.ozel.sadeceYapilan && durumBirlesik(l) !== "yapildi") return; /* YALNIZ-YAPILAN: Planlandı/Gelmedi çıktıya girmez */
+        satirlar.push(["Birebir Ders", l.tarih, l.saat || "", oAd[l.ogrenciId] || l.ogrenciAd || "—", sinifOf(l.ogrenciId),
+          rpOgretmenAd(l, ml), rpDersAd(l), l.konu || "", (DURUM_ETIKET[durumBirlesik(l)] || DURUM_ETIKET.planlandi)[0]]);
+      });
+    }
+    if (RP.ozel.odev) {
+      (Array.isArray(arsiv.odevler) ? arsiv.odevler : []).forEach(function (o) {
+        if (!o || !o.durumlar) return;
+        var tarih = o.olusturmaTarihi || "";
+        if (!rpOzelTarihte(tarih)) return;
+        Object.keys(o.durumlar).forEach(function (ogrId) {
+          var d = o.durumlar[ogrId];
+          var konu = o.konu || "";
+          if (o.tur === "kitap") konu += (konu ? " · " : "") + "Kitap: " + (o.kitapAdi || "-") + (o.kitapSayfa ? " · " + o.kitapSayfa : "");
+          satirlar.push([o.tur === "kitap" ? "Kitap Kontrolü" : "Ödev", tarih, "", oAd[ogrId] || "—", sinifOf(ogrId),
+            o.ogretmen || "", o.ders || "", konu, ({ bekliyor: "Verildi", yapildi: "Kontrol Edildi", yapmadi: "Yapılmadı", eksik: "Eksik", gec: "Geç" })[d] || "Verildi"]);
+        });
+      });
+    }
+    if (RP.ozel.sinav) {
+      var sy = arsiv.sinavYoklamalari || {};
+      Object.keys(sy).forEach(function (t) {
+        if (!rpOzelTarihte(t)) return;
+        var sinifHarita = sy[t] || {};
+        Object.keys(sinifHarita).forEach(function (sinif) {
+          var kayitlar = sinifHarita[sinif] || {};
+          Object.keys(kayitlar).forEach(function (ogrId) {
+            satirlar.push(["Sınav Yoklaması", t, "", oAd[ogrId] || "—", sinif, "", "Sınav", "", rpSinavEtiket(kayitlar[ogrId])]);
+          });
+        });
+      });
+    }
+    if (RP.ozel.gorusme) {
+      (Array.isArray(arsiv.gorusmeler) ? arsiv.gorusmeler : []).forEach(function (g) {
+        if (!g) return;
+        var tarih = g.tarih || "";
+        if (!rpOzelTarihte(tarih)) return;
+        var tur = ({ ogrenci: "Öğrenci Görüşmesi", veli: "Veli Görüşmesi", sikayet: "Şikayet" })[g.tur] || "Görüşme";
+        satirlar.push([tur, tarih, "", oAd[g.ogrId] || "—", sinifOf(g.ogrId), g.veliAd || "", "", g.not || "", g.oncelik === "acil" ? "Acil" : g.oncelik === "onemli" ? "Önemli" : "Normal"]);
+      });
+    }
+    satirlar.sort(function (a, b) {
+      return String(b[1] || "").localeCompare(String(a[1] || "")) || String(b[2] || "").localeCompare(String(a[2] || ""));
+    });
+    return satirlar;
+  }
+
+  function rpOzelHTML() {
+    var secenekler = [
+      { k: "birebir", ad: "Birebir Dersler", ikon: "fa-solid fa-chalkboard-user" },
+      { k: "odev", ad: "Ödevler / Kitap Kontrolü", ikon: "fa-solid fa-book-open" },
+      { k: "sinav", ad: "Sınav Yoklaması", ikon: "fa-solid fa-clipboard-check" },
+      { k: "gorusme", ad: "Görüşmeler", ikon: "fa-solid fa-comments" }
+    ];
+    var secimler = secenekler.map(function (s) {
+      var acik = !!RP.ozel[s.k];
+      return '<label class="flex items-center gap-2.5 rounded-xl border px-3 py-2.5 cursor-pointer transition-colors ' +
+        (acik ? "border-teal-300 bg-teal-50/70" : "border-slate-200 bg-white hover:border-teal-200") + '">' +
+        '<input type="checkbox" ' + (acik ? "checked" : "") + ' onchange="window.__rpOzelSec(\'' + s.k + '\',this.checked)" class="w-4 h-4 accent-teal-600" />' +
+        '<i class="' + s.ikon + ' text-[12px] ' + (acik ? "text-teal-600" : "text-slate-400") + '"></i>' +
+        '<span class="text-[12.5px] font-bold ' + (acik ? "text-teal-800" : "text-slate-600") + '">' + s.ad + '</span></label>';
+    }).join("");
+    var toplam = rpOzelVeri().length;
+    return '<div class="rounded-2xl border border-slate-200 bg-white p-3.5 md:p-4">' +
+      '<div class="flex items-center gap-2 mb-3">' +
+        '<span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="fa-solid fa-sliders text-[13px]"></i></span>' +
+        '<div><h4 class="text-[13.5px] font-extrabold text-slate-800 leading-tight">Özel Rapor Oluştur</h4><p class="text-[11px] text-slate-400">Hangi verilerin çıktıya gireceğini siz seçin; tarih aralığı isteğe bağlı.</p></div></div>' +
+      '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">' + secimler + '</div>' +
+      '<label class="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 cursor-pointer mb-3 hover:border-teal-200">' +
+        '<input type="checkbox" ' + (RP.ozel.sadeceYapilan ? "checked" : "") + ' onchange="window.__rpOzelYalniz(this.checked)" class="w-4 h-4 accent-teal-600" />' +
+        '<span class="text-[12.5px] font-bold text-slate-600">Sadece Yapılan Birebir Dersler</span>' +
+      '</label>' +
+      '<div class="grid grid-cols-2 gap-2 mb-3">' +
+        '<div><label class="' + BASLIK_SINIF + '" for="rpOzelBas">Başlangıç</label><input id="rpOzelBas" type="date" value="' + esc(RP.ozel.bas) + '" onchange="window.__rpOzelTarih(\'bas\',this.value)" class="' + SECIM_SINIF + '" /></div>' +
+        '<div><label class="' + BASLIK_SINIF + '" for="rpOzelBit">Bitiş</label><input id="rpOzelBit" type="date" value="' + esc(RP.ozel.bit) + '" onchange="window.__rpOzelTarih(\'bit\',this.value)" class="' + SECIM_SINIF + '" /></div>' +
+      '</div>' +
+      '<p class="text-[11px] text-slate-400 mb-3"><i class="fa-solid fa-circle-info mr-1 text-indigo-400"></i>Seçilen ' + secenekler.filter(function (s) { return RP.ozel[s.k]; }).length + ' veri türünde <b>' + toplam + '</b> satır hazır. Tarih boşsa tüm kayıtlar girer.</p>' +
+      '<div class="flex flex-wrap gap-1.5">' +
+        '<button type="button" onclick="window.__rpOzelCsv()" class="rounded-full border border-teal-200 bg-teal-50 px-3.5 py-2 text-[12px] font-bold text-teal-700 hover:bg-teal-100 transition-colors"><i class="fa-solid fa-file-csv mr-1"></i>Rapor İndir (CSV)</button>' +
+        '<button type="button" onclick="window.__rpOzelTum()" class="rounded-full border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-slate-500 hover:border-teal-300 hover:text-teal-700 transition-colors">Tümünü Seç</button>' +
+      '</div></div>';
+  }
+
+  window.__rpOzelSec = function (k, v) {
+    if (["birebir", "odev", "sinav", "gorusme"].indexOf(k) < 0) return;
+    RP.ozel[k] = !!v;
+    rpCiz();
+  };
+  window.__rpOzelYalniz = function (v) {
+    RP.ozel.sadeceYapilan = !!v;
+    rpCiz();
+  };
+  window.__rpOzelTarih = function (k, v) {
+    if (k !== "bas" && k !== "bit") return;
+    var bas = k === "bas" ? v : RP.ozel.bas;
+    var bit = k === "bit" ? v : RP.ozel.bit;
+    if (bas && bit && bas > bit) { if (typeof toast === "function") toast("Başlangıç tarihi bitiş tarihinden sonra olamaz.", "uyari"); rpCiz(); return; }
+    RP.ozel[k] = v;
+    rpCiz();
+  };
+  window.__rpOzelTum = function () {
+    RP.ozel.birebir = true; RP.ozel.odev = true; RP.ozel.sinav = true; RP.ozel.gorusme = true;
+    rpCiz();
+  };
+  window.__rpOzelCsv = function () {
+    var satirlar = rpOzelVeri();
+    if (!satirlar.length) { if (typeof toast === "function") toast("Seçilen verilerde kayıt yok — tür veya tarih aralığını değiştirin.", "uyari"); return; }
+    csvIndir("yks-ozel-rapor-" + todayKey() + ".csv",
+      ["Kayıt Türü", "Tarih", "Saat", "Öğrenci", "Sınıf", "Öğretmen / Veli", "Ders", "Konu / Açıklama", "Durum"], satirlar);
+    if (typeof toast === "function") toast("Özel rapor indirildi ✓ (" + satirlar.length + " satır)");
+  };
+
   window.__rpEkran = function () {
     var icerik;
     if (RP.bolum === "devamsizlik") icerik = rpDevamsizlikHTML();
     else if (RP.bolum === "numara") icerik = rpNumaraHTML();
+    else if (RP.bolum === "ozel") icerik = rpOzelHTML();
     else icerik = rpListeHTML();
     return '<div id="rpKok">' +
       '<div class="rounded-2xl border border-slate-200 bg-white p-4 md:p-5 mb-3">' +
@@ -8269,7 +8512,7 @@ window.__karneAc = function (ogrId) {
   }
 
   window.__rpSekme = function (b) {
-    if (["liste", "devamsizlik", "numara"].indexOf(b) < 0) return;
+    if (["liste", "devamsizlik", "numara", "ozel"].indexOf(b) < 0) return;
     RP.bolum = b;
     rpCiz();
   };
