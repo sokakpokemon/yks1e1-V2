@@ -2874,6 +2874,21 @@ export const elleVakaAdlari = {
       "ayarTab çıktısında 'NaN' YOK",
       "ks-cakisma-raporu.mjs test.mjs'te tam 1 kez"
    ],
+   "ks-devamsizlik-bos.mjs": [
+      "boot hatasız (app.js + window.__rpEkran yüzeyi)",
+      "(a) boş öğrenci listesinde çağrı THROW ETMEZ",
+      "(b) boş mesaj 'Henüz öğrenci kaydı yok' TAM 1 kez",
+      "(c) sayaç '0 öğrenci · oran işaretlenmiş dersler üzerinden'",
+      "(d) tablo ve sticky sütun üretilmez (boş mesaj kartı)",
+      "(e) dönem filtreleri yine görünür (3 dönem butonu + 3 sekme = 6 aria-pressed)",
+      "(f) çıktıda 'NaN' ve 'undefined' YOK",
+      "(g) salt-okuma: JSON.stringify(DB) BİREBİR + localStorage anahtarı YOK",
+      "(h) HTML idempotent (iki çağrı birebir)",
+      "kart başlığı 'Devamsızlık Raporu' TAM 1 kez (sekme etiketiyle BİRLİKTE 2)",
+      "(i) öğrenci var + ders yok → 1 satır, '0' toplam ve oran '—' (çökme yok)",
+      "(j) 'Son 30 Gün' filtresinde de boş mesaj korunur",
+      "(k) ks-devamsizlik-bos.mjs test.mjs'te tam 1 kez"
+   ],
    "ks-birebir-katilim.mjs": [
       "boot hatasız",
       "alan yok → planlandi (eski kayıt bozulmaz)",

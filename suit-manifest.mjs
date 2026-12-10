@@ -63,6 +63,7 @@ export const manifest = {
   "ks-grup-uye-yaz.mjs": 49, /* D37-HUCRE-GRUP +6 → 31 (havuz kartı DOM yerleşimi: TEK dış grid hücresi); D38-UYE-BUTON-TOGGLE +5 → 36 (buton aç/kapa); D39-UYE-ARAMA +13 → 49 (editörde öğrenci arama) */
   "ks-d35-ad-sinif.mjs": 26,
   "ks-cakisma-raporu.mjs": 33, /* D63-CAKISMA-RAPORU: Öğrenci Saat Çakışma Raporu (salt-okuma) — 33 assertion (elle sayım koşumla birebir) */
+  "ks-devamsizlik-bos.mjs": 13, /* DEVAMSIZLIK-BOS-DURUM: Rapor Merkezi › Devamsızlık Raporu boş liste — çökme yok · boş mesaj TAM 1 kez · tablo/sticky yok · dönem filtreleri · salt-okuma · idempotent */
   "ks-dis-liste.mjs": 38, /* D61-DIS-LISTE: "Dış Liste Yükle" toplu içe aktarma (ayraç otomatik · başlık normalizasyonu · dosya düzeyi zorunlu kolon hatası · satır düzeyi boş Ad · sayaçlar · boş hücre ezmez · sinifProg'a anahtar açılmaz · Geri Al snapshot · idempotent bölüm · disListeTetik) */
 };
 

@@ -1,6 +1,5 @@
 import { vlyPlugin } from "@vly-ai/integrations";
 import tailwindcss from "@tailwindcss/vite";
-import react from "@vitejs/plugin-react";
 import path from "path";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
@@ -80,7 +79,6 @@ export default defineConfig({
         }
       },
     },
-    react(),
     vlyPlugin(),
     tailwindcss(),
   ],
@@ -88,10 +86,6 @@ export default defineConfig({
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
-    // Force a single copy of React across all packages (including vlyPlugin).
-    // Without this, @vly-ai/integrations can resolve its own React copy, which
-    // triggers "Invalid hook call" errors at runtime.
-    dedupe: ["react", "react/jsx-runtime", "react-dom", "react-dom/client"],
   },
   build: {
     // Enable source maps for better debugging (disable in production if needed)
@@ -122,13 +116,6 @@ export default defineConfig({
     // Only scan the app entry HTML; avoids crawling unrelated *.html files
     // if a legacy snapshot accidentally contains leaked package folders.
     entries: ['index.html'],
-    include: [
-      'react',
-      'react/jsx-runtime',
-      'react-dom',
-      'react-dom/client',
-      'framer-motion',
-    ],
   },
   // Performance hints
   server: {
