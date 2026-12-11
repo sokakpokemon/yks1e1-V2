@@ -1,0 +1,21 @@
+boot hatasız (takvim rozeti + aylık rapor fonksiyonları)
+Izgara: gün başına yapıldı / gelmedi sayıları
+Rozet metni 'yapıldı/toplam' (2/2 · 0/2 · 1/1)
+Renk tonu: tamamı yapıldı → yeşil, gelmedi var → kırmızı
+Rozet ipucu yapıldı/gelmedi/toplam sayılarını yazar
+Lejant: Yapıldı / Gelmedi var / Planlandı
+TYT: son 3 deneme ortalaması 90 · son denemeye göre -10 net
+AYT ayrı hesaplanır: 2 deneme ortalaması 47 · değişim +6
+Tek denemede değişim null (uydurma değer yok)
+Öğrenci detayında özet panel: Son 3 Ortalama + Son denemeye göre değişim
+Aylık rapor: başlık + öğrenci + ay + katılım kartları
+Aylık rapor takvimi: gün rozetleri ve katılım renkleri
+Aylık rapor: yalnız o ayki deneme netleri
+Aylık rapor: son 3 ortalama ve değişim satırı
+Aylık rapor: boş ayda deneme yok mesajı ve sıfır katılım
+Aksiyon çubuğunda 'Aylık Veli Raporu' + PNG penceresinde ay seçici çubuğu
+Seçici çubuğu: öğrenci seçimi + ay gezinme + Yazdır/PDF
+Önceki ay: rapor Kasım 2026'ya geçer ve yeniden çizilir
+PDF: ayrı yazdırma penceresi açılır ve print çağrılır
+Ayna kopyalar: rozet + istatistik + aylık rapor üç kopyada
+ks-veli-raporu.mjs test.mjs'te tam 1 kez

@@ -466,6 +466,8 @@
       <button onclick="pngYakala()" class="rounded-full bg-teal-500 hover:bg-teal-600 text-white text-xs font-bold px-4 py-2 shadow"><i class="fa-solid fa-download mr-1"></i>Tekrar İndir</button>
       <button onclick="pngKapat()" class="rounded-full bg-white text-slate-600 text-xs font-bold px-3 py-2 shadow"><i class="fa-solid fa-xmark"></i></button>
     </div>
+    <!-- AYLIK-VELI-RAPORU: öğrenci/ay seçici çubuğu (yalnız aylık raporda görünür, görsele girmez) -->
+    <div id="ayRaporBar" class="hidden sticky top-[52px] left-0 z-40 w-full bg-white/95 backdrop-blur px-2 py-1.5 border-b border-slate-100 no-print"></div>
     <div id="pngRapor"></div>
   </div>
 </div>
@@ -489,7 +491,7 @@
 <!-- ============ BİLDİRİM ============ -->
 <div id="toastAlan" role="status" aria-live="polite" aria-atomic="true" class="no-print fixed bottom-5 right-5 z-[60] flex flex-col gap-2 items-end"></div>
 
-<script src="app.js?v=357e2ab47aaf8112"></script>
+<script src="app.js?v=31e5d23b6c5cad72"></script>
 
 <script>
 /* ============ TAKİP SEKME DESTEĞİ — SINIF BAZLI YOKLAMA (eklendi — mevcut fonksiyonlara dokunmaz) ============ */
@@ -1888,6 +1890,37 @@
       return { id: k.id, tarih: k.tarih, ad: k.ad, tur: k.tur, net: Number(k.toplamNet) || 0 };
     });
   };
+  /* Deneme istatistikleri: son 3 deneme ortalaması + son denemeye göre net değişimi.
+     Sınav türü ayrı hesaplanır (TYT / AYT) — karışık ortalama yanıltıcı olur. */
+  window.__dsOgrenciOzet = function (ogrenciId) {
+    var kayitlar = window.__dsOgrenciNetler(ogrenciId).slice().reverse(); /* eski → yeni */
+    var sonuc = { tyt: null, ayt: null };
+    ["tyt", "ayt"].forEach(function (tur) {
+      var dizi = kayitlar.filter(function (k) { return k.tur === tur; });
+      if (!dizi.length) return;
+      var son3 = dizi.slice(-3);
+      var toplam = 0;
+      son3.forEach(function (k) { toplam += k.net; });
+      var degisim = dizi.length >= 2 ? Math.round((dizi[dizi.length - 1].net - dizi[dizi.length - 2].net) * 100) / 100 : null;
+      sonuc[tur] = {
+        adet: dizi.length, son: dizi[dizi.length - 1].net,
+        ortalama: Math.round((toplam / son3.length) * 100) / 100,
+        degisim: degisim
+      };
+    });
+    return sonuc;
+  };
+  function __dsOzetKart(etiket, d) {
+    if (!d) return "";
+    var deg = d.degisim == null ? "—" : (d.degisim > 0 ? "+" : "") + d.degisim;
+    var degRenk = d.degisim == null ? "text-slate-400" : d.degisim > 0 ? "text-emerald-600" : d.degisim < 0 ? "text-rose-600" : "text-slate-500";
+    return '<div class="rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2">' +
+      '<div class="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">' + esc(etiket) + ' · Son 3 Ortalama</div>' +
+      '<div class="text-[18px] font-extrabold text-slate-900 leading-tight" style="font-variant-numeric:tabular-nums">' + esc(String(d.ortalama)) + '</div>' +
+      '<div class="text-[10.5px] font-semibold ' + degRenk + '">Son denemeye göre: ' + esc(deg) + ' net</div>' +
+      '<div class="text-[10px] text-slate-400 font-semibold">Son net: ' + esc(String(d.son)) + ' · ' + esc(String(d.adet)) + ' deneme</div>' +
+    '</div>';
+  }
   window.__dsOgrenciBolumHTML = function (ogrenciId) {
     if (ogrenciId) __dsSonDetayOgr = ogrenciId;
     var kayitlar = window.__dsOgrenciNetler(ogrenciId);
@@ -1907,7 +1940,9 @@
         '<td class="py-2 text-right text-[12px] font-extrabold text-teal-700" style="font-variant-numeric:tabular-nums">' + esc(String(k.net)) + '</td>' +
       '</tr>';
     }).join("");
-    return baslik +
+    var oz = window.__dsOgrenciOzet(ogrenciId);
+    var ozetHTML = '<div class="grid grid-cols-2 gap-2 px-3.5 pt-3">' + __dsOzetKart("TYT", oz.tyt) + __dsOzetKart("AYT", oz.ayt) + '</div>';
+    return baslik + ozetHTML +
       '<div class="px-3.5 pt-3">' +
         '<p class="text-[10.5px] font-bold uppercase tracking-wide text-slate-400 mb-1">Net Gelişim Grafiği</p>' +
         '<div style="position:relative;height:220px"><canvas id="__dsOgrGrafik" role="img" aria-label="Net gelişim grafiği"></canvas></div>' +

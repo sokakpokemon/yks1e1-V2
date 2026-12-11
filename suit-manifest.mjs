@@ -69,6 +69,7 @@ export const manifest = {
   "ks-ogrenci-detay.mjs": 19, /* OGRENCI-DETAY: öğrenci detay modalı — kayıt seçimi (aktif dönem + grup üyesi) · sıra (yeni→eski) · özet/oran · salt-okunur HTML · Escape · göz ikonu · boş hücre yönlendirmesi · üç index.html · süit kaydı */
   "ks-deneme-sinavi.mjs": 23, /* DENEME-SINAVI: Takip › Deneme Sınavı alt sekmesi · TYT/AYT ders listeleri · Net + otomatik Boş · form/doğrulama · localStorage kaydı · liste+filtre · Chart.js net gelişim grafiği · üç index.html · süit kaydı */
   "ks-aylik-takvim.mjs": 20, /* AYLIK-TAKVIM + DENEME-DETAY: görünüm değiştirici (Haftalık|Aylık) · Pzt başlangıçlı 7 kolonlu ızgara · gün rozeti (iptal/başka dönem hariç) · bugün vurgusu · önceki/sonraki ay · güne tıklayınca gün listesi · mobil kutu ölçüleri · Öğrenci Detay › Deneme Sınavları (tablo + Net Gelişim Grafiği) · üç kopya · süit kaydı */
+  "ks-veli-raporu.mjs": 21, /* VELI-RAPORU: takvim rozeti (yapıldı/toplam · renk · ipucu · lejant) · deneme istatistiği (son 3 ortalama · değişim · TYT/AYT ayrı · tek deneme) · Aylık Veli Raporu (takvim + deneme + katılım) · seçici/PNG/PDF · üç kopya · süit kaydı */
   "ks-odev-kitap-rapor.mjs": 40, /* ODEV-KITAP-RAPOR: çoklu sınıf · ödev türü/kitap · durum etiketleri ve özeti · tek tık işaretleme · wa.me WhatsApp bildirimi (API yok) · Özel Rapor sekmesi ve CSV · üç index.html · süit kaydı */
 };
 

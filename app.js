@@ -5330,7 +5330,7 @@ function takvimGorunum(g) {
 }
 /* Izgara verisi: Pzt başlangıçlı 7 kolon · baştaki/sondaki boşluklar null ·
    her gün için o gün planlanmış (iptal olmayan) birebir ders sayısı. */
-function ayGridVerisi(anchorKey) {
+function ayGridVerisi(anchorKey, kayitlar) {
   var ham = String(anchorKey || todayKey()).slice(0, 7) + "-01";
   var a = fromKey(ham) || fromKey(todayKey());
   var yil = a.getFullYear(), ay = a.getMonth();
@@ -5338,18 +5338,25 @@ function ayGridVerisi(anchorKey) {
   var bosluk = (ilk.getDay() + 6) % 7; /* Pzt=0, Paz=6 */
   var gunSayisi = new Date(yil, ay + 1, 0).getDate();
   var bugun = todayKey();
+  var kaynak = Array.isArray(kayitlar) ? kayitlar : aktifDonemKayitlari(DB.dersler);
   var sayim = {};
-  aktifDonemKayitlari(DB.dersler).forEach(function (l) {
-    if (!l || l.durum === "iptal" || !l.tarih) return;
+  kaynak.forEach(function (l) {
+    if (!l || !l.tarih) return;
     var t = String(l.tarih);
     if (t.slice(0, 7) !== ham.slice(0, 7)) return;
-    sayim[t] = (sayim[t] || 0) + 1;
+    if (!dersDurumGorunur(l)) return;
+    var s = sayim[t] || (sayim[t] = { toplam: 0, yapildi: 0, gelmedi: 0 });
+    s.toplam++;
+    var d = durumBirlesik(l);
+    if (d === "yapildi") s.yapildi++;
+    else if (d === "gelmedi") s.gelmedi++;
   });
   var hucreler = [];
   for (var b = 0; b < bosluk; b++) hucreler.push(null);
   for (var g = 1; g <= gunSayisi; g++) {
     var k = aylikGunKey(yil, ay, g);
-    hucreler.push({ key: k, gun: g, dersSayisi: sayim[k] || 0, bugun: k === bugun });
+    var s2 = sayim[k] || { toplam: 0, yapildi: 0, gelmedi: 0 };
+    hucreler.push({ key: k, gun: g, dersSayisi: s2.toplam, yapildi: s2.yapildi, gelmedi: s2.gelmedi, bugun: k === bugun });
   }
   while (hucreler.length % 7 !== 0) hucreler.push(null);
   return { yil: yil, ay: ay, ayAdi: AYLAR[ay], hucreler: hucreler };
@@ -5365,10 +5372,14 @@ function ayTakvimHTML() {
     var stil = h.bugun
       ? "border-teal-500 bg-teal-50 ring-1 sm:ring-2 ring-teal-300"
       : (h.dersSayisi ? "border-slate-200 bg-white hover:border-teal-300" : "border-slate-100 bg-white hover:border-teal-200");
-    return '<button type="button" onclick="takvimGunSec(\'' + h.key + '\')" title="' + esc(fmtTR(h.key)) + ' · ' + h.dersSayisi + ' ders"' +
+    /* DEVAMSIZLIK-ROZET: yapıldı/toplam. Gelmedi varsa kırmızı, tamamı yapıldıysa yeşil,
+       yalnız planlıysa teal. Rozet metni "2/3" = 2 yapıldı / 3 ders. */
+    var rozetRenk = h.gelmedi > 0 ? "bg-rose-500" : (h.yapildi > 0 && h.yapildi === h.dersSayisi) ? "bg-emerald-500" : "bg-teal-500";
+    var rozetBaslik = h.yapildi + " yapıldı · " + h.gelmedi + " gelmedi · " + h.dersSayisi + " ders";
+    return '<button type="button" onclick="takvimGunSec(\'' + h.key + '\')" title="' + esc(fmtTR(h.key)) + ' · ' + esc(rozetBaslik) + '"' +
       ' class="relative flex flex-col items-center justify-center rounded-lg border ' + stil + ' min-h-[40px] sm:min-h-[62px] px-0.5 sm:px-1 py-1 transition-colors">' +
       '<span class="text-[11px] sm:text-[13px] font-bold leading-none ' + (h.bugun ? "text-teal-700" : "text-slate-700") + '" style="font-variant-numeric:tabular-nums">' + h.gun + '</span>' +
-      (h.dersSayisi ? '<span class="mt-0.5 sm:mt-1 inline-flex items-center justify-center rounded-full bg-teal-500 text-white text-[9px] sm:text-[10px] font-extrabold min-w-[15px] sm:min-w-[18px] h-[15px] sm:h-[18px] px-1" title="' + h.dersSayisi + ' planlı ders">' + h.dersSayisi + '</span>' : '') +
+      (h.dersSayisi ? '<span class="mt-0.5 sm:mt-1 inline-flex items-center justify-center rounded-full ' + rozetRenk + ' text-white text-[9px] sm:text-[10px] font-extrabold min-w-[15px] sm:min-w-[18px] h-[15px] sm:h-[18px] px-1" title="' + esc(rozetBaslik) + '" style="font-variant-numeric:tabular-nums">' + h.yapildi + '/' + h.dersSayisi + '</span>' : '') +
       '</button>';
   }).join("");
   return '<div class="no-print px-3 sm:px-5 pb-3" data-ay-takvim="1">' +
@@ -5377,6 +5388,12 @@ function ayTakvimHTML() {
       '<span class="text-[10.5px] font-semibold text-slate-400"><i class="fa-regular fa-hand-pointer mr-1"></i>Bir güne dokunun: o günün ders listesi açılır</span>' +
     '</div>' +
     '<div class="grid grid-cols-7 gap-0.5 sm:gap-1.5">' + basliklar + hucreHTML + '</div>' +
+    '<div class="mt-2 flex flex-wrap items-center gap-3 text-[10px] font-semibold text-slate-400">' +
+      '<span><span class="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-1"></span>Yapıldı</span>' +
+      '<span><span class="inline-block w-2 h-2 rounded-full bg-rose-500 mr-1"></span>Gelmedi var</span>' +
+      '<span><span class="inline-block w-2 h-2 rounded-full bg-teal-500 mr-1"></span>Planlandı</span>' +
+      '<span class="text-slate-300">Rozet: yapıldı / toplam ders</span>' +
+    '</div>' +
   '</div>';
 }
 function takvimGunSec(k) {
@@ -6294,6 +6311,7 @@ function renderDersler() {
     '<button onclick="gununTumunuYapildi()" title="' + esc(fmtTR(ui.gunSecim || todayKey())) + ' günündeki işaretlenmemiş tüm dersleri yapıldı işaretle" class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-[12px] font-bold text-emerald-700 px-3.5 py-2 transition-colors"><i class="fa-solid fa-check-double text-emerald-500"></i><span class="hidden md:inline">Günün Tüm Derslerini Yapıldı İşaretle</span></button>' +
     '<button onclick="window.print()" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-bold text-slate-600 px-3.5 py-2 transition-colors"><i class="fa-solid fa-print text-slate-400"></i><span class="hidden md:inline">Yazdır / PDF Al</span></button>' +
     '<button onclick="pngAc()" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-bold text-slate-600 px-3.5 py-2 transition-colors"><i class="fa-solid fa-image text-teal-400"></i><span class="hidden md:inline">Rapor Görseli (PNG)</span></button>' +
+    '<button onclick="ayRaporAc()" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-bold text-slate-600 px-3.5 py-2 transition-colors"><i class="fa-regular fa-calendar-days text-indigo-400"></i><span class="hidden md:inline">Aylık Veli Raporu</span></button>' +
     '<button onclick="waAc()" class="inline-flex items-center gap-1.5 rounded-full bg-green-500 hover:bg-green-600 text-white text-[12px] font-bold px-3.5 py-2 shadow-sm transition-colors"><i class="fa-brands fa-whatsapp"></i><span class="hidden md:inline">WhatsApp Bilgilendirmesi</span></button>' +
     '<button onclick="kopyala()" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-bold text-slate-600 px-3.5 py-2 transition-colors"><i class="fa-regular fa-copy text-slate-400"></i><span class="hidden md:inline">Listeyi Kopyala</span></button>';
 
@@ -7550,7 +7568,177 @@ function dersKartiOgrtGunlukAc(ogrtId, gunKey) {
     .catch(function () { toast("Görsel oluşturulamadı.", "hata"); });
 }
 
+/* ================================================================
+   AYLIK-VELI-RAPORU: bir öğrencinin seçili aydaki takvimi (katılım
+   renkleriyle) + o ayki deneme netleri tek sayfada. PNG mevcut
+   pngModal akışını kullanır; PDF için ayrı yazdırma penceresi açılır.
+   Veri: ogrenciBirebirKayitlari (aktif dönem + grup üyesi) · DB.denemeler.
+   ================================================================ */
+function ayRaporAyKey() {
+  return String(ui.ayRaporAy || ui.anchor || todayKey()).slice(0, 7);
+}
+function ayRaporDersleri(ogrenciId, ayKey) {
+  return ogrenciBirebirKayitlari(ogrenciId).filter(function (l) {
+    return l && String(l.tarih || "").slice(0, 7) === ayKey && dersDurumGorunur(l);
+  });
+}
+function ayRaporHTML(ogrenciId, ayKey) {
+  var o = DB.ogrenciler.filter(function (x) { return x.id === ogrenciId; })[0] || null;
+  var ad = o ? o.ad : "Öğrenci seçin";
+  var dersler = ayRaporDersleri(ogrenciId, ayKey);
+  var v = ayGridVerisi(ayKey + "-01", dersler);
+  var yapildi = 0, gelmedi = 0, planlandi = 0;
+  dersler.forEach(function (l) {
+    var d = durumBirlesik(l);
+    if (d === "yapildi") yapildi++;
+    else if (d === "gelmedi") gelmedi++;
+    else planlandi++;
+  });
+  var isaretli = yapildi + gelmedi;
+  var oran = isaretli > 0 ? Math.round((yapildi / isaretli) * 100) : 0;
+  var denemeler = (typeof window.__dsOgrenciNetler === "function") ? window.__dsOgrenciNetler(ogrenciId).filter(function (k) {
+    return String(k.tarih || "").slice(0, 7) === ayKey;
+  }) : [];
+  var oz = (typeof window.__dsOgrenciOzet === "function") ? window.__dsOgrenciOzet(ogrenciId) : {};
+
+  function kart(renk, baslik, sayi, alt) {
+    return '<div style="background:' + renk + ';border-radius:14px;padding:11px 13px;flex:1"><div style="font-size:9px;font-weight:800;letter-spacing:.06em;color:#64748b">' + baslik.toLocaleUpperCase("tr-TR") + '</div>' +
+      '<div style="font-size:23px;font-weight:800;color:#0f172a;line-height:1.15">' + sayi + '</div>' +
+      '<div style="font-size:9px;color:#94a3b8;font-weight:600">' + alt + '</div></div>';
+  }
+  var gunAdlari = ["PZT", "SAL", "ÇAR", "PER", "CUM", "CMT", "PAZ"];
+  var takvim = '<table style="width:100%;border-collapse:separate;border-spacing:4px"><tr>' +
+    gunAdlari.map(function (g) { return '<td style="text-align:center;font-size:8.5px;font-weight:800;color:#94a3b8;letter-spacing:.05em">' + g + '</td>'; }).join("") + '</tr>';
+  for (var i = 0; i < v.hucreler.length; i += 7) {
+    takvim += '<tr>';
+    for (var j = 0; j < 7; j++) {
+      var h = v.hucreler[i + j];
+      if (!h) { takvim += '<td style="background:#f8fafc;border-radius:8px;height:44px"></td>'; continue; }
+      var bg = "#ffffff", kenar = h.bugun ? "#14b8a6" : "#e2e8f0", metin = "#334155";
+      var rozet = "";
+      if (h.gelmedi > 0) { bg = "#fff1f2"; kenar = "#fecdd3"; rozet = "#e11d48"; }
+      else if (h.dersSayisi > 0 && h.yapildi === h.dersSayisi) { bg = "#ecfdf5"; kenar = "#a7f3d0"; rozet = "#059669"; }
+      else if (h.dersSayisi > 0) { bg = "#f0fdfa"; kenar = "#99f6e4"; rozet = "#0f766e"; }
+      takvim += '<td style="vertical-align:top;background:' + bg + ';border:1px solid ' + kenar + ';border-radius:8px;height:44px;padding:3px 4px">' +
+        '<div style="font-size:9.5px;font-weight:800;color:' + (h.bugun ? "#0f766e" : metin) + '">' + h.gun + '</div>' +
+        (h.dersSayisi ? '<div style="font-size:8.5px;font-weight:800;color:' + rozet + '">' + h.yapildi + '/' + h.dersSayisi + '</div>' : '') +
+      '</td>';
+    }
+    takvim += '</tr>';
+  }
+  takvim += '</table>';
+
+  var denemeSatir = denemeler.length
+    ? denemeler.map(function (k) {
+        return '<tr style="border-bottom:1px solid #f1f5f9">' +
+          '<td style="padding:6px 8px;font-size:10.5px;font-weight:600;color:#334155;white-space:nowrap">' + fmtTR(k.tarih) + '</td>' +
+          '<td style="padding:6px 8px;font-size:10.5px;color:#475569">' + esc(k.ad || "—") + '</td>' +
+          '<td style="padding:6px 8px"><span style="background:#e2e8f0;color:#334155;font-size:9px;font-weight:800;padding:1px 7px;border-radius:99px">' + esc(String(k.tur || "").toUpperCase()) + '</span></td>' +
+          '<td style="padding:6px 8px;text-align:right;font-size:11px;font-weight:800;color:#0f766e">' + k.net + '</td></tr>';
+      }).join("")
+    : '<tr><td colspan="4" style="padding:14px;text-align:center;color:#94a3b8;font-size:10.5px">Bu ay deneme kaydı yok.</td></tr>';
+  function ozSatir(etiket, d) {
+    if (!d) return "";
+    var deg = d.degisim == null ? "—" : (d.degisim > 0 ? "+" : "") + d.degisim;
+    var renk = d.degisim == null ? "#64748b" : d.degisim > 0 ? "#059669" : d.degisim < 0 ? "#e11d48" : "#64748b";
+    return '<span style="font-size:10px;font-weight:700;color:#475569;margin-right:14px">' + etiket + ' son 3 ortalama: <b style="color:#0f172a">' + d.ortalama + '</b> · son denemeye göre <b style="color:' + renk + '">' + deg + ' net</b></span>';
+  }
+  var ozetSatir = (oz && (oz.tyt || oz.ayt))
+    ? '<div style="margin-top:6px">' + ozSatir("TYT", oz.tyt) + ozSatir("AYT", oz.ayt) + '</div>'
+    : '';
+
+  return '<div style="width:900px;background:#fff;font-family:Inter,system-ui,sans-serif;padding:34px 40px">' +
+    '<div style="display:flex;justify-content:space-between;align-items:flex-start">' +
+      '<div style="display:flex;gap:12px;align-items:center">' +
+        '<div style="width:42px;height:42px;border-radius:14px;background:#14b8a6;color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px">🎓</div>' +
+        '<div><div style="font-size:16px;font-weight:800;color:#0f172a">YKS Birebir Takip</div>' +
+        '<div style="font-size:10.5px;color:#94a3b8;margin-top:2px">Aylık Veli Raporu · ders katılımı ve deneme netleri</div></div></div>' +
+      '<div style="text-align:right"><div style="font-size:13px;font-weight:800;color:#0f172a">' + esc(ad) + '</div>' +
+        '<div style="font-size:10.5px;color:#64748b;margin-top:2px">' + esc((o && o.sinif) ? o.sinif : "Sınıf yok") + '</div>' +
+        '<div style="font-size:10.5px;color:#94a3b8;margin-top:1px">' + esc(v.ayAdi + " " + v.yil) + ' · Oluşturulma: ' + fmtTR(todayKey()) + '</div></div></div>' +
+    '<div style="border-bottom:2px solid #e2e8f0;margin:18px 0"></div>' +
+    '<div style="display:flex;gap:10px">' +
+      kart("#e6fffa", "Aylık Ders", dersler.length, "birebir ders kaydı") +
+      kart("#ecfdf5", "Yapıldı", yapildi, "katıldı") +
+      kart("#fff1f2", "Öğrenci Gelmedi", gelmedi, "katılmadı") +
+      kart("#fefcbf", "Katılım Oranı", "%" + oran, isaretli + " işaretli ders") +
+    '</div>' +
+    '<div style="margin-top:18px;font-size:11px;font-weight:800;color:#334155">' + esc(v.ayAdi + " " + v.yil) + ' Takvimi <span style="font-weight:600;color:#94a3b8;font-size:9.5px">(rozet: yapıldı / toplam · yeşil yapıldı · kırmızı gelmedi)</span></div>' +
+    '<div style="margin-top:6px">' + takvim + '</div>' +
+    '<div style="border-bottom:2px solid #e2e8f0;margin:16px 0"></div>' +
+    '<div style="font-size:11px;font-weight:800;color:#334155;margin-bottom:4px">Deneme Sınavları <span style="font-weight:600;color:#94a3b8;font-size:9.5px">(' + denemeler.length + ' kayıt)</span></div>' +
+    '<table style="width:100%;border-collapse:collapse"><tr style="background:#f8fafc">' +
+      "<th style='text-align:left;padding:6px 8px;font-size:9px;font-weight:800;color:#94a3b8;letter-spacing:.06em'>TARİH</th>" +
+      "<th style='text-align:left;padding:6px 8px;font-size:9px;font-weight:800;color:#94a3b8;letter-spacing:.06em'>SINAV ADI</th>" +
+      "<th style='text-align:left;padding:6px 8px;font-size:9px;font-weight:800;color:#94a3b8;letter-spacing:.06em'>TÜR</th>" +
+      "<th style='text-align:right;padding:6px 8px;font-size:9px;font-weight:800;color:#94a3b8;letter-spacing:.06em'>TOPLAM NET</th>" +
+    '</tr>' + denemeSatir + '</table>' + ozetSatir +
+    '<div style="margin-top:16px;display:flex;justify-content:space-between;align-items:center">' +
+      '<div style="font-size:10px;color:#94a3b8">Bu rapor YKS Birebir Takip programı tarafından oluşturuldu.</div>' +
+      '<div style="font-size:10px;color:#94a3b8">Planlandı: ' + planlandi + ' ders · YKS Birebir Takip</div></div>' +
+  '</div>';
+}
+function ayRaporCiz() {
+  var bar = $("ayRaporBar");
+  if (!bar) return;
+  var ayKey = ayRaporAyKey();
+  var d = fromKey(ayKey + "-01");
+  var ayEtiket = d ? AYLAR[d.getMonth()] + " " + d.getFullYear() : ayKey;
+  var ogrOpt = DB.ogrenciler.map(function (o) {
+    return '<option value="' + esc(o.id) + '"' + (o.id === ui.ayRaporOgr ? " selected" : "") + '>' + esc(o.ad) + '</option>';
+  }).join("");
+  bar.innerHTML = '<div class="flex flex-wrap items-center gap-1.5">' +
+    '<span class="text-[10.5px] font-extrabold uppercase tracking-wide text-slate-500">Aylık Veli Raporu</span>' +
+    '<select onchange="ayRaporSec(\'ogr\', this.value)" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11.5px] font-semibold">' + (ogrOpt || '<option value="">Öğrenci yok</option>') + '</select>' +
+    '<button type="button" onclick="ayRaporSec(\'ay\', -1)" title="Önceki ay" class="w-6 h-6 rounded-full border border-slate-200 text-slate-500 hover:text-teal-600">‹</button>' +
+    '<span class="text-[11.5px] font-bold text-slate-700 min-w-[92px] text-center">' + esc(ayEtiket) + '</span>' +
+    '<button type="button" onclick="ayRaporSec(\'ay\', 1)" title="Sonraki ay" class="w-6 h-6 rounded-full border border-slate-200 text-slate-500 hover:text-teal-600">›</button>' +
+    '<button type="button" onclick="ayRaporYazdir()" class="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-50"><i class="fa-solid fa-print mr-1"></i>Yazdır / PDF</button>' +
+  '</div>';
+  $("pngRapor").innerHTML = ayRaporHTML(ui.ayRaporOgr, ayKey);
+}
+function ayRaporSec(alan, deger) {
+  if (alan === "ogr") ui.ayRaporOgr = deger;
+  else if (alan === "ay") {
+    var d = fromKey(ayRaporAyKey() + "-01");
+    if (!d) return;
+    var y = new Date(d.getFullYear(), d.getMonth() + (Number(deger) || 0), 1);
+    ui.ayRaporAy = y.getFullYear() + "-" + ("0" + (y.getMonth() + 1)).slice(-2);
+  }
+  ayRaporCiz();
+}
+function ayRaporAc() {
+  if (!window.html2canvas) {
+    __libYukle("html2canvas").then(function () { ayRaporAc(); }).catch(function () { toast("Görsel motoru yüklenemedi. Sayfayı yenileyin.", "hata"); });
+    return;
+  }
+  if (!ui.ayRaporOgr || !DB.ogrenciler.some(function (o) { return o.id === ui.ayRaporOgr; })) {
+    ui.ayRaporOgr = DB.ogrenciler.length ? DB.ogrenciler[0].id : "";
+  }
+  if (!ui.ayRaporAy) ui.ayRaporAy = String(ui.anchor || todayKey()).slice(0, 7);
+  if (!ui.ayRaporOgr) { toast("Önce öğrenci ekleyin.", "uyari"); return; }
+  ayRaporCiz();
+  pngDosyaAdi = "yks-aylik-veli-raporu-" + ayRaporAyKey() + ".png";
+  if ($("ayRaporBar")) $("ayRaporBar").classList.remove("hidden");
+  $("pngModal").classList.remove("hidden");
+  modalAcildi("pngModal");
+  setTimeout(function () { pngYakala(); }, 500);
+}
+function ayRaporYazdir() {
+  var icerik = ayRaporHTML(ui.ayRaporOgr, ayRaporAyKey());
+  var w = window.open("", "_blank");
+  if (!w) { toast("Yazdırma penceresi engellendi. Açılır pencerelere izin verin.", "uyari"); return; }
+  try {
+    w.document.open();
+    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Aylık Veli Raporu</title><style>body{margin:0;background:#fff}@page{size:A4 landscape;margin:8mm}</style></head><body>' + icerik + "</body></html>");
+    w.document.close();
+    w.focus();
+    w.print();
+  } catch (e) { toast("Yazdırma penceresi açılamadı.", "hata"); }
+}
+
 /* ---- PNG raporu ---- */
+var pngDosyaAdi = ""; /* AYLIK-VELI-RAPORU: dolu ise indirilen dosya adı budur (yoksa genel ad) */
 function pngAc() {
   /* P1-LAZY: PNG akışı hem html2canvas hem Chart ister; ikisi de YALNIZ bu tetikle yüklenir. */
   if (!window.html2canvas || typeof Chart === "undefined") {
@@ -7600,6 +7788,9 @@ function pngAc() {
      ÇAKIŞMASIN); DURUM için kartta karşılık yok → 🚦 (Planlandı/Tamamlandı/İptal durum rozeti).
      Öğrenci kartı · öğretmen tek-ders kartı · öğretmen günlük kartı · logo bloğu · D49 footer ·
      günlük çizelge bu yamada DOKUNULMADI. */
+  /* Aylık Veli Raporu çubuğu normal PNG raporunda gizlenir (paylaşılan pencere). */
+  pngDosyaAdi = "";
+  if ($("ayRaporBar")) { $("ayRaporBar").innerHTML = ""; $("ayRaporBar").classList.add("hidden"); }
   $("pngRapor").innerHTML =
     '<div style="width:900px;background:#fff;font-family:Inter,system-ui,sans-serif;padding:34px 40px">' +
       '<div style="display:flex;justify-content:space-between;align-items:flex-start">' +
@@ -7664,11 +7855,14 @@ function pngYakala() {
   var el = $("pngRapor");
   if (!el || !window.html2canvas) return;
   el.style.pointerEvents = "none";
+  /* MOBIL-PNG-GENISLIK: rapor kökü sabit 900px'dir. Dar ekranda #pngRapor kapsayıcısı kırpardı;
+     bu yüzden yakalama, kapsayıcının İÇİNDEKİ rapor kökünde yapılır (tam genişlik). */
+  var hedef = el.firstElementChild || el;
   toast("Rapor görseli hazırlanıyor…");
-  html2canvas(el, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false })
+  html2canvas(hedef, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false })
     .then(function (canvas) {
       var a = document.createElement("a");
-      a.download = "yks-birebir-raporu-" + todayKey() + ".png";
+      a.download = pngDosyaAdi || ("yks-birebir-raporu-" + todayKey() + ".png");
       a.href = canvas.toDataURL("image/png");
       document.body.appendChild(a); a.click(); a.remove();
       toast("PNG rapor indirildi ✓ — veliye WhatsApp’tan gönderebilirsiniz.");
@@ -7678,6 +7872,7 @@ function pngYakala() {
 }
 function pngKapat() {
   if (pngChart) { pngChart.destroy(); pngChart = null; }
+  if ($("ayRaporBar")) { $("ayRaporBar").innerHTML = ""; $("ayRaporBar").classList.add("hidden"); }
   modalKapandi("pngModal");
   $("pngModal").classList.add("hidden");
 }
