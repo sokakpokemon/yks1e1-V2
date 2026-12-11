@@ -1,0 +1,27 @@
+boot hatasız (komut paleti fonksiyonları + window köprüleri)
+Ctrl+K / Cmd+K kaynağı: ctrlKey|metaKey + k + preventDefault
+Modal: bulanık arka plan + arama kutusu + sonuç alanı
+Boş aramada yalnız 'Son İşlemler' ve en çok 3 sonuç
+Son işlemler: son eklenen öğrenci Zeynep Kaya
+Son işlemler: son planlanan ders 09.12.2026
+Son işlemler: son verilen ödev Matematik
+Öğrenci adıyla arama ('ali' → Ali Veli)
+Öğrenci sınıfıyla arama ('12-A' → Ali Veli)
+Öğretmen adıyla arama, Türkçe harf duyarsız ('ayse' → AYŞE K)
+Öğretmen branş adıyla arama ('matematik' → AYŞE K)
+Ders araması öğrenci adıyla ('zeynep' → planlanan ders)
+Ders araması konuyla ('turev' → 07.12.2026 dersi)
+Ders araması öğretmen adıyla ('ayse' → a1)
+Ödev araması ders adıyla ('matematik' → Türev ödevi)
+Ödev araması konuyla ('turev' → teslim tarihi alt satırı)
+Eşleşmeyen arama boş sonuç döner (uydurma yok)
+Grup sırası: Öğrenciler → Öğretmenler → Dersler → Ödevler
+HTML: başlık + tıklanabilir sonuç (data-komut-idx + komutPaletiSec)
+Aç: modal görünür, arama temiz, sonuç 'Son İşlemler' ile dolu
+Kapat: modal gizlenir
+Escape: MODAL_IDLERI'de ve kapatma dalı bağlı
+Öğrenciye tıkla → öğrenci detay penceresi açılır
+Öğretmene tıkla → Yönetim › Öğretmen sekmesi, öğretmen seçili
+Derse tıkla → gün görünümünde 07.12.2026
+Ödeve tıkla → ödev önizleme penceresi açılır
+Üç kopya + süit kaydı: komut paleti app/index dosyalarında, test.mjs'te tam 1 kez

@@ -1262,7 +1262,7 @@ function onayOnayla() { var cb = onayCb; onayKapat(); if (cb) cb(); }
    - Tab / Shift+Tab odak modalın içinde döner.
    - Escape: onay ve PNG penceresi kapanır; WhatsApp penceresi KAPANMAZ (D64 kuralı). */
 var __modalSonOdak = {};
-var MODAL_IDLERI = ["onayModal", "waModal", "pngModal", "ogrenciDetayModal", "odWaModal"];
+var MODAL_IDLERI = ["onayModal", "waModal", "pngModal", "ogrenciDetayModal", "odWaModal", "veliHaftaModal", "komutPaletiModal"];
 function modalOdakElemanlari(el) {
   if (!el || !el.querySelectorAll) return [];
   var sec = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
@@ -1299,6 +1299,8 @@ function modalEscapeKapat(id) {
   if (id === "pngModal") { if (typeof pngKapat === "function") pngKapat(); return; }
   if (id === "ogrenciDetayModal") { if (typeof ogrenciDetayKapat === "function") ogrenciDetayKapat(); return; }
   if (id === "odWaModal") { if (typeof window.__odWaKapat === "function") window.__odWaKapat(); return; }
+  if (id === "veliHaftaModal") { if (typeof veliHaftaKapat === "function") veliHaftaKapat(); return; }
+  if (id === "komutPaletiModal") { if (typeof komutPaletiKapat === "function") komutPaletiKapat(); return; }
 }
 if (typeof document !== "undefined" && document.addEventListener) {
   document.addEventListener("keydown", function (e) {
@@ -6311,6 +6313,7 @@ function renderDersler() {
     '<button onclick="gununTumunuYapildi()" title="' + esc(fmtTR(ui.gunSecim || todayKey())) + ' günündeki işaretlenmemiş tüm dersleri yapıldı işaretle" class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-[12px] font-bold text-emerald-700 px-3.5 py-2 transition-colors"><i class="fa-solid fa-check-double text-emerald-500"></i><span class="hidden md:inline">Günün Tüm Derslerini Yapıldı İşaretle</span></button>' +
     '<button onclick="window.print()" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-bold text-slate-600 px-3.5 py-2 transition-colors"><i class="fa-solid fa-print text-slate-400"></i><span class="hidden md:inline">Yazdır / PDF Al</span></button>' +
     '<button onclick="pngAc()" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-bold text-slate-600 px-3.5 py-2 transition-colors"><i class="fa-solid fa-image text-teal-400"></i><span class="hidden md:inline">Rapor Görseli (PNG)</span></button>' +
+    '<button onclick="veliHaftaAc()" class="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-[12px] font-bold text-indigo-700 px-3.5 py-2 transition-colors"><i class="fa-regular fa-calendar-check text-indigo-500"></i><span class="hidden md:inline">Haftalık Veli Özeti</span></button>' +
     '<button onclick="ayRaporAc()" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-bold text-slate-600 px-3.5 py-2 transition-colors"><i class="fa-regular fa-calendar-days text-indigo-400"></i><span class="hidden md:inline">Aylık Veli Raporu</span></button>' +
     '<button onclick="waAc()" class="inline-flex items-center gap-1.5 rounded-full bg-green-500 hover:bg-green-600 text-white text-[12px] font-bold px-3.5 py-2 shadow-sm transition-colors"><i class="fa-brands fa-whatsapp"></i><span class="hidden md:inline">WhatsApp Bilgilendirmesi</span></button>' +
     '<button onclick="kopyala()" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-bold text-slate-600 px-3.5 py-2 transition-colors"><i class="fa-regular fa-copy text-slate-400"></i><span class="hidden md:inline">Listeyi Kopyala</span></button>';
@@ -7735,6 +7738,392 @@ function ayRaporYazdir() {
     w.focus();
     w.print();
   } catch (e) { toast("Yazdırma penceresi açılamadı.", "hata"); }
+}
+
+/* ================================================================
+   HAFTALIK-VELI-OZETI: Pazartesi–Pazar haftası. Her öğrenci için
+   birebir ders katılımı + ödev durumu + deneme netleri tek WhatsApp
+   mesaj taslağında toplanır. Gönderim YOK (API/fetch yok): Kopyala
+   (pano) veya wa.me bağlantısı. Kaynaklar: ogrenciBirebirKayitlari
+   (aktif dönem), arsivOdevListesi (durumlar) ve __dsOgrenciNetler.
+   ================================================================ */
+function veliHaftaBas(k) {
+  var t = String(k == null ? "" : k).slice(0, 10);
+  if (!tarihKeyGecerli(t)) t = todayKey();
+  return haftaBaslangiciD(t);
+}
+function veliHaftaAraligi(k) {
+  var bas = veliHaftaBas(k);
+  var son = addDaysKey(bas, 6);
+  return { bas: bas, son: son, etiket: fmtTR(bas) + " – " + fmtTR(son) };
+}
+/* Veli telefonu: DB'de aynen saklanır; yalnız wa.me için rakama çevrilir. */
+function veliTelRakam(tel) {
+  var t = String(tel == null ? "" : tel).replace(/\D/g, "");
+  if (t.length === 10 && t.charAt(0) === "5") t = "90" + t;
+  else if (t.length === 11 && t.slice(0, 2) === "05") t = "9" + t;
+  return t.length >= 10 ? t : "";
+}
+function veliOgrenciTel(o) {
+  if (!o) return "";
+  return String(o.veliTel || o.veliTelefon || o.anneTel || o.babaTel || o.tel || "").trim();
+}
+function veliOzetHesap(ogrenciId, bas, sonKey) {
+  var dersler = ogrenciBirebirKayitlari(ogrenciId).filter(function (l) {
+    var t = String((l && l.tarih) || "");
+    return t >= bas && t <= sonKey && dersDurumGorunur(l);
+  });
+  var yapildi = 0, gelmedi = 0, planlandi = 0;
+  dersler.forEach(function (l) {
+    var d = durumBirlesik(l);
+    if (d === "yapildi") yapildi++;
+    else if (d === "gelmedi") gelmedi++;
+    else planlandi++;
+  });
+  var odevToplam = 0, odevYapildi = 0, odevBekleyen = 0, odevYapmadi = 0;
+  arsivOdevListesi().forEach(function (od) {
+    if (!od || !od.durumlar || !Object.prototype.hasOwnProperty.call(od.durumlar, ogrenciId)) return;
+    var g = String(od.olusturmaTarihi || "").slice(0, 10);
+    var t = String(od.teslimTarihi || "").slice(0, 10);
+    if (!((g >= bas && g <= sonKey) || (t >= bas && t <= sonKey))) return;
+    var d = od.durumlar[ogrenciId];
+    odevToplam++;
+    if (d === "yapildi") odevYapildi++;
+    else if (d === "bekliyor" || d == null) odevBekleyen++;
+    else odevYapmadi++;
+  });
+  var netler = (typeof window.__dsOgrenciNetler === "function") ? window.__dsOgrenciNetler(ogrenciId) : [];
+  var deneme = null;
+  if (netler.length) {
+    var sonDeneme = netler[0];
+    var ayniTur = netler.filter(function (k) { return k.tur === sonDeneme.tur; });
+    var son3 = ayniTur.slice(0, 3);
+    var toplam = 0;
+    son3.forEach(function (k) { toplam += Number(k.net) || 0; });
+    deneme = {
+      tur: String(sonDeneme.tur || "").toUpperCase(), ad: sonDeneme.ad || "", tarih: sonDeneme.tarih,
+      net: sonDeneme.net, ortalama: Math.round((toplam / son3.length) * 100) / 100, adet: son3.length
+    };
+  }
+  return {
+    dersler: { toplam: dersler.length, yapildi: yapildi, gelmedi: gelmedi, planlandi: planlandi },
+    odevler: { toplam: odevToplam, yapildi: odevYapildi, bekleyen: odevBekleyen, yapmadi: odevYapmadi },
+    deneme: deneme,
+    haftadaKayit: dersler.length > 0 || odevToplam > 0
+  };
+}
+/* Öğretmen notu: öğrenci başına tutulur; kopyalanan ve wa.me ile giden metin aynı olur. */
+var veliNotlari = {};
+var veliDigerleriAcik = false;
+function veliNotMetni(ogrenciId) {
+  return String(veliNotlari[ogrenciId] == null ? "" : veliNotlari[ogrenciId]).trim();
+}
+function veliOzetMesaji(ogrenciId, aralik, notMetni) {
+  var r = aralik || veliHaftaAraligi(ui.veliHafta);
+  var o = DB.ogrenciler.filter(function (x) { return x.id === ogrenciId; })[0] || null;
+  var h = veliOzetHesap(ogrenciId, r.bas, r.son);
+  var s = [];
+  s.push("Merhaba" + (o ? " " + o.ad + " velisi" : "") + ",");
+  s.push("📅 " + r.etiket + " haftalık özet");
+  s.push("");
+  s.push("🎓 Birebir ders");
+  if (!h.dersler.toplam) s.push("• Bu hafta birebir ders yok.");
+  else {
+    /* Sıfır olan kalem yazılmaz: "0 ders yapıldı, 3 ders planlı" gürültüsü olmaz. */
+    var p = [];
+    if (h.dersler.yapildi) p.push(h.dersler.yapildi + " ders yapıldı");
+    if (h.dersler.gelmedi) p.push(h.dersler.gelmedi + " derse gelmedi");
+    if (h.dersler.planlandi) p.push(h.dersler.planlandi + " ders planlı");
+    s.push("• " + p.join(", ") + " (" + h.dersler.toplam + " ders)");
+  }
+  s.push("");
+  s.push("📚 Ödevler");
+  if (!h.odevler.toplam) s.push("• Bu hafta ödev yok.");
+  else {
+    var q = [h.odevler.toplam + " ödev verildi: " + h.odevler.yapildi + " tamamlandı"];
+    if (h.odevler.bekleyen) q.push(h.odevler.bekleyen + " bekliyor");
+    if (h.odevler.yapmadi) q.push(h.odevler.yapmadi + " yapılmadı");
+    s.push("• " + q.join(", "));
+  }
+  s.push("");
+  s.push("📈 Deneme");
+  if (!h.deneme) s.push("• Deneme kaydı yok.");
+  else {
+    s.push("• Son deneme: " + h.deneme.tur + " · " + h.deneme.net + " net" + (h.deneme.tarih ? " (" + fmtTR(h.deneme.tarih) + ")" : ""));
+    s.push("• Son " + h.deneme.adet + " " + h.deneme.tur + " ortalaması: " + h.deneme.ortalama + " net");
+  }
+  s.push("");
+  s.push("formul kurs merkezi");
+  var not = String(notMetni == null ? veliNotMetni(ogrenciId) : notMetni).trim();
+  if (not) { s.push(""); s.push("📝 Öğretmen notu: " + not); }
+  return s.join("\n");
+}
+function veliOzetSatirlari(aralik) {
+  var r = aralik || veliHaftaAraligi(ui.veliHafta);
+  var dizi = DB.ogrenciler.map(function (o) {
+    var h = veliOzetHesap(o.id, r.bas, r.son);
+    return { ogrenci: o, hesap: h, mesaj: veliOzetMesaji(o.id, r) };
+  });
+  /* Sıra: bu hafta dersi/ödevi olanlar önce, sonra alfabetik. */
+  dizi.sort(function (a, b) {
+    if (a.hesap.haftadaKayit !== b.hesap.haftadaKayit) return a.hesap.haftadaKayit ? -1 : 1;
+    return String(a.ogrenci.ad || "").localeCompare(String(b.ogrenci.ad || ""), "tr");
+  });
+  return dizi;
+}
+function veliOzetKartHTML(s) {
+  var o = s.ogrenci, h = s.hesap;
+  var tel = veliOgrenciTel(o);
+  var rakam = veliTelRakam(tel);
+  var not = veliNotMetni(o.id);
+  var mesaj = veliOzetMesaji(o.id, null, not);
+  var url = "https://wa.me/" + rakam + "?text=" + encodeURIComponent(mesaj);
+  var ozet = h.dersler.toplam + " ders · " + h.odevler.toplam + " ödev";
+  return '<div class="rounded-xl border border-slate-200 bg-white p-3" data-veli-ogr="' + esc(o.id) + '">' +
+    '<div class="flex items-start justify-between gap-2">' +
+      '<div class="min-w-0">' +
+        '<div class="text-[13px] font-bold text-slate-800 truncate">' + esc(o.ad) + '</div>' +
+        '<div class="text-[10.5px] font-semibold text-slate-400">' + esc(o.sinif || "Sınıf yok") + " · " + esc(ozet) + '</div>' +
+        '<div class="text-[10.5px] font-semibold ' + (tel ? "text-slate-500" : "text-rose-500") + '">' + (tel ? esc(tel) : "Veli numarası yok") + '</div>' +
+      '</div>' +
+      '<div class="flex items-center gap-1.5 shrink-0">' +
+        '<button type="button" onclick="__veliOzetKopyala(\'' + esc(o.id) + '\')" title="Mesaj taslağını kopyala" class="rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-600 hover:border-teal-300 hover:text-teal-700 whitespace-nowrap"><i class="fa-regular fa-copy mr-1"></i>Kopyala</button>' +
+        (rakam
+          ? '<a href="' + esc(url) + '" data-veli-wa="' + esc(o.id) + '" target="_blank" rel="noopener" class="rounded-full border border-green-200 bg-green-50 px-2.5 py-1.5 text-[11px] font-bold text-green-700 hover:bg-green-100 whitespace-nowrap"><i class="fa-brands fa-whatsapp mr-1"></i>WhatsApp</a>'
+          : '<span class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-400 whitespace-nowrap">Numara yok</span>') +
+      '</div>' +
+    '</div>' +
+    '<pre class="mt-2 max-h-[150px] overflow-auto rounded-lg bg-slate-50 border border-slate-100 px-2.5 py-2 text-[11px] leading-relaxed text-slate-700 whitespace-pre-wrap font-sans">' + esc(mesaj) + '</pre>' +
+    '<textarea data-veli-not="' + esc(o.id) + '" oninput="__veliNot(this)" rows="2" placeholder="Öğretmen notu — mesajın en sonuna eklenir" class="mt-2 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[11px] text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-400/40 resize-y">' + esc(not) + '</textarea>' +
+  '</div>';
+}
+function veliOzetHTML(aralik) {
+  var r = aralik || veliHaftaAraligi(ui.veliHafta);
+  var satirlar = veliOzetSatirlari(r);
+  var haftada = satirlar.filter(function (s) { return s.hesap.haftadaKayit; });
+  var digerleri = satirlar.filter(function (s) { return !s.hesap.haftadaKayit; });
+  var ust = '<div class="pb-1 text-[11px] font-semibold text-slate-400">' + satirlar.length + " öğrenci · " + haftada.length + " öğrencinin bu hafta dersi veya ödevi var</div>";
+  if (!satirlar.length) return ust + '<p class="text-center text-[12px] text-slate-500 py-6">Henüz öğrenci yok. Önce öğrenci ekleyin.</p>';
+  var ana = haftada.map(veliOzetKartHTML).join("");
+  if (!haftada.length) ana = '<p class="text-center text-[12px] text-slate-500 py-4">Bu hafta dersi veya ödevi olan öğrenci yok.</p>';
+  var diger = "";
+  if (digerleri.length) {
+    diger = '<details' + (veliDigerleriAcik ? " open" : "") + ' ontoggle="__veliDigerleriToggle(this.open)" class="rounded-xl border border-slate-200 bg-slate-50/60">' +
+      '<summary class="cursor-pointer px-3 py-2 text-[12px] font-bold text-slate-600">Diğerleri (' + digerleri.length + ') · bu hafta kaydı yok</summary>' +
+      '<div class="p-2 pt-0 space-y-2">' + digerleri.map(veliOzetKartHTML).join("") + '</div></details>';
+  }
+  return ust + '<div class="space-y-2">' + ana + '</div>' + diger;
+}
+function veliHaftaCiz() {
+  var r = veliHaftaAraligi(ui.veliHafta);
+  var bar = $("veliHaftaBar");
+  if (bar) {
+    bar.innerHTML = '<div class="flex flex-wrap items-center gap-1.5">' +
+      '<button type="button" onclick="veliHaftaSec(-1)" title="Önceki hafta" class="w-7 h-7 rounded-full border border-slate-200 text-slate-500 hover:text-teal-600">‹</button>' +
+      '<span class="text-[11.5px] font-bold text-slate-700">' + esc(r.etiket) + '</span>' +
+      '<button type="button" onclick="veliHaftaSec(1)" title="Sonraki hafta" class="w-7 h-7 rounded-full border border-slate-200 text-slate-500 hover:text-teal-600">›</button>' +
+      '<button type="button" onclick="veliHaftaSec(0)" class="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-50"><i class="fa-solid fa-rotate-left mr-1"></i>Bu hafta</button>' +
+      '<span class="text-[10.5px] font-semibold text-slate-400 ml-auto">Pazartesi – Pazar</span>' +
+    '</div>';
+  }
+  var icerik = $("veliHaftaIcerik");
+  if (icerik) icerik.innerHTML = veliOzetHTML(r);
+}
+function veliHaftaSec(deger) {
+  var d = Number(deger) || 0;
+  ui.veliHafta = d === 0 ? todayKey() : addDaysKey(veliHaftaBas(ui.veliHafta), d * 7);
+  veliHaftaCiz();
+}
+function veliHaftaAc() {
+  if (!DB.ogrenciler.length) { toast("Önce öğrenci ekleyin.", "uyari"); return; }
+  ui.veliHafta = ui.veliHafta || todayKey();
+  veliHaftaCiz();
+  var m = $("veliHaftaModal");
+  if (!m) return;
+  m.classList.remove("hidden");
+  modalAcildi("veliHaftaModal");
+}
+function veliHaftaKapat() {
+  var m = $("veliHaftaModal");
+  if (!m) return;
+  m.classList.add("hidden");
+  modalKapandi("veliHaftaModal");
+}
+window.__veliNot = function (el) {
+  if (!el || !el.getAttribute) return;
+  var id = el.getAttribute("data-veli-not");
+  if (!id) return;
+  veliNotlari[id] = String(el.value == null ? "" : el.value);
+  var a = null;
+  try { a = document.querySelector('[data-veli-wa="' + id + '"]'); } catch (e) { a = null; }
+  if (a && a.setAttribute) {
+    var o = DB.ogrenciler.filter(function (x) { return x.id === id; })[0];
+    var rakam = veliTelRakam(veliOgrenciTel(o));
+    if (rakam) a.setAttribute("href", "https://wa.me/" + rakam + "?text=" + encodeURIComponent(veliOzetMesaji(id)));
+  }
+};
+window.__veliDigerleriToggle = function (acik) { veliDigerleriAcik = !!acik; };
+window.__veliOzetKopyala = function (ogrenciId) {
+  var mesaj = veliOzetMesaji(ogrenciId, veliHaftaAraligi(ui.veliHafta));
+  function tamam() { toast("Veli özeti kopyalandı ✓"); }
+  if (typeof navigator !== "undefined" && navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(mesaj).then(tamam).catch(function () { geciciKopyala(mesaj, tamam); });
+  } else geciciKopyala(mesaj, tamam);
+};
+
+/* ================================================================
+   KOMUT-PALETI: Ctrl/Cmd+K her ekranda arama penceresini açar.
+   Öğrenci, öğretmen, ders ve ödev aranır; boş aramada son 3 işlem
+   gösterilir. Veri yerelden okunur (API/fetch yok).
+   ================================================================ */
+var komutPaletiAcikMi = false;
+var komutPaletiDuz = [];
+function komutNorm(s) { return trNormalize(String(s == null ? "" : s)); }
+function komutIkon(tur) {
+  return tur === "ogrenci" ? "fa-user-graduate" : tur === "ogretmen" ? "fa-chalkboard-user" : tur === "ders" ? "fa-calendar-day" : "fa-book-open";
+}
+function komutOgrenciSonuclari(q) {
+  return DB.ogrenciler.filter(function (o) {
+    return !q || komutNorm(o.ad).indexOf(q) >= 0 || komutNorm(o.sinif).indexOf(q) >= 0;
+  }).slice(0, 5).map(function (o) {
+    return { tur: "ogrenci", id: o.id, baslik: o.ad, alt: (o.sinif || "Sınıf yok") + " · Öğrenci" };
+  });
+}
+function komutOgretmenSonuclari(q) {
+  return (DB.ogretmenler || []).filter(function (t) {
+    var d = DERS[t.brans];
+    return !q || komutNorm(t.ad).indexOf(q) >= 0 || (d && komutNorm(d.ad).indexOf(q) >= 0);
+  }).slice(0, 5).map(function (t) {
+    var d = DERS[t.brans];
+    return { tur: "ogretmen", id: t.id, baslik: t.ad, alt: (d ? d.ad : "Branş yok") + " · Öğretmen" };
+  });
+}
+function komutDersSonuclari(q) {
+  if (!q) return [];
+  var kayitlar = (typeof aktifDonemKayitlari === "function") ? aktifDonemKayitlari(DB.dersler || []) : (DB.dersler || []);
+  return kayitlar.slice().sort(function (a, b) { return String(b.tarih || "").localeCompare(String(a.tarih || "")); }).filter(function (l) {
+    var D = DERS[l.dersId] || DERS.tur || {};
+    return komutNorm(String(l.ogrenciAd || "") + " " + String(l.ogretmenAd || "") + " " + String(l.konu || "") + " " + String(D.ad || "") + " " + String(l.tarih || "")).indexOf(q) >= 0;
+  }).slice(0, 5).map(function (l) {
+    var D = DERS[l.dersId] || DERS.tur || {};
+    return { tur: "ders", id: l.id, baslik: (D.ad || "Ders") + " · " + (l.ogrenciAd || "Grup"), alt: fmtTR(l.tarih) + " · " + (l.ogretmenAd || "Öğretmen yok") };
+  });
+}
+function komutOdevSonuclari(q) {
+  if (!q) return [];
+  var liste = (typeof arsivOdevListesi === "function") ? arsivOdevListesi() : [];
+  return liste.slice().reverse().filter(function (od) {
+    return komutNorm(String(od.ders || "") + " " + String(od.konu || "") + " " + String(od.teslimTarihi || "")).indexOf(q) >= 0;
+  }).slice(0, 5).map(function (od) {
+    return { tur: "odev", id: od.id, baslik: (od.ders || "Ödev") + " · " + (od.konu || "Konu yok"), alt: "Ödev · " + (od.teslimTarihi ? "Teslim " + fmtTR(od.teslimTarihi) : "Teslim tarihi yok") };
+  });
+}
+function komutSonIslemler() {
+  var liste = [];
+  var ogr = DB.ogrenciler[DB.ogrenciler.length - 1];
+  if (ogr) liste.push({ tur: "ogrenci", id: ogr.id, baslik: ogr.ad, alt: "Son eklenen öğrenci" });
+  var kayitlar = (typeof aktifDonemKayitlari === "function") ? aktifDonemKayitlari(DB.dersler || []) : (DB.dersler || []);
+  var planli = kayitlar.filter(function (l) { return (l.durum || "planlandi") === "planlandi"; });
+  planli.sort(function (a, b) { return String(b.tarih || "").localeCompare(String(a.tarih || "")); });
+  var sonDers = planli[0];
+  if (sonDers) {
+    var D = DERS[sonDers.dersId] || DERS.tur || {};
+    liste.push({ tur: "ders", id: sonDers.id, baslik: (D.ad || "Ders") + " · " + (sonDers.ogrenciAd || "Grup"), alt: "Son planlanan ders · " + fmtTR(sonDers.tarih) });
+  }
+  var odevler = (typeof arsivOdevListesi === "function") ? arsivOdevListesi() : [];
+  var sonOdev = odevler[odevler.length - 1];
+  if (sonOdev) liste.push({ tur: "odev", id: sonOdev.id, baslik: (sonOdev.ders || "Ödev") + " · " + (sonOdev.konu || "Konu yok"), alt: "Son verilen ödev" });
+  return liste.slice(0, 3);
+}
+function komutPaletiGruplari(sorgu) {
+  var q = komutNorm(sorgu);
+  if (!q) return [{ baslik: "Son İşlemler", items: komutSonIslemler() }];
+  return [
+    { baslik: "Öğrenciler", items: komutOgrenciSonuclari(q) },
+    { baslik: "Öğretmenler", items: komutOgretmenSonuclari(q) },
+    { baslik: "Dersler", items: komutDersSonuclari(q) },
+    { baslik: "Ödevler", items: komutOdevSonuclari(q) }
+  ].filter(function (g) { return g.items.length; });
+}
+function komutPaletiCiz() {
+  var inp = $("komutPaletiInput");
+  var hedef = $("komutPaletiSonuc");
+  if (!hedef) return;
+  var gruplar = komutPaletiGruplari(inp ? inp.value : "");
+  komutPaletiDuz = [];
+  if (!gruplar.length) {
+    hedef.innerHTML = '<p class="px-3 py-8 text-center text-[12px] text-slate-500">Sonuç yok. Öğrenci, öğretmen, ders veya ödev adı yazın.</p>';
+    return;
+  }
+  hedef.innerHTML = gruplar.map(function (g) {
+    return '<div class="px-2 pt-2 pb-1 text-[10.5px] font-extrabold uppercase tracking-wide text-slate-400">' + esc(g.baslik) + '</div>' +
+      g.items.map(function (it) {
+        var i = komutPaletiDuz.length;
+        komutPaletiDuz.push(it);
+        return '<button type="button" data-komut-idx="' + i + '" onclick="komutPaletiSec(\'' + esc(it.tur) + '\',\'' + esc(it.id) + '\')" class="w-full text-left flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-slate-100">' +
+          '<span class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center shrink-0"><i class="fa-solid ' + komutIkon(it.tur) + ' text-[11px]"></i></span>' +
+          '<span class="min-w-0 flex-1"><span class="block text-[12.5px] font-bold text-slate-800 truncate">' + esc(it.baslik) + '</span>' +
+          '<span class="block text-[10.5px] font-semibold text-slate-400 truncate">' + esc(it.alt) + '</span></span>' +
+          '<i class="fa-solid fa-arrow-turn-down text-slate-300 text-[10px]"></i></button>';
+      }).join("");
+  }).join("");
+}
+function komutPaletiSec(tur, id) {
+  komutPaletiKapat();
+  if (tur === "ogrenci") { if (typeof ogrenciDetayAc === "function") ogrenciDetayAc(id); return; }
+  if (tur === "ogretmen") {
+    ui.ogrArama = "";
+    ui.ogrId = id;
+    if (typeof sec === "function") sec("ogretmen");
+    var b = document.getElementById("yonetimBolum");
+    if (b && typeof b.scrollIntoView === "function") { try { b.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} }
+    return;
+  }
+  if (tur === "ders") {
+    var d = (DB.dersler || []).filter(function (x) { return x.id === id; })[0];
+    if (d && typeof takvimGunSec === "function") takvimGunSec(String(d.tarih || "").slice(0, 10));
+    return;
+  }
+  if (tur === "odev") { if (typeof window.__odWaOnizle === "function") window.__odWaOnizle(id); }
+}
+function komutPaletiAc() {
+  var m = $("komutPaletiModal");
+  if (!m) return;
+  var inp = $("komutPaletiInput");
+  if (inp) { inp.value = ""; try { inp.focus(); } catch (e) {} }
+  komutPaletiCiz();
+  m.classList.remove("hidden");
+  komutPaletiAcikMi = true;
+  modalAcildi("komutPaletiModal");
+}
+function komutPaletiKapat() {
+  var m = $("komutPaletiModal");
+  if (!m) return;
+  m.classList.add("hidden");
+  komutPaletiAcikMi = false;
+  modalKapandi("komutPaletiModal");
+  var inp = $("komutPaletiInput");
+  if (inp) inp.value = "";
+}
+window.__komutPaletiAc = komutPaletiAc;
+window.__komutPaletiKapat = komutPaletiKapat;
+window.__komutPaletiCiz = komutPaletiCiz;
+window.__komutPaletiSec = komutPaletiSec;
+window.__komutPaletiGruplari = komutPaletiGruplari;
+if (typeof document !== "undefined" && document.addEventListener) {
+  document.addEventListener("keydown", function (e) {
+    var k = String(e.key || "");
+    if ((e.ctrlKey || e.metaKey) && (k === "k" || k === "K")) {
+      e.preventDefault();
+      if (komutPaletiAcikMi) komutPaletiKapat(); else komutPaletiAc();
+      return;
+    }
+    if (!komutPaletiAcikMi) return;
+    if (k === "Enter" && komutPaletiDuz.length) {
+      e.preventDefault();
+      komutPaletiSec(komutPaletiDuz[0].tur, komutPaletiDuz[0].id);
+    }
+  });
 }
 
 /* ---- PNG raporu ---- */

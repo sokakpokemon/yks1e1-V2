@@ -92,7 +92,7 @@
   .print-goster { display:none; }
   @media print {
     body { background:#fff !important; }
-    .no-print, #pngModal, #onayModal, #waModal, #odWaModal, #ogrenciDetayModal, #toastAlan { display:none !important; }
+    .no-print, #pngModal, #onayModal, #waModal, #odWaModal, #ogrenciDetayModal, #veliHaftaModal, #komutPaletiModal, #toastAlan { display:none !important; }
     body * { visibility:hidden; }
     #yazdir, #yazdir * { visibility:visible; }
     #yazdir { position:absolute; left:0; top:0; width:100%; border:none; box-shadow:none; border-radius:0; }
@@ -222,6 +222,9 @@
       <span class="hidden md:inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400 bg-slate-100 rounded-full px-3 py-1.5">
         <i class="fa-solid fa-shield-halved text-teal-500"></i> Veriler bu cihazda saklanır
       </span>
+      <button onclick="komutPaletiAc()" title="Ara — Ctrl+K / Cmd+K" class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-600 hover:text-teal-600 bg-white border border-slate-200 hover:border-teal-300 rounded-full px-3.5 py-2 shadow-sm transition-colors no-print">
+        <i class="fa-solid fa-magnifying-glass"></i><span class="hidden sm:inline">Ara</span><kbd class="hidden md:inline text-[10px] font-bold text-slate-400 bg-slate-100 rounded px-1.5 py-0.5">Ctrl K</kbd>
+      </button>
       <button onclick="indirApp()" title="Bu programın dosyasını (index.html) bilgisayarına indirir. İndirilen dosyaya çift tıklayınca internet olmadan da açılır." class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-white bg-slate-800 hover:bg-slate-900 rounded-full px-4 py-2 shadow-sm transition-colors no-print">
         <i class="fa-solid fa-file-arrow-down"></i><span class="hidden sm:inline">Program Dosyasını İndir</span>
       </button>
@@ -456,6 +459,46 @@
   </div>
 </div>
 
+<!-- ============ HAFTALIK VELİ ÖZETİ MODALI (pano + wa.me — API yok) ============ -->
+<div id="veliHaftaModal" role="dialog" aria-modal="true" aria-labelledby="veliHaftaBaslik" aria-hidden="true" tabindex="-1" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onclick="veliHaftaKapat()"></div>
+  <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden belir">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 shrink-0">
+      <div class="flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-full bg-indigo-500 text-white flex items-center justify-center"><i class="fa-regular fa-calendar-check"></i></span>
+        <div>
+          <h3 id="veliHaftaBaslik" class="font-bold text-slate-900 text-[14px] leading-tight">Haftalık Veli Özeti</h3>
+          <p id="veliHaftaAlt" class="text-[11px] text-slate-400">Pazartesi – Pazar · WhatsApp mesaj taslağı hazır</p>
+        </div>
+      </div>
+      <button type="button" onclick="veliHaftaKapat()" data-otomatik-odak class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-400"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="veliHaftaBar" class="px-3 py-2 border-b border-slate-100 shrink-0"></div>
+    <div id="veliHaftaIcerik" class="flex-1 min-h-0 overflow-y-auto p-3 space-y-2"></div>
+    <div class="flex items-center justify-between gap-2 px-5 py-3 border-t border-slate-100 shrink-0">
+      <span class="text-[11px] text-slate-400 font-semibold"><i class="fa-solid fa-circle-info mr-1"></i>Kopyala → WhatsApp'ta yapıştır. Sunucu/API kullanılmaz.</span>
+      <button type="button" onclick="veliHaftaKapat()" class="rounded-full px-4 py-2 text-[12.5px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">Kapat</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ KOMUT PALETİ (Ctrl+K / Cmd+K) ============ -->
+<div id="komutPaletiModal" role="dialog" aria-modal="true" aria-label="Komut Paleti" aria-hidden="true" tabindex="-1" class="no-print hidden fixed inset-0 z-[60] flex items-start justify-center p-4 pt-[12vh]">
+  <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-md" onclick="komutPaletiKapat()"></div>
+  <div class="relative w-full max-w-xl bg-white rounded-2xl shadow-2xl overflow-hidden belir">
+    <div class="flex items-center gap-2.5 px-4 py-3 border-b border-slate-100">
+      <i class="fa-solid fa-magnifying-glass text-slate-400"></i>
+      <input id="komutPaletiInput" type="text" autocomplete="off" data-otomatik-odak oninput="__komutPaletiCiz()" placeholder="Öğrenci, öğretmen, ders veya ödev ara..." class="flex-1 bg-transparent text-[13.5px] font-semibold text-slate-800 placeholder-slate-400 focus:outline-none" />
+      <button type="button" onclick="komutPaletiKapat()" class="text-[10.5px] font-bold text-slate-400 bg-slate-100 rounded-md px-2 py-1">Esc</button>
+    </div>
+    <div id="komutPaletiSonuc" class="max-h-[55vh] overflow-y-auto p-2"></div>
+    <div class="px-4 py-2 border-t border-slate-100 text-[10.5px] font-semibold text-slate-400 flex items-center justify-between gap-2">
+      <span><i class="fa-solid fa-keyboard mr-1"></i>Enter ilk sonuca gider</span>
+      <span>Ctrl+K / Cmd+K</span>
+    </div>
+  </div>
+</div>
+
 <!-- ============ PNG RAPOR MODALI ============ -->
 <div id="pngModal" role="dialog" aria-modal="true" aria-label="PNG Rapor Önizlemesi" aria-hidden="true" tabindex="-1" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onclick="pngKapat()"></div>
@@ -491,7 +534,7 @@
 <!-- ============ BİLDİRİM ============ -->
 <div id="toastAlan" role="status" aria-live="polite" aria-atomic="true" class="no-print fixed bottom-5 right-5 z-[60] flex flex-col gap-2 items-end"></div>
 
-<script src="app.js?v=31e5d23b6c5cad72"></script>
+<script src="app.js?v=194d23e2bb693fe7"></script>
 
 <script>
 /* ============ TAKİP SEKME DESTEĞİ — SINIF BAZLI YOKLAMA (eklendi — mevcut fonksiyonlara dokunmaz) ============ */

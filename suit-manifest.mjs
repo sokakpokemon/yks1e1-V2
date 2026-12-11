@@ -70,7 +70,9 @@ export const manifest = {
   "ks-deneme-sinavi.mjs": 23, /* DENEME-SINAVI: Takip › Deneme Sınavı alt sekmesi · TYT/AYT ders listeleri · Net + otomatik Boş · form/doğrulama · localStorage kaydı · liste+filtre · Chart.js net gelişim grafiği · üç index.html · süit kaydı */
   "ks-aylik-takvim.mjs": 20, /* AYLIK-TAKVIM + DENEME-DETAY: görünüm değiştirici (Haftalık|Aylık) · Pzt başlangıçlı 7 kolonlu ızgara · gün rozeti (iptal/başka dönem hariç) · bugün vurgusu · önceki/sonraki ay · güne tıklayınca gün listesi · mobil kutu ölçüleri · Öğrenci Detay › Deneme Sınavları (tablo + Net Gelişim Grafiği) · üç kopya · süit kaydı */
   "ks-veli-raporu.mjs": 21, /* VELI-RAPORU: takvim rozeti (yapıldı/toplam · renk · ipucu · lejant) · deneme istatistiği (son 3 ortalama · değişim · TYT/AYT ayrı · tek deneme) · Aylık Veli Raporu (takvim + deneme + katılım) · seçici/PNG/PDF · üç kopya · süit kaydı */
+  "ks-haftalik-veli-ozeti.mjs": 29, /* HAFTALIK-VELI-OZETI: Pzt–Paz haftası · ders katılımı · ödev durumu · son deneme + son 3 ortalama · WhatsApp mesaj taslağı · Kopyala/wa.me · hafta gezinme · modal · üç kopya · süit kaydı */
   "ks-odev-kitap-rapor.mjs": 40, /* ODEV-KITAP-RAPOR: çoklu sınıf · ödev türü/kitap · durum etiketleri ve özeti · tek tık işaretleme · wa.me WhatsApp bildirimi (API yok) · Özel Rapor sekmesi ve CSV · üç index.html · süit kaydı */
+  "ks-komut-paleti.mjs": 27, /* KOMUT-PALETI: Ctrl/Cmd+K · bulanık modal · öğrenci/öğretmen/ders/ödev araması · boş aramada son 3 işlem · yönlendirme · Escape · üç kopya · süit kaydı */
 };
 
 /* Süit içi yardımcı: kosan sayacını manifest ile KENDİ sunar.

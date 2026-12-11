@@ -1,0 +1,29 @@
+boot hatasız (haftalık özet fonksiyonları + Kopyala köprüsü)
+Hafta aralığı Pazartesi–Pazar (07.12 – 13.12.2026)
+Pazar günü de aynı haftaya düşer; Pazartesi yeni hafta başlatır
+Ders sayımı: 2 yapıldı · 1 gelmedi · 1 planlı (4 ders)
+Hafta dışı dersler (06.12 ve 14.12) sayılmaz: yapıldı 2 kalır
+Ödev sayımı: 3 verildi · 1 tamamlandı · 1 bekliyor · 1 yapılmadı
+Teslim tarihi haftada olan eski ödev de sayılır; hafta dışı ödev sayılmaz
+Deneme: son TYT 85 net · son 3 TYT ortalaması 90 (AYT karışmaz)
+Denemesi olmayan öğrencide deneme özeti null (uydurma yok)
+Mesaj başlığı: veliye hitap + hafta aralığı
+Mesaj ders satırı: 2 ders yapıldı, 1 derse gelmedi, 1 ders planlı
+Mesaj ödev satırı: 3 ödev verildi: 1 tamamlandı, 1 bekliyor, 1 yapılmadı
+Mesaj deneme satırları: son deneme + son 3 ortalama
+Kaydı olmayan öğrencide üç bölüm de açıkça 'yok' der
+Sıra: haftada kaydı olanlar önce (Ali, Buse), sonra Cem
+HTML: Kopyala butonu + wa.me bağlantısı (tam mesaj kodlanır)
+HTML: veli numarası olmayan öğrencide 'Veli numarası yok' + 'Numara yok'
+Filtre: ana listede yalnız haftada kaydı olanlar; kaydı olmayan Cem 'Diğerleri (1)' altında
+Diğerleri katlanabilir başlar (details açık değil) ve not kutusu her satırda var
+Öğretmen notu mesajın en sonuna eklenir
+Kopyala notu da taşır; not silinince mesaj eski hâline döner
+Kopyala: pano tam mesaj taslağını alır
+Önceki hafta: 30.11.2026 – 06.12.2026
+'Bu hafta' bugünün haftasına döner ve içerik yeniden çizilir
+Modal açılır (içerik dolar) ve kapanır
+Escape: MODAL_IDLERI'de ve kapatma dalı bağlı
+Gönderim yok: yeni blokta fetch / XMLHttpRequest kullanılmaz
+Ayna kopyalar: haftalık özet üç app.js + üç index.html kopyasında
+ks-haftalik-veli-ozeti.mjs test.mjs'te tam 1 kez
