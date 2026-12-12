@@ -74,4 +74,5 @@ export const elleManifest = {
   "ks-haftalik-veli-ozeti.mjs": 29, /* HAFTALIK-VELI-OZETI: elle sayım (hafta aralığı · ders/ödev/deneme sayımı · mesaj satırları · sıra · Kopyala/wa.me · gezinme · modal · Escape · API yok · üç kopya · süit kaydı) */
   "ks-odev-kitap-rapor.mjs": 40, /* ODEV-KITAP-RAPOR: çoklu sınıf · ödev türü/kitap · durum etiketleri ve özeti · tek tık işaretleme · wa.me WhatsApp bildirimi (API yok) · Özel Rapor sekmesi ve CSV · üç index.html · süit kaydı */
   "ks-komut-paleti.mjs": 27, /* KOMUT-PALETI: elle sayım (kısayol · modal · dört arama türü · son 3 işlem · sıra/markup · dört yönlendirme · Escape · üç kopya · süit kaydı) */
+  "ks-tema-sinif-filtre.mjs": 32, /* TEMA-SINIF-FILTRE: elle sayım (tema 6 · sınıf filtresi 6 · klavye 6 · not kalıcılığı 3 · ipucu 3 · grafik 4 · veli/aylık sınıf 3 · üç kopya 1) */
 };

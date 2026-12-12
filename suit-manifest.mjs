@@ -73,6 +73,7 @@ export const manifest = {
   "ks-haftalik-veli-ozeti.mjs": 29, /* HAFTALIK-VELI-OZETI: Pzt–Paz haftası · ders katılımı · ödev durumu · son deneme + son 3 ortalama · WhatsApp mesaj taslağı · Kopyala/wa.me · hafta gezinme · modal · üç kopya · süit kaydı */
   "ks-odev-kitap-rapor.mjs": 40, /* ODEV-KITAP-RAPOR: çoklu sınıf · ödev türü/kitap · durum etiketleri ve özeti · tek tık işaretleme · wa.me WhatsApp bildirimi (API yok) · Özel Rapor sekmesi ve CSV · üç index.html · süit kaydı */
   "ks-komut-paleti.mjs": 27, /* KOMUT-PALETI: Ctrl/Cmd+K · bulanık modal · öğrenci/öğretmen/ders/ödev araması · boş aramada son 3 işlem · yönlendirme · Escape · üç kopya · süit kaydı */
+  "ks-tema-sinif-filtre.mjs": 32, /* TEMA-SINIF-FILTRE: karanlık tema · sınıf filtresi (liste + devamsızlık) · öğretmen notu kalıcılığı · ok tuşu seçimi · kısayol ipucu · grafik tema renkleri · veli özeti/aylık rapor sınıf filtresi · üç kopya · süit kaydı */
 };
 
 /* Süit içi yardımcı: kosan sayacını manifest ile KENDİ sunar.

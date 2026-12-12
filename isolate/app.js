@@ -29,7 +29,7 @@ function __libYukle(ad) {
     s.src = __LIB_YOL[ad];
     s.async = true;
     s.onload = function () {
-      if (__LIB_VAR[ad]()) { coz(true); return; }
+      if (__LIB_VAR[ad]()) { if (ad === "chart" && typeof grafikTemaEklentisi === "function") grafikTemaEklentisi(); coz(true); return; }
       delete __libSoz[ad];
       red(new Error("Kütüphane yüklendi ama global bulunamadı: " + ad));
     };
@@ -901,6 +901,10 @@ function grupPanelYerlestir() {
   hedef.insertAdjacentElement("afterend", panel);
 }
 
+/* ORTAK-DEPO-YAZ: localStorage yazımı tek yardımcıdan geçer; hata sessizce yutulur. */
+function lsYaz(anahtar, deger) {
+  try { localStorage.setItem(anahtar, deger); return true; } catch (e) { return false; }
+}
 function saveDB() {
   /* EK-DERS-DONEM-YAMASI: ek ders kayıtları localStorage'a yazılmadan ÖNCE aktif döneme damgalanır.
      ek-ders.js push → yenile() → saveDB kapısı buradan geçer; mevcut dolu donemId ASLA üzerine yazılmaz
@@ -1093,6 +1097,8 @@ var ui = {
   sayfa: 1 /* DERS-LISTE-SAYFALAMA: ders tablosu geçerli sayfa (1 tabanlı) */,
   sayfaBoyut: 20 /* DERS-LISTE-SAYFALAMA: sayfa başına kayıt (9999 = Tümünü Göster) */,
   aramaMetni: "" /* DERS-ARAMA: ders tablosu arama çubuğu sorgusu (öğrenci / öğretmen / konu) */,
+  veliSinif: "" /* VELI-SINIF-FILTRESI: haftalık veli özetinde sınıf süzgeci ("" = tüm sınıflar) */,
+  ayRaporSinif: "" /* AYLIK-VELI-SINIF: aylık veli raporunda öğrenci listesini süzen sınıf */,
   cizelgeKilitli: true /* CIZELGE-KILIT: haftalık öğretmen çizelgesi KİLİTLİ (varsayılan) — düzenleme yalnız kilit açıkken */
 };
 /* CIZELGE-KILIT: kilit tercihi kalıcıdır (yksOto_cizelgeKilitli_v1). Kayıt yoksa varsayılan KİLİTLİ kalır;
@@ -1103,6 +1109,115 @@ var ui = {
     if (_ckHam !== null && _ckHam !== "") ui.cizelgeKilitli = _ckHam !== "0";
   } catch (e) {}
 })();
+
+// ---------- Tema (açık / karanlık) ----------
+var TEMA_KEY = "yksOto_tema_v1";
+function temaOku() {
+  try { return localStorage.getItem(TEMA_KEY) === "koyu" ? "koyu" : "acik"; } catch (e) { return "acik"; }
+}
+function temaUygula(t) {
+  var tema = t === "koyu" ? "koyu" : "acik";
+  if (typeof document !== "undefined" && document.documentElement && document.documentElement.setAttribute) {
+    if (tema === "koyu") document.documentElement.setAttribute("data-tema", "koyu");
+    else document.documentElement.removeAttribute("data-tema");
+  }
+  var yazi = $("temaBtnYazi");
+  if (yazi) yazi.textContent = tema === "koyu" ? "Açık Tema" : "Karanlık Tema";
+  var btn = $("temaBtn");
+  if (btn && btn.setAttribute) btn.setAttribute("aria-pressed", tema === "koyu" ? "true" : "false");
+  return tema;
+}
+function temaKaydet(t) {
+  try { localStorage.setItem(TEMA_KEY, t === "koyu" ? "koyu" : "acik"); } catch (e) {}
+  return temaUygula(t);
+}
+function temaDegistir() {
+  var yeni = temaOku() === "koyu" ? "acik" : "koyu";
+  temaKaydet(yeni);
+  grafikTemaYenile();
+  if (typeof toast === "function") toast(yeni === "koyu" ? "Karanlık tema açık 🌙" : "Açık tema açık ☀️");
+  return yeni;
+}
+/* GRAFIK-TEMA: Chart.js eksen/lejant renkleri temaya göre değişir.
+   Eklenti her grafiğin çiziminden önce renkleri yazar; tema değişince
+   var olan grafikler update() ile anında yenilenir. */
+function grafikTemaRenkleri() {
+  var koyu = temaOku() === "koyu";
+  return {
+    yazi: koyu ? "#cbd5e1" : "#475569",
+    izgara: koyu ? "rgba(148,163,184,.22)" : "rgba(148,163,184,.35)",
+    lejant: koyu ? "#e2e8f0" : "#334155",
+    ipucu: koyu ? "#0b1220" : "#0f172a",
+    ipucuYazi: koyu ? "#e6edf7" : "#f8fafc"
+  };
+}
+function grafikTemaUygula(c) {
+  if (!c || (!c.options && !(c.config && c.config.options))) return c;
+  var r = grafikTemaRenkleri();
+  /* Ham konfigürasyonu yaz: çözülmüş (proxy) options üzerinde yazmak Chart.js
+     çözücüsünde özyineleme hatasına yol açıyor. */
+  var hedef = (c.config && c.config.options) ? c.config.options : c.options;
+  hedef.color = r.yazi;
+  var olcekler = hedef.scales || {};
+  Object.keys(olcekler).forEach(function (k) {
+    var s = olcekler[k];
+    if (!s || typeof s !== "object") return;
+    /* Yerinde yaz: kopya nesne Chart.js'in çözülmüş ölçek ayarlarını bozabiliyor. */
+    if (s.ticks && typeof s.ticks === "object") s.ticks.color = r.yazi;
+    if (s.grid && typeof s.grid === "object") s.grid.color = r.izgara;
+    if (s.pointLabels && typeof s.pointLabels === "object") s.pointLabels.color = r.yazi;
+    if (s.title && typeof s.title === "object") s.title.color = r.yazi;
+  });
+  var p = hedef.plugins || {};
+  if (p.legend) {
+    if (!p.legend.labels || typeof p.legend.labels !== "object") p.legend.labels = {};
+    p.legend.labels.color = r.lejant;
+  }
+  if (p.title) p.title.color = r.yazi;
+  if (p.tooltip) {
+    p.tooltip.backgroundColor = r.ipucu;
+    p.tooltip.titleColor = r.ipucuYazi;
+    p.tooltip.bodyColor = r.ipucuYazi;
+  }
+  hedef.plugins = p;
+  hedef.scales = olcekler;
+  return c;
+}
+function grafikTemaEklentisi() {
+  /* GRAFIK-TEMA-KUR: Chart.js tembel yüklenir. Yüklendiğinde varsayılan renkler
+     yazılır ve kurucu sarmalanır; sonradan çizilen her grafik temayı otomatik alır. */
+  if (typeof Chart === "undefined") return false;
+  var r = grafikTemaRenkleri();
+  if (Chart.defaults && typeof Chart.defaults === "object") {
+    Chart.defaults.color = r.yazi;
+    Chart.defaults.borderColor = r.izgara;
+  }
+  if (Chart.__temaSar) return true;
+  var Orijinal = Chart;
+  function Sarmal(ctx, cfg) {
+    var c = new Orijinal(ctx, cfg);
+    try { grafikTemaUygula(c); c.update("none"); } catch (e) {}
+    return c;
+  }
+  Object.keys(Orijinal).forEach(function (k) { try { Sarmal[k] = Orijinal[k]; } catch (e) {} });
+  Sarmal.prototype = Orijinal.prototype;
+  Sarmal.__temaSar = true;
+  try { window.Chart = Sarmal; Chart = Sarmal; } catch (e) {}
+  return true;
+}
+function grafikTemaYenile() {
+  grafikTemaEklentisi();
+  if (typeof Chart === "undefined" || !Chart.instances) return 0;
+  var n = 0;
+  Object.keys(Chart.instances).forEach(function (k) {
+    var c = Chart.instances[k];
+    if (!c) return;
+    grafikTemaUygula(c);
+    try { c.update("none"); n++; } catch (e) {}
+  });
+  return n;
+}
+temaUygula(temaOku());
 
 // ---------- Durum seçici çubuk (takvim düzenlemesi) ----------
 /* Kapalı = eski "Müsait Değil" (kaydın temsili değişmedi, yalnızca görünür etiket) */
@@ -7687,11 +7802,21 @@ function ayRaporCiz() {
   var ayKey = ayRaporAyKey();
   var d = fromKey(ayKey + "-01");
   var ayEtiket = d ? AYLAR[d.getMonth()] + " " + d.getFullYear() : ayKey;
-  var ogrOpt = DB.ogrenciler.map(function (o) {
+  var siniflar = {};
+  DB.ogrenciler.forEach(function (o) { var s = String((o && o.sinif) || "").trim(); if (s) siniflar[s] = 1; });
+  var sinifOpt = '<option value="">Tüm sınıflar</option>' + Object.keys(siniflar).sort(function (a, b) { return a.localeCompare(b, "tr"); }).map(function (s) {
+    return '<option value="' + esc(s) + '"' + (s === ui.ayRaporSinif ? " selected" : "") + ">" + esc(s) + "</option>";
+  }).join("");
+  var sinifliOgr = DB.ogrenciler.filter(function (o) {
+    return !ui.ayRaporSinif || String((o && o.sinif) || "").trim() === ui.ayRaporSinif;
+  });
+  if (sinifliOgr.length && !sinifliOgr.some(function (o) { return o.id === ui.ayRaporOgr; })) ui.ayRaporOgr = sinifliOgr[0].id;
+  var ogrOpt = sinifliOgr.map(function (o) {
     return '<option value="' + esc(o.id) + '"' + (o.id === ui.ayRaporOgr ? " selected" : "") + '>' + esc(o.ad) + '</option>';
   }).join("");
   bar.innerHTML = '<div class="flex flex-wrap items-center gap-1.5">' +
     '<span class="text-[10.5px] font-extrabold uppercase tracking-wide text-slate-500">Aylık Veli Raporu</span>' +
+    '<select onchange="ayRaporSec(\'sinif\', this.value)" aria-label="Sınıf filtresi" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11.5px] font-semibold">' + sinifOpt + '</select>' +
     '<select onchange="ayRaporSec(\'ogr\', this.value)" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11.5px] font-semibold">' + (ogrOpt || '<option value="">Öğrenci yok</option>') + '</select>' +
     '<button type="button" onclick="ayRaporSec(\'ay\', -1)" title="Önceki ay" class="w-6 h-6 rounded-full border border-slate-200 text-slate-500 hover:text-teal-600">‹</button>' +
     '<span class="text-[11.5px] font-bold text-slate-700 min-w-[92px] text-center">' + esc(ayEtiket) + '</span>' +
@@ -7702,6 +7827,13 @@ function ayRaporCiz() {
 }
 function ayRaporSec(alan, deger) {
   if (alan === "ogr") ui.ayRaporOgr = deger;
+  else if (alan === "sinif") {
+    ui.ayRaporSinif = String(deger == null ? "" : deger);
+    var ilk = DB.ogrenciler.filter(function (o) {
+      return !ui.ayRaporSinif || String((o && o.sinif) || "").trim() === ui.ayRaporSinif;
+    })[0];
+    if (ilk) ui.ayRaporOgr = ilk.id;
+  }
   else if (alan === "ay") {
     var d = fromKey(ayRaporAyKey() + "-01");
     if (!d) return;
@@ -7812,11 +7944,29 @@ function veliOzetHesap(ogrenciId, bas, sonKey) {
     haftadaKayit: dersler.length > 0 || odevToplam > 0
   };
 }
-/* Öğretmen notu: öğrenci başına tutulur; kopyalanan ve wa.me ile giden metin aynı olur. */
-var veliNotlari = {};
+/* Öğretmen notu: öğrenci + hafta anahtarıyla tutulur; sayfa yenilenince kaybolmaz.
+   Kopyalanan ve wa.me ile giden metin aynı olur. */
+var VELI_NOT_KEY = "yksOto_veliNotlari_v1";
+var veliNotlari = (function () {
+  try {
+    var ham = localStorage.getItem(VELI_NOT_KEY);
+    var d = ham ? JSON.parse(ham) : {};
+    return d && typeof d === "object" ? d : {};
+  } catch (e) { return {}; }
+})();
 var veliDigerleriAcik = false;
-function veliNotMetni(ogrenciId) {
-  return String(veliNotlari[ogrenciId] == null ? "" : veliNotlari[ogrenciId]).trim();
+function veliNotAnahtar(ogrenciId, haftaBas) {
+  return String(ogrenciId) + "|" + String(haftaBas || veliHaftaBas(ui.veliHafta));
+}
+function veliNotMetni(ogrenciId, haftaBas) {
+  var k = veliNotAnahtar(ogrenciId, haftaBas);
+  return String(veliNotlari[k] == null ? "" : veliNotlari[k]).trim();
+}
+function veliNotKaydet(ogrenciId, metin, haftaBas) {
+  var k = veliNotAnahtar(ogrenciId, haftaBas);
+  var s = String(metin == null ? "" : metin);
+  if (s.trim()) veliNotlari[k] = s; else delete veliNotlari[k];
+  lsYaz(VELI_NOT_KEY, JSON.stringify(veliNotlari));
 }
 function veliOzetMesaji(ogrenciId, aralik, notMetni) {
   var r = aralik || veliHaftaAraligi(ui.veliHafta);
@@ -7854,7 +8004,7 @@ function veliOzetMesaji(ogrenciId, aralik, notMetni) {
   }
   s.push("");
   s.push("formul kurs merkezi");
-  var not = String(notMetni == null ? veliNotMetni(ogrenciId) : notMetni).trim();
+  var not = String(notMetni == null ? veliNotMetni(ogrenciId, r.bas) : notMetni).trim();
   if (not) { s.push(""); s.push("📝 Öğretmen notu: " + not); }
   return s.join("\n");
 }
@@ -7862,7 +8012,7 @@ function veliOzetSatirlari(aralik) {
   var r = aralik || veliHaftaAraligi(ui.veliHafta);
   var dizi = DB.ogrenciler.map(function (o) {
     var h = veliOzetHesap(o.id, r.bas, r.son);
-    return { ogrenci: o, hesap: h, mesaj: veliOzetMesaji(o.id, r) };
+    return { ogrenci: o, hesap: h, aralik: r, mesaj: veliOzetMesaji(o.id, r) };
   });
   /* Sıra: bu hafta dersi/ödevi olanlar önce, sonra alfabetik. */
   dizi.sort(function (a, b) {
@@ -7875,8 +8025,8 @@ function veliOzetKartHTML(s) {
   var o = s.ogrenci, h = s.hesap;
   var tel = veliOgrenciTel(o);
   var rakam = veliTelRakam(tel);
-  var not = veliNotMetni(o.id);
-  var mesaj = veliOzetMesaji(o.id, null, not);
+  var not = veliNotMetni(o.id, s.aralik && s.aralik.bas);
+  var mesaj = veliOzetMesaji(o.id, s.aralik || null, not);
   var url = "https://wa.me/" + rakam + "?text=" + encodeURIComponent(mesaj);
   var ozet = h.dersler.toplam + " ders · " + h.odevler.toplam + " ödev";
   return '<div class="rounded-xl border border-slate-200 bg-white p-3" data-veli-ogr="' + esc(o.id) + '">' +
@@ -7897,9 +8047,26 @@ function veliOzetKartHTML(s) {
     '<textarea data-veli-not="' + esc(o.id) + '" oninput="__veliNot(this)" rows="2" placeholder="Öğretmen notu — mesajın en sonuna eklenir" class="mt-2 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[11px] text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-400/40 resize-y">' + esc(not) + '</textarea>' +
   '</div>';
 }
+function veliSinifListesi() {
+  var gorulen = {}, liste = [];
+  DB.ogrenciler.forEach(function (o) {
+    var s = String((o && o.sinif) || "").trim();
+    if (s && !gorulen[s]) { gorulen[s] = 1; liste.push(s); }
+  });
+  return liste.sort(function (a, b) { return a.localeCompare(b, "tr"); });
+}
+function veliSinifSecHTML() {
+  if (!veliSinifListesi().length) return "";
+  var opt = '<option value="">Tüm sınıflar</option>' + veliSinifListesi().map(function (s) {
+    return '<option value="' + esc(s) + '"' + (s === ui.veliSinif ? " selected" : "") + ">" + esc(s) + "</option>";
+  }).join("");
+  return '<select onchange="__veliSinif(this.value)" aria-label="Sınıf filtresi" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-600">' + opt + "</select>";
+}
 function veliOzetHTML(aralik) {
   var r = aralik || veliHaftaAraligi(ui.veliHafta);
-  var satirlar = veliOzetSatirlari(r);
+  var satirlar = veliOzetSatirlari(r).filter(function (s) {
+    return !ui.veliSinif || String((s.ogrenci && s.ogrenci.sinif) || "").trim() === ui.veliSinif;
+  });
   var haftada = satirlar.filter(function (s) { return s.hesap.haftadaKayit; });
   var digerleri = satirlar.filter(function (s) { return !s.hesap.haftadaKayit; });
   var ust = '<div class="pb-1 text-[11px] font-semibold text-slate-400">' + satirlar.length + " öğrenci · " + haftada.length + " öğrencinin bu hafta dersi veya ödevi var</div>";
@@ -7919,6 +8086,7 @@ function veliHaftaCiz() {
   var bar = $("veliHaftaBar");
   if (bar) {
     bar.innerHTML = '<div class="flex flex-wrap items-center gap-1.5">' +
+      veliSinifSecHTML() +
       '<button type="button" onclick="veliHaftaSec(-1)" title="Önceki hafta" class="w-7 h-7 rounded-full border border-slate-200 text-slate-500 hover:text-teal-600">‹</button>' +
       '<span class="text-[11.5px] font-bold text-slate-700">' + esc(r.etiket) + '</span>' +
       '<button type="button" onclick="veliHaftaSec(1)" title="Sonraki hafta" class="w-7 h-7 rounded-full border border-slate-200 text-slate-500 hover:text-teal-600">›</button>' +
@@ -7953,7 +8121,7 @@ window.__veliNot = function (el) {
   if (!el || !el.getAttribute) return;
   var id = el.getAttribute("data-veli-not");
   if (!id) return;
-  veliNotlari[id] = String(el.value == null ? "" : el.value);
+  veliNotKaydet(id, el.value);
   var a = null;
   try { a = document.querySelector('[data-veli-wa="' + id + '"]'); } catch (e) { a = null; }
   if (a && a.setAttribute) {
@@ -7963,6 +8131,10 @@ window.__veliNot = function (el) {
   }
 };
 window.__veliDigerleriToggle = function (acik) { veliDigerleriAcik = !!acik; };
+window.__veliSinif = function (sinif) {
+  ui.veliSinif = String(sinif == null ? "" : sinif);
+  veliHaftaCiz();
+};
 window.__veliOzetKopyala = function (ogrenciId) {
   var mesaj = veliOzetMesaji(ogrenciId, veliHaftaAraligi(ui.veliHafta));
   function tamam() { toast("Veli özeti kopyalandı ✓"); }
@@ -7978,6 +8150,43 @@ window.__veliOzetKopyala = function (ogrenciId) {
    ================================================================ */
 var komutPaletiAcikMi = false;
 var komutPaletiDuz = [];
+var komutPaletiSecim = 0;
+var KOMUT_IPUCU_KEY = "yksOto_komutIpucu_v1";
+var KOMUT_KULLANILDI_KEY = "yksOto_komutKullanildi_v1";
+function komutIpucuGoster() {
+  try {
+    if (localStorage.getItem(KOMUT_IPUCU_KEY) === "1") return;
+    if (localStorage.getItem(KOMUT_KULLANILDI_KEY) === "1") return;
+  } catch (e) {}
+  var alan = $("toastAlan");
+  if (!alan || !document || typeof document.createElement !== "function") return;
+  var k = document.createElement("div");
+  k.className = "toast flex items-center gap-2.5 text-white text-[13px] font-semibold rounded-2xl pl-3.5 pr-3 py-2.5 shadow-lg max-w-xs bg-slate-900";
+  k.innerHTML = '<i class="fa-solid fa-magnifying-glass text-teal-300"></i><span>Aramak için <kbd class="text-[11px] font-bold bg-white/15 rounded px-1.5 py-0.5">Ctrl K</kbd> kullanın</span>' +
+    '<button type="button" aria-label="Kapat" class="ml-1 text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>';
+  var kapat = k.querySelector ? k.querySelector("button") : null;
+  if (kapat && kapat.addEventListener) kapat.addEventListener("click", function () { if (k.remove) k.remove(); });
+  alan.appendChild(k);
+  lsYaz(KOMUT_IPUCU_KEY, "1");
+  setTimeout(function () {
+    if (!k.style) return;
+    k.style.transition = "opacity .4s";
+    k.style.opacity = "0";
+    setTimeout(function () { if (k.remove) k.remove(); }, 400);
+  }, 8000);
+}
+function komutPaletiSecimUygula() {
+  if (!komutPaletiDuz.length) return;
+  if (komutPaletiSecim < 0) komutPaletiSecim = 0;
+  if (komutPaletiSecim > komutPaletiDuz.length - 1) komutPaletiSecim = komutPaletiDuz.length - 1;
+  komutPaletiCiz(true);
+}
+function komutPaletiOk(yon) {
+  if (!komutPaletiDuz.length) return;
+  var n = Number(yon) || 0;
+  komutPaletiSecim += n;
+  komutPaletiSecimUygula();
+}
 function komutNorm(s) { return trNormalize(String(s == null ? "" : s)); }
 function komutIkon(tur) {
   return tur === "ogrenci" ? "fa-user-graduate" : tur === "ogretmen" ? "fa-chalkboard-user" : tur === "ders" ? "fa-calendar-day" : "fa-book-open";
@@ -8045,12 +8254,13 @@ function komutPaletiGruplari(sorgu) {
     { baslik: "Ödevler", items: komutOdevSonuclari(q) }
   ].filter(function (g) { return g.items.length; });
 }
-function komutPaletiCiz() {
+function komutPaletiCiz(koruma) {
   var inp = $("komutPaletiInput");
   var hedef = $("komutPaletiSonuc");
   if (!hedef) return;
   var gruplar = komutPaletiGruplari(inp ? inp.value : "");
   komutPaletiDuz = [];
+  if (!koruma) komutPaletiSecim = 0;
   if (!gruplar.length) {
     hedef.innerHTML = '<p class="px-3 py-8 text-center text-[12px] text-slate-500">Sonuç yok. Öğrenci, öğretmen, ders veya ödev adı yazın.</p>';
     return;
@@ -8060,13 +8270,15 @@ function komutPaletiCiz() {
       g.items.map(function (it) {
         var i = komutPaletiDuz.length;
         komutPaletiDuz.push(it);
-        return '<button type="button" data-komut-idx="' + i + '" onclick="komutPaletiSec(\'' + esc(it.tur) + '\',\'' + esc(it.id) + '\')" class="w-full text-left flex items-center gap-3 rounded-xl px-3 py-2 hover:bg-slate-100">' +
+        var sec = i === komutPaletiSecim;
+        return '<button type="button" data-komut-idx="' + i + '"' + (sec ? ' data-komut-secili="1"' : '') + ' onclick="komutPaletiSec(\'' + esc(it.tur) + '\',\'' + esc(it.id) + '\')" class="w-full text-left flex items-center gap-3 rounded-xl px-3 py-2 ' + (sec ? "bg-teal-50 ring-1 ring-teal-200" : "hover:bg-slate-100") + '">' +
           '<span class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center shrink-0"><i class="fa-solid ' + komutIkon(it.tur) + ' text-[11px]"></i></span>' +
           '<span class="min-w-0 flex-1"><span class="block text-[12.5px] font-bold text-slate-800 truncate">' + esc(it.baslik) + '</span>' +
           '<span class="block text-[10.5px] font-semibold text-slate-400 truncate">' + esc(it.alt) + '</span></span>' +
           '<i class="fa-solid fa-arrow-turn-down text-slate-300 text-[10px]"></i></button>';
       }).join("");
   }).join("");
+  if (komutPaletiSecim > komutPaletiDuz.length - 1) komutPaletiSecim = Math.max(0, komutPaletiDuz.length - 1);
 }
 function komutPaletiSec(tur, id) {
   komutPaletiKapat();
@@ -8089,6 +8301,7 @@ function komutPaletiSec(tur, id) {
 function komutPaletiAc() {
   var m = $("komutPaletiModal");
   if (!m) return;
+  lsYaz(KOMUT_KULLANILDI_KEY, "1");
   var inp = $("komutPaletiInput");
   if (inp) { inp.value = ""; try { inp.focus(); } catch (e) {} }
   komutPaletiCiz();
@@ -8110,6 +8323,9 @@ window.__komutPaletiKapat = komutPaletiKapat;
 window.__komutPaletiCiz = komutPaletiCiz;
 window.__komutPaletiSec = komutPaletiSec;
 window.__komutPaletiGruplari = komutPaletiGruplari;
+window.__komutPaletiOk = komutPaletiOk;
+window.__komutPaletiSecim = function () { return komutPaletiSecim; };
+window.__komutPaletiIpucu = komutIpucuGoster;
 if (typeof document !== "undefined" && document.addEventListener) {
   document.addEventListener("keydown", function (e) {
     var k = String(e.key || "");
@@ -8119,12 +8335,22 @@ if (typeof document !== "undefined" && document.addEventListener) {
       return;
     }
     if (!komutPaletiAcikMi) return;
+    if (k === "ArrowDown" || k === "ArrowUp") {
+      if (!komutPaletiDuz.length) return;
+      e.preventDefault();
+      komutPaletiOk(k === "ArrowDown" ? 1 : -1);
+      return;
+    }
     if (k === "Enter" && komutPaletiDuz.length) {
       e.preventDefault();
-      komutPaletiSec(komutPaletiDuz[0].tur, komutPaletiDuz[0].id);
+      var sec = komutPaletiDuz[komutPaletiSecim] || komutPaletiDuz[0];
+      komutPaletiSec(sec.tur, sec.id);
     }
   });
 }
+
+/* İlk açılışta bir kez kısayol ipucu; Ctrl+K kullanıldıysa gösterilmez. */
+if (typeof setTimeout === "function") setTimeout(komutIpucuGoster, 1500);
 
 /* ---- PNG raporu ---- */
 var pngDosyaAdi = ""; /* AYLIK-VELI-RAPORU: dolu ise indirilen dosya adı budur (yoksa genel ad) */
@@ -8723,6 +8949,7 @@ window.__karneAc = function (ogrId) {
     bit: "",
     donem: "buDonem",     /* son30 | buDonem | tum */
     /* ÖZEL-RAPOR: kullanıcı hangi veri türlerinin çıktıya gireceğini seçer. */
+    sinif: "",           /* SINIF-FILTRESİ: "" = tüm sınıflar; liste + devamsızlık raporunu süzer */
     ozel: { birebir: true, odev: true, sinav: false, gorusme: false, sadeceYapilan: false, bas: "", bit: "" }
   });
 
@@ -8746,6 +8973,22 @@ window.__karneAc = function (ogrId) {
     var m = {};
     (DB.ogrenciler || []).forEach(function (o) { if (o && o.ad) m[o.ad] = o.id; });
     return m;
+  }
+  function rpSiniflar() {
+    var gorulen = {}, liste = [];
+    (DB.ogrenciler || []).forEach(function (o) {
+      var s = String((o && o.sinif) || "").trim();
+      if (s && !gorulen[s]) { gorulen[s] = 1; liste.push(s); }
+    });
+    return liste.sort(function (a, b) { return a.localeCompare(b, "tr"); });
+  }
+  function rpSinifOgr(o) { return String((o && o.sinif) || "").trim(); }
+  function rpSinifSecHTML() {
+    if (!rpSiniflar().length) return "";
+    var opt = '<option value="">Tüm sınıflar</option>' + rpSiniflar().map(function (s) {
+      return '<option value="' + esc(s) + '"' + (s === RP.sinif ? " selected" : "") + ">" + esc(s) + "</option>";
+    }).join("");
+    return '<div><label class="' + BASLIK_SINIF + '" for="rpSinif">Sınıf</label><select id="rpSinif" onchange="window.__rpFiltre(\'sinif\',this.value)" class="' + SECIM_SINIF + '">' + opt + "</select></div>";
   }
   function rpOgrenciAd(l, m) {
     return (l.ogrenciId && m.ogr[l.ogrenciId]) || l.ogrenciAd || "—";
@@ -8780,6 +9023,11 @@ window.__karneAc = function (ogrId) {
       }
       if (RP.ogretmen) {
         if (l.ogretmenId !== RP.ogretmen && (l.ogretmenAd || "") !== secilenOgrtAd) return false;
+      }
+      if (RP.sinif) {
+        var sid = l.ogrenciId || idByAd[l.ogrenciAd] || "";
+        var so = (DB.ogrenciler || []).filter(function (o) { return o && (o.id === sid || o.ad === l.ogrenciAd); })[0];
+        if (rpSinifOgr(so) !== RP.sinif) return false;
       }
       if (RP.bas && (!l.tarih || l.tarih < RP.bas)) return false;
       if (RP.bit && (!l.tarih || l.tarih > RP.bit)) return false;
@@ -8867,8 +9115,9 @@ window.__karneAc = function (ogrId) {
       return '<option value="' + d[0] + '"' + (d[0] === RP.durum ? " selected" : "") + ">" + d[1] + "</option>";
     }).join("");
 
-    var filtreler = '<div class="grid grid-cols-2 lg:grid-cols-5 gap-2 mb-3">' +
+    var filtreler = '<div class="grid grid-cols-2 lg:grid-cols-6 gap-2 mb-3">' +
       '<div><label class="' + BASLIK_SINIF + '" for="rpOgr">Öğrenci</label><select id="rpOgr" onchange="window.__rpFiltre(\'ogrenci\',this.value)" class="' + SECIM_SINIF + '">' + ogrOpt + "</select></div>" +
+      rpSinifSecHTML() +
       '<div><label class="' + BASLIK_SINIF + '" for="rpOgrt">Öğretmen</label><select id="rpOgrt" onchange="window.__rpFiltre(\'ogretmen\',this.value)" class="' + SECIM_SINIF + '">' + ogrtOpt + "</select></div>" +
       '<div><label class="' + BASLIK_SINIF + '" for="rpDurum">Durum</label><select id="rpDurum" onchange="window.__rpFiltre(\'durum\',this.value)" class="' + SECIM_SINIF + '">' + durumOpt + "</select></div>" +
       '<div><label class="' + BASLIK_SINIF + '" for="rpBas">Başlangıç</label><input id="rpBas" type="date" value="' + esc(RP.bas) + '" onchange="window.__rpFiltre(\'bas\',this.value)" class="' + SECIM_SINIF + '" /></div>' +
@@ -8941,7 +9190,9 @@ window.__karneAc = function (ogrId) {
     var kayitlar = rpDonemKayitlari();
     var idByAd = rpOgrenciIdAd();
     function kayitOgrId(l) { return l.ogrenciId || idByAd[l.ogrenciAd] || ""; }
-    var satirlar = (DB.ogrenciler || []).map(function (o) {
+    var satirlar = (DB.ogrenciler || []).filter(function (o) {
+      return !RP.sinif || rpSinifOgr(o) === RP.sinif;
+    }).map(function (o) {
       var ls = kayitlar.filter(function (l) { return kayitOgrId(l) === o.id; });
       var katildi = ls.filter(function (l) { return durumBirlesik(l) === "yapildi"; }).length;
       var katilmadi = ls.filter(function (l) { return durumBirlesik(l) === "gelmedi"; }).length;
@@ -8981,7 +9232,7 @@ window.__karneAc = function (ogrId) {
       '<div class="flex flex-wrap items-center justify-between gap-2 mb-3">' +
         '<div class="flex items-center gap-2"><span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center"><i class="fa-solid fa-user-clock text-[13px]"></i></span>' +
         '<div><h4 class="text-[13.5px] font-extrabold text-slate-800 leading-tight">Devamsızlık Raporu</h4><p class="text-[11px] text-slate-400">' + satirlar.length + " öğrenci · oran işaretlenmiş dersler üzerinden</p></div></div>" +
-        '<div class="flex flex-wrap gap-1.5 no-print">' + donemBtn + "</div>" +
+        '<div class="flex flex-wrap items-end gap-1.5 no-print"><div class="w-40">' + rpSinifSecHTML() + '</div>' + donemBtn + "</div>" +
       "</div>" + tablo +
       '<p class="text-[11px] text-slate-400 mt-2"><i class="fa-solid fa-circle-info mr-1 text-teal-400"></i>Katılım oranı = Katıldığı / (Katıldığı + Katılmadığı). Planlandı durumundaki dersler toplamda görünür, orana girmez.</p>' +
       "</div>";
@@ -9166,6 +9417,10 @@ window.__karneAc = function (ogrId) {
     if (typeof toast === "function") toast("Özel rapor indirildi ✓ (" + satirlar.length + " satır)");
   };
 
+  window.__rpSinifFiltre = function (v) {
+    RP.sinif = String(v == null ? "" : v);
+    rpCiz();
+  };
   window.__rpEkran = function () {
     var icerik;
     if (RP.bolum === "devamsizlik") icerik = rpDevamsizlikHTML();
@@ -9197,7 +9452,7 @@ window.__karneAc = function (ogrId) {
     rpCiz();
   };
   window.__rpFiltre = function (k, v) {
-    if (["ogrenci", "ogretmen", "durum", "bas", "bit"].indexOf(k) < 0) return;
+    if (["ogrenci", "ogretmen", "durum", "bas", "bit", "sinif"].indexOf(k) < 0) return;
     /* U7c: tarih aralığı doğrulaması — başlangıç bitişten sonra olamaz.
        Geçersiz aralıkta değer UYGULANMAZ; kullanıcı toast ile uyarılır ve
        alanlar eski (geçerli) değerine döndürülür. */
@@ -9219,7 +9474,7 @@ window.__karneAc = function (ogrId) {
     rpCiz();
   };
   window.__rpTemizle = function () {
-    RP.ogrenci = ""; RP.ogretmen = ""; RP.durum = "yapilan"; RP.bas = ""; RP.bit = "";
+    RP.ogrenci = ""; RP.ogretmen = ""; RP.durum = "yapilan"; RP.bas = ""; RP.bit = ""; RP.sinif = "";
     rpCiz();
   };
   /* O anki filtrelere uyan satırları CSV olarak indirir (ekrandaki liste ile aynı kaynak:

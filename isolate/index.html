@@ -4,6 +4,10 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Yerel YKS Takip Uygulaması</title><!--probe-->
+<script>
+  /* TEMA-ERKEN: karanlık tema seçiliyse sayfa boyanmadan önce uygulanır (beyaz parlama yok). */
+  (function () { try { if (localStorage.getItem("yksOto_tema_v1") === "koyu") document.documentElement.setAttribute("data-tema", "koyu"); } catch (e) {} })();
+</script>
 <style>
   /* DONGU-20 PANEL-YIGINLAMA: plan + istek havuzu kartları TÜM genişliklerde TEK KOLON, ALT ALTA.
      Planlama (planKart) DOM sırasıyla ÜSTTE; havuz (havuzBolum) ALTTA. İki kolon kuralı tamamen kaldırıldı. */
@@ -109,6 +113,68 @@
   </style>
 
   <!-- ============ ATLAMALI MENÜ STİLİ (eklendi — mevcut stile/HTML'e dokunmaz) ============ -->
+  <!-- ============ TEMA: karanlık mod (data-tema="koyu") ============ -->
+  <style id="temaStil">
+    html[data-tema="koyu"] { background:#0b1220; }
+    html[data-tema="koyu"] body { background:#0b1220 !important; color:#e6edf7; }
+    html[data-tema="koyu"] header { background:rgba(15,23,42,.92); border-color:#243349; }
+    html[data-tema="koyu"] #atlamaMenu { background:rgba(15,23,42,.94); border-color:#243349; box-shadow:0 1px 0 rgba(0,0,0,.35); }
+    html[data-tema="koyu"] .atlama-btn { background:#111c2e; border-color:#26364f; color:#aab9cd; }
+    html[data-tema="koyu"] .kart { background-color:#111c2e !important; border-color:#26364f; box-shadow:0 1px 2px rgba(0,0,0,.35); }
+    html[data-tema="koyu"] .bg-white { background-color:#111c2e !important; }
+    html[data-tema="koyu"] .bg-white\/90 { background-color:rgba(15,23,42,.94) !important; }
+    html[data-tema="koyu"] .bg-teal-50 { background-color:#123b3a !important; }
+    html[data-tema="koyu"] .bg-slate-50,
+    html[data-tema="koyu"] .bg-slate-50\/60,
+    html[data-tema="koyu"] .bg-slate-50\/70,
+    html[data-tema="koyu"] .bg-slate-50\/95,
+    html[data-tema="koyu"] .bg-slate-100 { background-color:#16233a !important; }
+    html[data-tema="koyu"] .hover\:bg-slate-50:hover,
+    html[data-tema="koyu"] .hover\:bg-slate-100:hover,
+    html[data-tema="koyu"] .hover\:bg-slate-50\/60:hover { background-color:#1b2a42 !important; }
+    html[data-tema="koyu"] .border-slate-200,
+    html[data-tema="koyu"] .border-slate-100,
+    html[data-tema="koyu"] .border-slate-50 { border-color:#26364f !important; }
+    html[data-tema="koyu"] .text-slate-900,
+    html[data-tema="koyu"] .text-slate-800,
+    html[data-tema="koyu"] .text-slate-700 { color:#e8eef7 !important; }
+    html[data-tema="koyu"] .text-slate-600,
+    html[data-tema="koyu"] .text-slate-500 { color:#aab9cd !important; }
+    html[data-tema="koyu"] .text-slate-400 { color:#8194ad !important; }
+    html[data-tema="koyu"] input,
+    html[data-tema="koyu"] select,
+    html[data-tema="koyu"] textarea { background-color:#0f1a2b !important; color:#e8eef7 !important; border-color:#2a3a52 !important; }
+    html[data-tema="koyu"] .gun-serit-btn { background:#111c2e; color:#aab9cd; border-color:#26364f; }
+    html[data-tema="koyu"] .gun-serit-btn:hover { background:#16233a; color:#5eead4; border-color:#2dd4bf; }
+    html[data-tema="koyu"] .takip-alt-btn { background:#111c2e; border-color:#26364f; color:#aab9cd; }
+    html[data-tema="koyu"] .takip-alt-btn:hover { background:#16233a; border-color:#3b4d68; color:#e8eef7; }
+    html[data-tema="koyu"] thead,
+    html[data-tema="koyu"] thead th { background-color:#16233a !important; }
+    /* RUNTIME STİLLERİ: takip-sistem.js tablo/satır/form renklerini !important ile basar;
+       karanlık tema aynı ağırlıkta ama daha yüksek özgüllükle geri alır. */
+    html[data-tema="koyu"] body table tbody tr { background-color:#111c2e !important; box-shadow:none !important; }
+    html[data-tema="koyu"] body table tbody tr:hover { background-color:#16233a !important; }
+    html[data-tema="koyu"] body table tbody td { background-color:transparent !important; color:#dbe6f3 !important; border-bottom-color:#26364f !important; }
+    html[data-tema="koyu"] body table tbody td.sticky { background-color:#111c2e !important; }
+    html[data-tema="koyu"] body table thead th { background-color:transparent !important; color:#8194ad !important; border-bottom-color:#26364f !important; }
+    html[data-tema="koyu"] body select,
+    html[data-tema="koyu"] body input,
+    html[data-tema="koyu"] body textarea { background-color:#0f1a2b !important; color:#e8eef7 !important; border-color:#2a3a52 !important; }
+    html[data-tema="koyu"] #takipIcerik select,
+    html[data-tema="koyu"] #takipIcerik input,
+    html[data-tema="koyu"] #takipIcerik textarea { background:#0f1a2b !important; color:#e8eef7 !important; border-color:#2a3a52 !important; }
+    html[data-tema="koyu"] #takipIcerik table td { background:#111c2e !important; border-color:#26364f !important; color:#dbe6f3 !important; }
+    html[data-tema="koyu"] #takipIcerik table tr:hover td { background:#16233a !important; }
+    html[data-tema="koyu"] #takipIcerik .rounded-xl.border.bg-white { background:#111c2e !important; border-color:#26364f !important; }
+    html[data-tema="koyu"] body .grid > div.rounded-xl { background:#111c2e !important; border-color:#26364f !important; }
+    html[data-tema="koyu"] body .takip-alt-btn { background-color:#111c2e !important; border-color:#26364f !important; color:#aab9cd !important; }
+    html[data-tema="koyu"] body .takip-alt-btn.aktif { background-color:#14b8a6 !important; border-color:#14b8a6 !important; color:#fff !important; }
+    html[data-tema="koyu"] ::-webkit-scrollbar-thumb { background:#3b4d68; }
+    @media print {
+      html[data-tema="koyu"] body { background:#fff !important; color:#0f172a !important; }
+    }
+  </style>
+
   <style id="atlamaMenuStil">
     #atlamaMenu {
       position: sticky;
@@ -222,6 +288,9 @@
       <span class="hidden md:inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400 bg-slate-100 rounded-full px-3 py-1.5">
         <i class="fa-solid fa-shield-halved text-teal-500"></i> Veriler bu cihazda saklanır
       </span>
+      <button id="temaBtn" onclick="temaDegistir()" aria-pressed="false" title="Tema değiştir — açık / karanlık" class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-600 hover:text-teal-600 bg-white border border-slate-200 hover:border-teal-300 rounded-full px-3.5 py-2 shadow-sm transition-colors no-print">
+        <i class="fa-solid fa-moon"></i><span id="temaBtnYazi" class="hidden sm:inline">Karanlık Tema</span>
+      </button>
       <button onclick="komutPaletiAc()" title="Ara — Ctrl+K / Cmd+K" class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-600 hover:text-teal-600 bg-white border border-slate-200 hover:border-teal-300 rounded-full px-3.5 py-2 shadow-sm transition-colors no-print">
         <i class="fa-solid fa-magnifying-glass"></i><span class="hidden sm:inline">Ara</span><kbd class="hidden md:inline text-[10px] font-bold text-slate-400 bg-slate-100 rounded px-1.5 py-0.5">Ctrl K</kbd>
       </button>
@@ -534,7 +603,7 @@
 <!-- ============ BİLDİRİM ============ -->
 <div id="toastAlan" role="status" aria-live="polite" aria-atomic="true" class="no-print fixed bottom-5 right-5 z-[60] flex flex-col gap-2 items-end"></div>
 
-<script src="app.js?v=194d23e2bb693fe7"></script>
+<script src="app.js?v=81aa562d1872a29b"></script>
 
 <script>
 /* ============ TAKİP SEKME DESTEĞİ — SINIF BAZLI YOKLAMA (eklendi — mevcut fonksiyonlara dokunmaz) ============ */

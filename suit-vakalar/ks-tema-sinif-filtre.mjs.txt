@@ -1,0 +1,32 @@
+Tema: kayıt yoksa varsayılan açık
+Tema: koyu seçimi localStorage'a yazılır ve html'e damga basılır
+Tema: ikinci tıklama açık temaya döner ve damga kaldırılır
+Tema: üst barda tema düğmesi var (aria-pressed + etiket)
+Tema: karanlık stil index.html içinde (zemin, kart, yazı)
+Tema: erken tema betiği body'den önce çalışır
+Sınıf filtresi: varsayılan boş (tüm sınıflar)
+Sınıf filtresi: liste seçenekleri öğrenci sınıflarından üretilir
+Sınıf filtresi: liste yalnız seçilen sınıfın kayıtlarını gösterir
+Sınıf filtresi: devamsızlık tablosu yalnız seçilen sınıfı gösterir
+Sınıf filtresi: Filtreleri Temizle sınıfı sıfırlar
+Sınıf filtresi: CSV indirici aynı süzülmüş listeyi kullanır
+Klavye: ilk sonuç başlangıçta seçili
+Klavye: aşağı ok seçimi sonraki sonuca taşır
+Klavye: seçili sonuç işaretli, diğeri değil
+Klavye: yukarı ok ilk sonuçta kalır (sınır)
+Klavye: seçili sonuç açılır (ilk sonuç değil)
+Klavye: ok tuşları kaynakta ArrowDown/ArrowUp olarak bağlı
+Not kalıcılığı: not öğrenci + hafta anahtarıyla localStorage'a yazılır
+Not kalıcılığı: sayfa yeniden açılınca not geri yüklenir
+Not kalıcılığı: farklı haftanın notu ayrı tutulur
+Kısayol ipucu: bir kez gösterilir ve bayrak yazılır
+Kısayol ipucu: ikinci kez gösterilmez
+Kısayol ipucu: Ctrl+K kullanıldıysa gösterilmez
+Grafik: karanlıkta eksen ve lejant açık renge döner
+Grafik: açık temada koyu renklere döner
+Grafik: varsayılan renk yazılır ve tema değişince grafik yenilenir
+Grafik: açık temaya dönüşte grafik renkleri koyulaşır
+Veli özeti: sınıf filtresi yalnız seçilen sınıfı listeler
+Veli özeti: filtre temizlenince tüm sınıflar geri gelir
+Aylık rapor: sınıf seçimi öğrenci listesini süzer ve ilk öğrenciyi seçer
+Üç kopya + süit kaydı: tema, sınıf filtresi ve kalıcı not üç dosyada

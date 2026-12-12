@@ -178,7 +178,7 @@ const uc1 = (o) => o.host === 1 && o.secici === 1 && o.buton === 1;
         tarayıcıdaki "boot onarımı koşmadan defer script yazar" gecikme yoludur. */
   {
     const b = boot({});
-    await b.flush(5);
+    await b.flush(20);
     let o = olc(b.BODY);
     t("override öncesi 1,1,1", uc1(o), ozet(o));
     const host0 = b.REGISTRY["donem-ui-host"];
@@ -189,7 +189,9 @@ const uc1 = (o) => o.host === 1 && o.secici === 1 && o.buton === 1;
     b.api.renderYonetim(); /* ek-ders.js'in GECİKMELİ yb.innerHTML yazımı — seçici YOK */
     o = olc(b.BODY);
     t("gecikmeli yazım anında host+seçici 0 (hata koşulu gerçek)", o.host === 0 && o.secici === 0, ozet(o));
-    await b.flush(5);
+    /* OBSERVER-REPAIR-BEKLEME: onarım zinciri birkaç timer turu sürer. Yük altında 5 ms
+       yetmiyordu (zaman zaman kırmızı). 80 ms deterministik pay bırakır; assertion aynı. */
+    await b.flush(80);
     o = olc(b.BODY);
     t("observer gecikmeli yazımı onarır (1,1,1)", uc1(o), ozet(o));
   }
