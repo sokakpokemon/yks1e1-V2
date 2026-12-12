@@ -1,8 +1,9 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 19) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-risk-radari.mjs kosan=" + __kosan + " beklenen=19"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-risk-radari.mjs:" + __kosan + ":19"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 22) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-risk-radari.mjs kosan=" + __kosan + " beklenen=22"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-risk-radari.mjs:" + __kosan + ":22"); } });
 /* ks-risk-radari.mjs — RİSK RADARI süiti.
    Kapsam: üç kural (devamsızlık · ödev · net düşüşü) · 4 haftalık pencere ·
-   boş durum kartı · renkli rozetler · Detay/Mesaj butonları · açılış toast'ı (tek kez). */
+   boş durum kartı · renkli rozetler · Detay/Mesaj butonları · riske özel mesaj
+   metni (riskMesaji) · açılış toast'ı (tek kez). */
 import { readFileSync } from "node:fs";
 
 const html = readFileSync("index.html", "utf8");
@@ -45,7 +46,7 @@ const t = (name, cond, extra) => { __kosan++; console.log((cond ? "  ✓" : "  �
 console.log("=== ks-risk-radari — Risk Radarı ===");
 
 function ac() {
-  return new Function(scripts + "\nreturn { DB, ui, LS_KEY, riskRadarHesapla, riskRadarHTML, riskRadarToast, renderOzet, aktifDonemId, todayKey, addDaysKey, waUrl };\n")();
+  return new Function(scripts + "\nreturn { DB, ui, LS_KEY, riskRadarHesapla, riskRadarHTML, riskRadarToast, renderOzet, aktifDonemId, todayKey, addDaysKey, waUrl, riskMesaji, riskliMesajMetni, riskMesajGonder, ogrenciMesajMetni };\n")();
 }
 
 let api;
@@ -149,12 +150,27 @@ liste = api.riskRadarHesapla();
 const coklu = liste.filter((r) => r.ogrenciId === "o2")[0];
 const cokluHTML = api.riskRadarHTML([coklu]);
 t("Üç kural birlikte: aynı öğrencide 3 rozet", !!coklu && coklu.nedenler.length === 3 && (cokluHTML.match(/rounded-full border px-2/g) || []).length === 3);
-t("Aksiyon: 'Detay' ogrenciDetayAc + 'Mesaj' waGonder çağırır (doğru id)",
-  cokluHTML.includes("ogrenciDetayAc('o2')") && cokluHTML.includes("waGonder('o2')") && cokluHTML.includes(">Detay<") && cokluHTML.includes(">Mesaj<"));
+t("Aksiyon: 'Detay' ogrenciDetayAc + 'Mesaj' risk mesajı gönderir (doğru id)",
+  cokluHTML.includes("ogrenciDetayAc('o2')") && cokluHTML.includes("riskMesajGonder('o2')") && cokluHTML.includes(">Detay<") && cokluHTML.includes(">Mesaj<"));
 const ornekMetin = "Merhaba Buse, yarın 15:30 dersin var.";
 t("Mesaj: waGonder → waUrl(metin, a.telefon) → WhatsApp URL (telefon 905321234567 + metin encode)",
   api.waUrl(ornekMetin, "0532 123 45 67") === "https://web.whatsapp.com/send?phone=905321234567&text=" + encodeURIComponent(ornekMetin) &&
   /window\.open\(waUrl\(metin, a\.telefon\), "_blank"\)/.test(appSrc));
+
+/* ---- Riske özel mesaj metni (riskMesaji) ---- */
+t("Mesaj metni: tek nedenli cümle tam beklenen metin",
+  api.riskMesaji("Ali Vural", ali.nedenler) === "Merhaba Ali Vural, son 4 haftada 2 derse gelmedin. Birlikte bir plan yapalım.",
+  api.riskMesaji("Ali Vural", ali.nedenler));
+t("Mesaj metni: çoklu neden '; ' ile ve sabit sırada (devamsızlık → ödev → net)",
+  api.riskMesaji("Buse Kaya", coklu.nedenler) === "Merhaba Buse Kaya, son 4 haftada 2 derse gelmedin; 2 ödevin eksik; deneme netin 7 geriledi. Birlikte bir plan yapalım." &&
+  api.riskMesaji("Buse Kaya", [coklu.nedenler[2], coklu.nedenler[1], coklu.nedenler[0]]) === api.riskMesaji("Buse Kaya", coklu.nedenler),
+  api.riskMesaji("Buse Kaya", coklu.nedenler));
+api.ui.waGun = "tumu";
+DB.dersler = DB.dersler.concat([{ id: "m1", ogrenciId: "o1", ogrenciAd: "Ali Vural", dersId: "mat", tarih: bugun, durum: "planlandi", donemId: D }]);
+const aliasMesaj = api.ogrenciMesajMetni("o1");
+t("Mesaj metni: risksiz öğrencide mesaj hâlâ ogrenciMesajMetni",
+  !!aliasMesaj && api.riskliMesajMetni("o1") === aliasMesaj && aliasMesaj.indexOf("son 4 haftada") < 0,
+  JSON.stringify(String(aliasMesaj).slice(0, 60)));
 
 /* ---- Toast ---- */
 toastlar.length = 0;

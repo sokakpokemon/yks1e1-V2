@@ -74,7 +74,7 @@ export const manifest = {
   "ks-odev-kitap-rapor.mjs": 40, /* ODEV-KITAP-RAPOR: çoklu sınıf · ödev türü/kitap · durum etiketleri ve özeti · tek tık işaretleme · wa.me WhatsApp bildirimi (API yok) · Özel Rapor sekmesi ve CSV · üç index.html · süit kaydı */
   "ks-komut-paleti.mjs": 27, /* KOMUT-PALETI: Ctrl/Cmd+K · bulanık modal · öğrenci/öğretmen/ders/ödev araması · boş aramada son 3 işlem · yönlendirme · Escape · üç kopya · süit kaydı */
   "ks-tema-sinif-filtre.mjs": 32, /* TEMA-SINIF-FILTRE: karanlık tema · sınıf filtresi (liste + devamsızlık) · öğretmen notu kalıcılığı · ok tuşu seçimi · kısayol ipucu · grafik tema renkleri · veli özeti/aylık rapor sınıf filtresi · üç kopya · süit kaydı */
-  "ks-risk-radari.mjs": 19, /* RISK-RADARI: 3 kural (devamsızlık · ödev · net düşüşü) · 4 haftalık pencere · boş durum · rozetler · Detay/Mesaj (+ wa.me URL üretimi) · tek kez toast · kart yerleşimi */
+  "ks-risk-radari.mjs": 22, /* RISK-RADARI: 3 kural (devamsızlık · ödev · net düşüşü) · 4 haftalık pencere · boş durum · rozetler · Detay/Mesaj (+ wa.me URL üretimi) · riske özel mesaj metni (3) · tek kez toast · kart yerleşimi */
 };
 
 /* Süit içi yardımcı: kosan sayacını manifest ile KENDİ sunar.

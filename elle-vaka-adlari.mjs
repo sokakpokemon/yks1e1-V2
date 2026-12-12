@@ -3195,8 +3195,11 @@ export const elleVakaAdlari = {
       "Net: 70 → 85 artışı risk saymaz",
       "Net: farklı tür (TYT 90 / AYT 20) karşılaştırılmaz",
       "Üç kural birlikte: aynı öğrencide 3 rozet",
-      "Aksiyon: 'Detay' ogrenciDetayAc + 'Mesaj' waGonder çağırır (doğru id)",
+      "Aksiyon: 'Detay' ogrenciDetayAc + 'Mesaj' risk mesajı gönderir (doğru id)",
       "Mesaj: waGonder → waUrl(metin, a.telefon) → WhatsApp URL (telefon 905321234567 + metin encode)",
+      "Mesaj metni: tek nedenli cümle tam beklenen metin",
+      "Mesaj metni: çoklu neden '; ' ile ve sabit sırada (devamsızlık → ödev → net)",
+      "Mesaj metni: risksiz öğrencide mesaj hâlâ ogrenciMesajMetni",
       "Toast: riskli varken 'Dikkat: 1 öğrenci risk altında!' bir kez gösterilir",
       "Toast: ikinci çağrı yeni bildirim üretmez (tek kez)",
       "Bakış panosu: Risk Radarı kartı renderOzet çıktısında"

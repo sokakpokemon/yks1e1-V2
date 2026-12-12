@@ -2254,15 +2254,15 @@ function riskRadarHesapla() {
     var nedenler = [];
     var gelmedi = riskGelmediSayisi(o.id);
     if (gelmedi >= 2) {
-      nedenler.push({ kod: "devamsizlik", etiket: "Devamsızlık", detay: "Son 4 haftada " + gelmedi + " birebir derse gelmedi" });
+      nedenler.push({ kod: "devamsizlik", etiket: "Devamsızlık", detay: "Son 4 haftada " + gelmedi + " birebir derse gelmedi", sayi: gelmedi });
     }
     var odev = riskOdevSorunSayisi(o.id);
     if (odev >= 2) {
-      nedenler.push({ kod: "odev", etiket: "Ödev Eksik", detay: "Son 4 haftada " + odev + " ödev sorunlu" });
+      nedenler.push({ kod: "odev", etiket: "Ödev Eksik", detay: "Son 4 haftada " + odev + " ödev sorunlu", sayi: odev });
     }
     var net = riskNetDususu(o.id);
     if (net) {
-      nedenler.push({ kod: "net", etiket: "Net Düşüşü", detay: "Son deneme " + net.son + " net (önceki " + net.onceki + ")" });
+      nedenler.push({ kod: "net", etiket: "Net Düşüşü", detay: "Son deneme " + net.son + " net (önceki " + net.onceki + ")", fark: net.dusus });
     }
     if (!nedenler.length) return;
     liste.push({
@@ -2272,6 +2272,46 @@ function riskRadarHesapla() {
     });
   });
   return liste;
+}
+/* RİSK-MESAJI: riskli öğrenciye giden WhatsApp metni — TEK metin kaynağı.
+   Cümle sırası SABİT: devamsızlık → ödev → net düşüşü (en ağırı seçilmez, hepsi girer). */
+var RISK_NEDEN_SIRA = ["devamsizlik", "odev", "net"];
+function riskNedenCumlesi(n) {
+  if (!n) return "";
+  if (n.kod === "devamsizlik") return (Number(n.sayi) || 0) + " derse gelmedin";
+  if (n.kod === "odev") return (Number(n.sayi) || 0) + " ödevin eksik";
+  if (n.kod === "net") return "deneme netin " + Math.abs(Math.round(Number(n.fark) || 0)) + " geriledi";
+  return "";
+}
+function riskMesaji(ad, nedenler) {
+  var liste = (Array.isArray(nedenler) ? nedenler : []).slice();
+  liste.sort(function (a, b) {
+    return RISK_NEDEN_SIRA.indexOf(a && a.kod) - RISK_NEDEN_SIRA.indexOf(b && b.kod);
+  });
+  var cumleler = [];
+  liste.forEach(function (n) { var c = riskNedenCumlesi(n); if (c) cumleler.push(c); });
+  if (!cumleler.length) return "";
+  return "Merhaba " + (ad || "") + ", son 4 haftada " + cumleler.join("; ") + ". Birlikte bir plan yapalım.";
+}
+/* Riskli öğrencide risk metni; risksizde mevcut ogrenciMesajMetni aynen korunur. */
+function riskliMesajMetni(ogrenciId) {
+  var kayit = null;
+  riskRadarHesapla().forEach(function (r) { if (r.ogrenciId === ogrenciId) kayit = r; });
+  if (!kayit) return ogrenciMesajMetni(ogrenciId);
+  return riskMesaji(kayit.ad, kayit.nedenler);
+}
+/* Risk satırının "Mesaj" butonu: mevcut WhatsApp altyapısı (waAliciBilgisi + waUrl +
+   window.open + günlük) AYNEN kullanılır; yalnız metin riske özeldir. URL biçimi değişmez. */
+function riskMesajGonder(ogrenciId) {
+  waAliciTipi = waAliciTipiElle || waTaslakAliciTipi(waAktifTaslak);
+  var metin = riskliMesajMetni(ogrenciId);
+  if (!metin) { toast("Bu öğrencinin seçili dönemde dersi yok.", "uyari"); return; }
+  var a = waAliciBilgisi(ogrenciId, waAliciTipi);
+  if (!a.varMi) { toast(a.etiket + " numarası eksik", "uyari"); return; }
+  window.open(waUrl(metin, a.telefon), "_blank");
+  waGunlukEkle({ ogrenciId: ogrenciId, tarih: yerelZamanIso(), taslakTipi: waAktifTaslak, aliciTipi: waAliciTipi, telefon: a.telefon });
+  waGonderilen[waAktifTaslak + ":" + ogrenciId] = 1;
+  waAliciListeTazele();
 }
 function riskRadarRozetHTML(n) {
   var renk = RISK_ROZET_SINIF[n.kod] || "bg-slate-100 text-slate-600 border-slate-200";
@@ -2301,7 +2341,7 @@ function riskRadarHTML(liste) {
         '<div class="flex flex-wrap items-center gap-1 mt-1">' + (r.sinif ? '<span class="text-[10.5px] font-bold text-slate-400">' + esc(r.sinif) + "</span>" : "") + rozetler + "</div></div></div>" +
       '<div class="flex items-center gap-1.5 shrink-0">' +
         '<button type="button" onclick="ogrenciDetayAc(\'' + esc(r.ogrenciId) + '\')" class="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:border-teal-300 hover:text-teal-700"><i class="fa-solid fa-eye mr-1"></i>Detay</button>' +
-        '<button type="button" onclick="waGonder(\'' + esc(r.ogrenciId) + '\')" class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100"><i class="fa-brands fa-whatsapp mr-1"></i>Mesaj</button>' +
+        '<button type="button" onclick="riskMesajGonder(\'' + esc(r.ogrenciId) + '\')" class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100"><i class="fa-brands fa-whatsapp mr-1"></i>Mesaj</button>' +
       "</div></div>";
   }).join("");
   return bas + '<div class="mt-3 space-y-2">' + satirlar + "</div></div>";
@@ -2315,6 +2355,9 @@ function riskRadarToast() {
 }
 window.riskRadarHesapla = riskRadarHesapla;
 window.__riskliOgrencileriHesapla = riskRadarHesapla;
+window.riskMesaji = riskMesaji;
+window.riskliMesajMetni = riskliMesajMetni;
+window.riskMesajGonder = riskMesajGonder;
 
 function ogrenciDetayIcerikHTML(ogrenciId) {
   var o = DB.ogrenciler.filter(function (x) { return x.id === ogrenciId; })[0] || null;
