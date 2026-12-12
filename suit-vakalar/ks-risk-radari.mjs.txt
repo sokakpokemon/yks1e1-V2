@@ -1,0 +1,19 @@
+boot hatasız ve riskRadarHesapla tek kaynak olarak dışa açık
+Risk: veri yokken liste boş
+Boş kart: yeşil tik + "Harika! Şu an risk altında öğrenci yok."
+Kart başlığı: 🚨 Risk Radarı ve 4 haftalık kapsam yazar
+Devamsızlık: son 4 haftada 2 gelmedi → riskli + kırmızı 'Devamsızlık' rozeti
+Devamsızlık: tek gelmedi risk saymaz
+Devamsızlık: 4 haftadan eski kayıtlar pencere dışında
+Ödev: 2 'Yapılmadı/Eksik' → riskli + turuncu 'Ödev Eksik' rozeti
+Ödev: teslimi geçmiş 'Verildi' + 1 yapılmadı → riskli (2 sorun)
+Ödev: pencere dışındaki eski yapılmayanlar risk saymaz
+Net: 92 → 80 düşüşü → riskli + mavi 'Net Düşüşü' rozeti (düşüş 12)
+Net: 70 → 85 artışı risk saymaz
+Net: farklı tür (TYT 90 / AYT 20) karşılaştırılmaz
+Üç kural birlikte: aynı öğrencide 3 rozet
+Aksiyon: 'Detay' ogrenciDetayAc + 'Mesaj' waGonder çağırır (doğru id)
+Mesaj: waGonder → waUrl(metin, a.telefon) → WhatsApp URL (telefon 905321234567 + metin encode)
+Toast: riskli varken 'Dikkat: 1 öğrenci risk altında!' bir kez gösterilir
+Toast: ikinci çağrı yeni bildirim üretmez (tek kez)
+Bakış panosu: Risk Radarı kartı renderOzet çıktısında

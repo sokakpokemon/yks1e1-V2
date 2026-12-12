@@ -1665,20 +1665,9 @@ var kartlar =
       '<div class="text-[11px] text-slate-400 font-semibold mt-1">toplam ders</div></div></div>' + lej + "</div>";
   }
 
-  /* ACİL-MÜDAHALE-PANOSU: risk hesabı tek kaynaktan gelir (takip-sistem.js →
-     window.__riskliOgrencileriHesapla). Takip katmanı yüklü değilse (izole test/sandbox)
-     pano boş kalır. Riskli öğrenci yoksa HTML üretilmez. */
-  var riskliListe = (typeof window !== "undefined" && typeof window.__riskliOgrencileriHesapla === "function") ? window.__riskliOgrencileriHesapla() : [];
-  var riskPanosu = "";
-  if (riskliListe.length > 0) {
-    riskPanosu = '<div class="mt-4 rounded-2xl border border-rose-200 bg-rose-50 p-4">' +
-      '<div class="flex items-center gap-2 mb-2"><span class="text-rose-600 font-extrabold text-[14px]">⚠️ Acil Müdahale Gerektirenler (' + riskliListe.length + ')</span></div>' +
-      '<div class="flex flex-wrap gap-2">';
-    riskliListe.forEach(function (r) {
-      riskPanosu += '<span class="rounded-full bg-rose-100 text-rose-700 px-3 py-1 text-[11px] font-bold">' + esc(r.ad) + ' (' + esc(r.sinif) + ')</span>';
-    });
-    riskPanosu += "</div></div>";
-  }
+  /* RİSK-RADARI-KARTI: hesap tek kaynakta (riskRadarHesapla). Kart boş durumda da
+     görünür — yeşil tikli "risk yok" mesajı kullanıcıya güven verir. */
+  var riskPanosu = riskRadarHTML(riskRadarHesapla());
 
   $("ozetBolum").innerHTML =
     '<div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
@@ -2195,6 +2184,138 @@ function gecikenOdevSayisi() {
   });
   return n;
 }
+/* ===== RİSK RADARI (TEK HESAP KAYNAĞI) =====
+   Kural penceresi: son 4 hafta = 28 gün (bugün dahil). Üç kuraldan BİRİ yeterli:
+   1) Devamsızlık: pencerede 2+ birebir derste "Öğrenci Gelmedi".
+      Yalnız tek öğrencili kayıtlar sayılır; grup dersinde tek katılım alanı
+      tüm üyeleri bağlamaz.
+   2) Ödev: pencerede verilen 2+ ödev "Yapılmadı"/"Eksik" VEYA teslimi geçmiş
+      ve durumu hâlâ "Verildi" (bekliyor) olan ödevler.
+   3) Deneme: son deneme neti, aynı türdeki bir önceki denemeden düşük.
+      Aynı tür karşılaştırması TYT ile AYT netini karıştırmaz.
+   Dönen her satır: { ogrenciId, ad, sinif, nedenler[], neden } */
+var RISK_PENCERE_GUN = 28;
+var RISK_ROZET_SINIF = {
+  devamsizlik: "bg-rose-100 text-rose-700 border-rose-200",
+  odev: "bg-amber-100 text-amber-700 border-amber-200",
+  net: "bg-sky-100 text-sky-700 border-sky-200"
+};
+function riskPencereBas() { return addDaysKey(todayKey(), -(RISK_PENCERE_GUN - 1)); }
+function riskGelmediSayisi(ogrenciId) {
+  var bas = riskPencereBas(), n = 0;
+  (DB.dersler || []).forEach(function (l) {
+    if (!l || !l.tarih || String(l.tarih) < bas) return;
+    if (l.ogrenciIds != null && Array.isArray(l.ogrenciIds) && l.ogrenciIds.length) return; /* grup dersi: kişi bazlı katılım yok */
+    if (dersOgrenciIds(l).indexOf(ogrenciId) < 0) return;
+    if (durumBirlesik(l) === "gelmedi") n++;
+  });
+  return n;
+}
+function riskOdevSorunSayisi(ogrenciId) {
+  var bas = riskPencereBas(), bugun = todayKey(), n = 0;
+  arsivOdevListesi().forEach(function (o) {
+    if (!o || !o.durumlar) return;
+    var d = o.durumlar[ogrenciId];
+    if (!d) return;
+    if (d === "yapmadi" || d === "eksik") {
+      if (!o.olusturmaTarihi || String(o.olusturmaTarihi) >= bas) n++;
+    } else if (d === "bekliyor" && o.teslimTarihi && String(o.teslimTarihi) < bugun) {
+      n++;
+    }
+  });
+  return n;
+}
+function riskNetDususu(ogrenciId) {
+  var liste = null;
+  try {
+    if (typeof window !== "undefined" && typeof window.__dsOgrenciNetler === "function") liste = window.__dsOgrenciNetler(ogrenciId);
+  } catch (e) { liste = null; }
+  if (!liste || !liste.length) {
+    liste = (DB.denemeler || []).filter(function (k) { return k && k.ogrenciId === ogrenciId; })
+      .map(function (k) { return { tur: k.tur, tarih: k.tarih, id: k.id, net: Number(k.toplamNet) || 0 }; })
+      .sort(function (a, b) {
+        return String(b.tarih || "").localeCompare(String(a.tarih || "")) || String(b.id || "").localeCompare(String(a.id || ""));
+      });
+  }
+  if (!liste || liste.length < 2) return null;
+  var son = liste[0], onceki = null;
+  for (var i = 1; i < liste.length; i++) {
+    if (liste[i] && liste[i].tur === son.tur) { onceki = liste[i]; break; }
+  }
+  if (!onceki) return null;
+  var sonNet = Number(son.net) || 0, oncekiNet = Number(onceki.net) || 0;
+  if (!(sonNet < oncekiNet)) return null;
+  return { son: sonNet, onceki: oncekiNet, dusus: Math.round((oncekiNet - sonNet) * 100) / 100 };
+}
+function riskRadarHesapla() {
+  var liste = [];
+  (DB.ogrenciler || []).forEach(function (o) {
+    if (!o || !o.id) return;
+    var nedenler = [];
+    var gelmedi = riskGelmediSayisi(o.id);
+    if (gelmedi >= 2) {
+      nedenler.push({ kod: "devamsizlik", etiket: "Devamsızlık", detay: "Son 4 haftada " + gelmedi + " birebir derse gelmedi" });
+    }
+    var odev = riskOdevSorunSayisi(o.id);
+    if (odev >= 2) {
+      nedenler.push({ kod: "odev", etiket: "Ödev Eksik", detay: "Son 4 haftada " + odev + " ödev sorunlu" });
+    }
+    var net = riskNetDususu(o.id);
+    if (net) {
+      nedenler.push({ kod: "net", etiket: "Net Düşüşü", detay: "Son deneme " + net.son + " net (önceki " + net.onceki + ")" });
+    }
+    if (!nedenler.length) return;
+    liste.push({
+      ogrenciId: o.id, ad: o.ad, sinif: o.sinif || "",
+      nedenler: nedenler,
+      neden: nedenler.map(function (x) { return x.detay; }).join(" · ")
+    });
+  });
+  return liste;
+}
+function riskRadarRozetHTML(n) {
+  var renk = RISK_ROZET_SINIF[n.kod] || "bg-slate-100 text-slate-600 border-slate-200";
+  return '<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap ' + renk + '" title="' + esc(n.detay) + '">' + esc(n.etiket) + "</span>";
+}
+function riskRadarHTML(liste) {
+  var riskli = Array.isArray(liste) ? liste : [];
+  var bas = '<div class="kart p-4 mt-4" id="riskRadarKart">' +
+    '<div class="flex items-center justify-between gap-2 flex-wrap">' +
+      '<div class="flex items-center gap-2.5 min-w-0">' +
+        '<span class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-[16px] shrink-0">🚨</span>' +
+        '<div class="min-w-0"><h3 class="text-[13px] font-bold text-slate-900">Risk Radarı</h3>' +
+        '<p class="text-[11px] text-slate-400 font-medium">Son 4 hafta · devamsızlık, ödev ve deneme neti</p></div>' +
+      '</div>' +
+      (riskli.length ? '<span class="rounded-full bg-rose-50 border border-rose-200 text-rose-700 px-2.5 py-1 text-[11px] font-bold whitespace-nowrap">' + riskli.length + " öğrenci</span>" : "") +
+    '</div>';
+  if (!riskli.length) {
+    return bas + '<div class="flex items-center gap-2.5 mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-3">' +
+      '<span class="w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-check text-[11px]"></i></span>' +
+      '<span class="text-[12.5px] font-semibold text-emerald-700">Harika! Şu an risk altında öğrenci yok.</span></div></div>';
+  }
+  var satirlar = riskli.map(function (r) {
+    var rozetler = r.nedenler.map(riskRadarRozetHTML).join("");
+    return '<div class="flex items-center justify-between gap-2 flex-wrap rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2.5" data-risk-ogr="' + esc(r.ogrenciId) + '">' +
+      '<div class="min-w-0 flex items-center gap-2.5">' + avatar(r.ad, 0) +
+        '<div class="min-w-0"><div class="text-[12.5px] font-bold text-slate-800 truncate">' + esc(r.ad) + "</div>" +
+        '<div class="flex flex-wrap items-center gap-1 mt-1">' + (r.sinif ? '<span class="text-[10.5px] font-bold text-slate-400">' + esc(r.sinif) + "</span>" : "") + rozetler + "</div></div></div>" +
+      '<div class="flex items-center gap-1.5 shrink-0">' +
+        '<button type="button" onclick="ogrenciDetayAc(\'' + esc(r.ogrenciId) + '\')" class="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:border-teal-300 hover:text-teal-700"><i class="fa-solid fa-eye mr-1"></i>Detay</button>' +
+        '<button type="button" onclick="waGonder(\'' + esc(r.ogrenciId) + '\')" class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100"><i class="fa-brands fa-whatsapp mr-1"></i>Mesaj</button>' +
+      "</div></div>";
+  }).join("");
+  return bas + '<div class="mt-3 space-y-2">' + satirlar + "</div></div>";
+}
+function riskRadarToast() {
+  if (riskRadarToast.gosterildi) return;
+  riskRadarToast.gosterildi = true;
+  var liste = riskRadarHesapla();
+  if (!liste.length) return;
+  toast("Dikkat: " + liste.length + " öğrenci risk altında!", "uyari");
+}
+window.riskRadarHesapla = riskRadarHesapla;
+window.__riskliOgrencileriHesapla = riskRadarHesapla;
+
 function ogrenciDetayIcerikHTML(ogrenciId) {
   var o = DB.ogrenciler.filter(function (x) { return x.id === ogrenciId; })[0] || null;
   var ad = o ? o.ad : "";
@@ -8548,6 +8669,8 @@ function kartKolonOnar() {
 /* ---- Başlangıç ---- */
 renderFormDestek();
 yenile();
+/* RİSK-RADARI-BİLDİRİMİ: açılışta bir kez, veri yerleştikten sonra sağ altta uyarı. */
+setTimeout(riskRadarToast, 900);
 donemOnarimPlanla(); /* DONEM-DOM-DÜZELTMESİ: boot'un en son noktası — observer mutlaka kurulur */
 /* DONEM-DOM-SELF-CHECK: yalnızca BİR KEZ, onarım zinciri bittikten sonra (setTimeout 0) raporlar — render döngüsünde DEĞİL. */
 setTimeout(donemOzDenetim, 0);

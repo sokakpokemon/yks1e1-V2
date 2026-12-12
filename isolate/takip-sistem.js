@@ -1308,64 +1308,13 @@
   // örneği bulamaz. Bu dizi, önceki çizimin Chart nesnelerini destroy etmek için kullanılır.
   var __anChartlar = [];
 
-  // === RİSKLİ ÖĞRENCİ HESABI (TEK KAYNAK) ===
-  // Analiz ekranındaki "Acil Müdahale Gerektirenler" listesi ve ana sayfa panosu
-  // (app.js renderOzet) aynı fonksiyonu çağırır; kural değişirse yalnız burası güncellenir.
-  // Kriterler:
-  //   1) Son 3 dersin hepsi "gelmedi" (iptal edilen dersler devamsızlık sayılmaz)
-  //   2) Son 3 değerlendirilmiş ödevin hepsi "yapmadi"/"eksik" (olusturmaTarihi: en yeni → en eski)
-  //   3) En az 1 "acil" öncelikli görüşme
+  // === RİSKLİ ÖĞRENCİ HESABI (TEK KAYNAK: app.js) ===
+  // Analiz ekranındaki "Acil Müdahale Gerektirenler" listesi ve Bakış panosundaki
+  // "Risk Radarı" kartı AYNI hesabı kullanır. Kural değişirse yalnız app.js
+  // riskRadarHesapla() güncellenir; burada kural TEKRARLANMAZ.
   window.__riskliOgrencileriHesapla = function () {
-    var veri = (typeof veriOku === "function") ? veriOku() : sinavVeriOku();
-    var ogrenciler = veri.ogrenciler || [];
-    var yoklamalar = veri.yoklamalar || {};
-    var odevler = veri.odevler || [];
-
-    // Acil görüşme sayısı (geçersiz öncelik "genel" sayılır — mevcut davranış korunur)
-    var acilSayac = {};
-    gorusmeleriOku().forEach(function (g) {
-      if (!g || !g.ogrId) return;
-      var onc = (g.oncelik && GORUSME_ONCELK[g.oncelik]) ? g.oncelik : "genel";
-      if (onc === "acil") acilSayac[g.ogrId] = (acilSayac[g.ogrId] || 0) + 1;
-    });
-
-    var riskliOgr = [];
-    ogrenciler.forEach(function (ogr) {
-      var devamsizlik = 0, odevSorun = 0;
-      var dersGecmisi = [], odevGecmisi = [];
-
-      Object.keys(yoklamalar).sort().reverse().forEach(function (tarih) {
-        var gun = yoklamalar[tarih];
-        if (!gun || !gun[ogr.sinif] || !gun[ogr.sinif][ogr.id]) return;
-        var d = gun[ogr.sinif][ogr.id];
-        var st = (typeof d === 'string') ? d : ((d && d.durum) || "");
-        if (st === 'iptal') return; // iptal edilen ders devamsızlık sayılmaz
-        dersGecmisi.push(st);
-      });
-      if (dersGecmisi.slice(0, 3).length === 3 && dersGecmisi.slice(0, 3).every(function (d) { return d === 'gelmedi'; })) devamsizlik = 1;
-
-      // Ödevler olusturmaTarihi'ne göre en yeniden eskiye sıralanır
-      odevler.slice().sort(function (a, b) {
-        return String((b && b.olusturmaTarihi) || "").localeCompare(String((a && a.olusturmaTarihi) || ""));
-      }).forEach(function (o) {
-        if (o && o.durumlar && o.durumlar[ogr.id]) {
-          var d = o.durumlar[ogr.id];
-          if (d !== 'bekliyor') odevGecmisi.push(d);
-        }
-      });
-      if (odevGecmisi.slice(0, 3).length === 3 && odevGecmisi.slice(0, 3).every(function (d) { return d === 'yapmadi' || d === 'eksik'; })) odevSorun = 1;
-
-      var gAcil = acilSayac[ogr.id] || 0;
-
-      if (devamsizlik || odevSorun || gAcil > 0) {
-        var nedenler = [];
-        if (devamsizlik) nedenler.push("Son 3 ders gelmedi");
-        if (odevSorun) nedenler.push("Son 3 ödev yapılmadı");
-        if (gAcil > 0) nedenler.push("Acil görüşmesi var");
-        riskliOgr.push({ ad: ogr.adSoyad || ogr.ad, sinif: ogr.sinif, neden: nedenler.join(", ") });
-      }
-    });
-    return riskliOgr;
+    if (typeof window.riskRadarHesapla === "function") return window.riskRadarHesapla();
+    return [];
   };
 
   // İlk açılış: app.js'in boot yenile()'si bu dosya yüklenmeden koştuğu için Özet panosu
