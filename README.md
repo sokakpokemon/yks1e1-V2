@@ -14,6 +14,10 @@ YKS kurs/etüt merkezleri için **birebir ders takip uygulaması**. Uygulama tam
   `https://wa.me/` biçimindedir; masaüstünde ve mobilde aynı çalışır.
 - Excel/CSV dışa aktarma (kadro, dersler, istekler, ek dersler, sınıf programı) ve atomik içe
   aktarma: kuru çalıştırma önizlemesi → onay → tek yazım. Hata varsa hiçbir veri değişmez.
+- Risk Radarı: son 4 haftanın devamsızlık, ödev ve deneme netine göre riskli öğrenciler.
+  Her satırda son mesaj rozeti (`yksOto_waGunluk_v1` günlüğünden "Son: GG.AA.YYYY"), üstte
+  sınıf filtresi (yalnız görünümü daraltır) ve liste neden sayısına göre sıralıdır (en çok
+  neden üstte; eşitlikte ada göre).
 - Otomatik yedek: `localStorage` yanında IndexedDB tabanlı yedek katmanı.
 
 ## Teknolojiler
@@ -43,6 +47,9 @@ Tarayıcıda çalışan React, Convex, Radix, router veya ORM **yoktur**.
 | `ks-*.mjs` | Tek tek regresyon süitleri. |
 | `suit-vakalar/` | Süit başına donmuş vaka adı listesi. |
 | `public/`, `isolate/` | Yayın kopyaları; kökle byte-birebir tutulur. |
+| `e2e/` | Playwright duman testi: Risk Radarı satırı çiziliyor mu, "Mesaj" butonu doğru `wa.me` URL'ini açıyor mu. |
+| `playwright.config.mjs` | E2E ayarı; sayfayı `python3 -m http.server 4173` ile kökten servis eder. |
+| `.github/workflows/test.yml` | CI: her `main` push'unda ve PR'da test + E2E + build. |
 
 **Doğruluk kaynağı kökteki `app.js` ve `index.html`'dir.** `public/` ve `isolate/` yalnızca
 kopyadır; kök değişince yeniden kopyalanır.
@@ -54,6 +61,8 @@ npm install          # yalnızca gereken bağımlılıklar (Vite, Tailwind, Type
 npm run dev          # geliştirme sunucusu: http://localhost:5173
 npm run build        # tsc -b + vite build + copy-static + publish-guard
 npm test             # tüm regresyon süitleri (node test.mjs)
+npx playwright install chromium   # E2E için bir kez tarayıcı indirir
+npm run e2e          # tarayıcı duman testi (Playwright)
 ```
 
 `npm run build` üç adımı zincirler:
@@ -82,6 +91,17 @@ npm test             # tüm regresyon süitleri (node test.mjs)
 
 Bu yüzden bir vakayı yeniden adlandırırken üç yer birlikte güncellenir: süit dosyası,
 `suit-vakalar/*.txt` ve `elle-vaka-adlari.mjs`.
+
+## Tarayıcı duman testi ve CI
+
+- `npm run e2e` gerçek Chromium'da `e2e/risk-radari.spec.mjs` dosyasını koşar. Test, öğrenciyi
+  ve iki devamsızlığı uygulamanın kendi API'siyle ekler, satırın DOM'da göründüğünü doğrular,
+  "Mesaj" butonuna tıklar ve `window.open` çağrısının `https://wa.me/905551112233?text=...`
+  olduğunu ve satırda "Son: " rozetinin düştüğünü kontrol eder.
+- Sayfa derleme gerektirmez; `playwright.config.mjs` kök dizini statik olarak servis eder.
+- `.github/workflows/test.yml` her `main` push'unda ve `main`e açılan PR'da şu sırayı koşar:
+  `npm ci` → `npm test` → `npx playwright install --with-deps chromium` → `npm run e2e` →
+  `npm run build`. Adımlardan biri kırmızıysa iş kırmızıdır.
 
 ## Notlar
 
