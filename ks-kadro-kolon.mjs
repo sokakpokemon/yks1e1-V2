@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır (catch-only dahil, kosan=beklenen manifest) */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 62) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-kadro-kolon.mjs kosan=" + __kosan + " beklenen=62"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-kadro-kolon.mjs:" + __kosan + ":62"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 61) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-kadro-kolon.mjs kosan=" + __kosan + " beklenen=61"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-kadro-kolon.mjs:" + __kosan + ":61"); } });
 /* ks-kadro-kolon.mjs — KADRO-KOLON-YAMASI süiti: kadro CSV'si v2 (ad;soyad;telefon üst düzey kolonlar)
    Doğruladıkları:
     1) v2 header birebir: schema;dataset;donemId;tip;id;ad;soyad;telefon;brans;sinifId;sinifAd;ekAlanlarJson
@@ -36,7 +36,7 @@ let fail = 0;
 const t = (name, cond, extra) => { __kosan++;  console.log((cond ? "  ✓" : "  ✗") + " " + name); if (!cond) { fail = 1; if (extra) console.log("     ↳ " + extra); } };
 const derinKopya = (x) => JSON.parse(JSON.stringify(x));
 
-const EXPORTS = "{ DB, saveDB, csvDosya, csvParse, csvImportUygula, CSV_SCHEMA, CSV_SCHEMA_KADRO, CSV_SCHEMA_KADRO_V3, CSV_BASLIK_KADRO, CSV_BASLIK_KADRO_V2, CSV_BASLIK_KADRO_V3, CSV_BASLIK_DERS, CSV_BASLIK_ISTEK, kadroAdSoyadAyir, kadroV2Satirlari, kadroV3Satirlari, csvKadroSatirlari, kadroTelOf, kadroSnfId, sinifId, aktifDonemId, LS_KEY }";
+const EXPORTS = "{ DB, saveDB, csvDosya, csvParse, csvImportUygula, CSV_SCHEMA, CSV_SCHEMA_KADRO, CSV_SCHEMA_KADRO_V3, CSV_BASLIK_KADRO, CSV_BASLIK_KADRO_V2, CSV_BASLIK_KADRO_V3, CSV_BASLIK_DERS, CSV_BASLIK_ISTEK, kadroAdSoyadAyir, kadroV3Satirlari, kadroTelOf, kadroSnfId, sinifId, aktifDonemId, LS_KEY }";
 let api;
 try {
   api = new Function(scripts + "\n  return " + EXPORTS + ";\n")();
@@ -46,7 +46,7 @@ try {
   console.error(e.stack ? e.stack.split("\n").slice(0, 6).join("\n") : e);
   throw e;
 }
-const { DB, saveDB, csvDosya, csvImportUygula, CSV_SCHEMA, CSV_SCHEMA_KADRO, CSV_SCHEMA_KADRO_V3, CSV_BASLIK_KADRO, CSV_BASLIK_KADRO_V2, CSV_BASLIK_KADRO_V3, CSV_BASLIK_DERS, CSV_BASLIK_ISTEK, kadroAdSoyadAyir, kadroV2Satirlari, kadroV3Satirlari, csvKadroSatirlari, kadroSnfId, aktifDonemId, LS_KEY } = api;
+const { DB, saveDB, csvDosya, csvImportUygula, CSV_SCHEMA, CSV_SCHEMA_KADRO, CSV_SCHEMA_KADRO_V3, CSV_BASLIK_KADRO, CSV_BASLIK_KADRO_V2, CSV_BASLIK_KADRO_V3, CSV_BASLIK_DERS, CSV_BASLIK_ISTEK, kadroAdSoyadAyir, kadroV3Satirlari, kadroSnfId, aktifDonemId, LS_KEY } = api;
 
 /* ================= 1) v2 header ================= */
 console.log("1) v3 header ve kolon sırası:");
@@ -107,8 +107,7 @@ t("sınıf satırı: ad = sınıf adı, soyad/telefon/anne/baba BOŞ", v2Snf[5] 
 t("sınıf satırında sinifAd = sınıf adı", v2Snf[12] === "12 SAY 1");
 t("v3 schema kolonu yks-csv-v3", v2Satirlar.every((r) => r[0] === CSV_SCHEMA_KADRO_V3));
 t("ekAlanlarJson tel/anneTel/babaTel İÇERMEZ (v3 temizliği)", !JSON.parse(v2Ogr[13]).tel && !JSON.parse(v2Ogr[13]).anneTel && !JSON.parse(v2Ogr[13]).babaTel, v2Ogr[13]);
-t("v2 kadro satır üretici (kadroV2Satirlari) KORUNDU", kadroV2Satirlari().every((r) => r.length === 12 && r[0] === CSV_SCHEMA_KADRO));
-t("v1 kadro satır üretici (csvKadroSatirlari) KORUNDU", csvKadroSatirlari().every((r) => r.length === 10 && r[0] === CSV_SCHEMA));
+t("v3 kadro satır üretici (kadroV3Satirlari) 14 kolon üretir", kadroV3Satirlari().every((r) => r.length === 14 && r[0] === CSV_SCHEMA_KADRO_V3));
 
 /* ================= 4) Dosya bütünlüğü: BOM + CRLF + quote ================= */
 console.log("4) Dosya biçimi (BOM, CRLF, quote-aware):");

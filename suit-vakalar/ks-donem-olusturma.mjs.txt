@@ -30,7 +30,7 @@ aktif dönem 2027/2028'e geçildi
 sinifProgDonemId de 2027/2028 (aynı id)
 DB.sinifProg artık yeni dönemin BOŞ programı
 sinifProgAktif(ID_B) boş döner
-donemSeciliSinifProg aktif dönemi gösterir
+sinifProgAktif aktif dönemi gösterir
 2026/2027 programı sinifProgDonemler'de birebir duruyor
 2026/2027'ye dönüşte ders listesi deep-equal geri geldi
 2026/2027 programına dönüş: DB.sinifProg = kayıtlı 2026/2027 programı

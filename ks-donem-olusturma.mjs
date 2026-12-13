@@ -39,7 +39,7 @@ global.Chart = function () { this.destroy = () => {}; };
 let fail = 0;
 const t = (name, cond, extra) => { __kosan++;  console.log((cond ? "  ✓" : "  ✗") + " " + name); if (!cond) { fail = 1; if (extra) console.log("     ↳ " + extra); } };
 
-const EXPORTS = "{ DB, normalize, loadDB, saveDB, yenile, donemleriBaslat, bosDB, seedDB, aktifDonemId, aktifDonemKayitlari, donemSecKutusuHTML, donemSec, yeniDonemOlustur, sinifProgDonemleriBaslat, sinifProgAktif, sinifProguDonemeBagla, donemSeciliSinifProg, penceredeDersler, renderHavuz, renderYonetim, renderDersler, renderOzet, renderAnaliz, renderFormDestek, ui, LS_KEY, DONEM_ILK_ID, DONEM_YENI_ID, DONEM_YENI_AD }";
+const EXPORTS = "{ DB, normalize, loadDB, saveDB, yenile, donemleriBaslat, bosDB, seedDB, aktifDonemId, aktifDonemKayitlari, donemSecKutusuHTML, donemSec, yeniDonemOlustur, sinifProgDonemleriBaslat, sinifProgAktif, sinifProguDonemeBagla, penceredeDersler, renderHavuz, renderYonetim, renderDersler, renderOzet, renderAnaliz, renderFormDestek, ui, LS_KEY, DONEM_ILK_ID, DONEM_YENI_ID, DONEM_YENI_AD }";
 let api;
 try {
   api = new Function(scripts + "\n  return " + EXPORTS + ";\n")();
@@ -49,7 +49,7 @@ try {
   console.error(e.stack ? e.stack.split("\n").slice(0, 6).join("\n") : e);
   throw e;
 }
-const { DB, normalize, loadDB, saveDB, donemleriBaslat, bosDB, seedDB, aktifDonemId, aktifDonemKayitlari, donemSecKutusuHTML, donemSec, yeniDonemOlustur, sinifProgDonemleriBaslat, sinifProgAktif, sinifProguDonemeBagla, donemSeciliSinifProg, penceredeDersler, renderHavuz, renderYonetim, renderDersler, renderFormDestek, ui, LS_KEY, DONEM_ILK_ID, DONEM_YENI_ID, DONEM_YENI_AD } = api;
+const { DB, normalize, loadDB, saveDB, donemleriBaslat, bosDB, seedDB, aktifDonemId, aktifDonemKayitlari, donemSecKutusuHTML, donemSec, yeniDonemOlustur, sinifProgDonemleriBaslat, sinifProgAktif, sinifProguDonemeBagla, penceredeDersler, renderHavuz, renderYonetim, renderDersler, renderFormDestek, ui, LS_KEY, DONEM_ILK_ID, DONEM_YENI_ID, DONEM_YENI_AD } = api;
 
 const ID_A = "donem-2026-2027", ID_B = "donem-2027-2028", AD_B = "2027/2028";
 const derinKopya = (x) => JSON.parse(JSON.stringify(x));
@@ -154,7 +154,7 @@ console.log("5) Yeni dönem sinifProg'u ilk oluşturmada boş:");
   t("sinifProgDonemId de 2027/2028 (aynı id)", DB.sinifProgDonemId === ID_B);
   t("DB.sinifProg artık yeni dönemin BOŞ programı", DB.sinifProg === DB.sinifProgDonemler[ID_B] && Object.keys(DB.sinifProg).length === 0);
   t("sinifProgAktif(ID_B) boş döner", Object.keys(sinifProgAktif(ID_B)).length === 0);
-  t("donemSeciliSinifProg aktif dönemi gösterir", sinifProgAktif(aktifDonemId()) === DB.sinifProgDonemler[ID_B]);
+  t("sinifProgAktif aktif dönemi gösterir", sinifProgAktif(aktifDonemId()) === DB.sinifProgDonemler[ID_B]);
 }
 
 /* ================= 6) 2026/2027 verilerinin korunması ================= */

@@ -28,11 +28,10 @@ export const elleManifest = {
   "ks-sablon-kopya.mjs": 72,
   "ks-render-sahipligi.mjs": 30,
   "ks-d1-render-refactor.mjs": 45,
-  "ks-kadro-siralama.mjs": 27,
   "ks-kapali-gorunum.mjs": 19,
   "ks-ek-ders-donem.mjs": 58,
   "ks-ekders-gorunum.mjs": 51,
-  "ks-ekders-ozet-csv.mjs": 44,
+  "ks-ekders-ozet-csv.mjs": 43,
   "ks-birebir-gorunum.mjs": 34,
   "ks-sinif-ogretmen-uyum.mjs": 33,
   "ks-sinif-prog-uyum-onar.mjs": 36,
@@ -47,8 +46,8 @@ export const elleManifest = {
   "ks-wa-alici.mjs": 110,
   "ks-birebir-katilim.mjs": 44, /* D71-DURUM-BIRLESTIR: elle sayım (boot 1 · eşleme 6 · seçim 7 · toplu 5 · özet 6 · güne gidiş 2 · liste 11 · WA 4 · kalıcılık/statik 2) */ /* D64-MODAL/HAFTA: +5 · D65: +6 · D66-OVERRIDE: +12 · D67-HATIRLAMA: +8 · D68-ROZET-TEL: +5 · D69-GUNLUK: +6 (taslak başına kalıcı alıcı + rozette numara + kalıcı gönderim günlüğü/Son rozeti) */ /* D41-TELEFON 49 → 56; D42-WA-ALICI-TIP 56 → 62 (elle sayım: seçili alıcıya göre satır durumu + alıcı değişince liste tazeleme); D56-WA-GUN-FILTRE 62 → 69 (elle sayım: gün filtresi + gün barı üretimi/çizimi); D60B 69 → 70 (dinamik gün pill'leri + tarihsel etiket aktivasyonu — elle sayım koşumla birebir) */
   "ks-excel-k-import.mjs": 23,
-  "ks-kadro-kolon.mjs": 62,
-  "ks-kadro-telefon3.mjs": 75, /* D61-VELI-TEL: elle sayım 57 → 75 (veliTel canonical modeli; donmuş liste + koşum ile birebir) */
+  "ks-kadro-kolon.mjs": 61,
+  "ks-kadro-telefon3.mjs": 73, /* D61-VELI-TEL: elle sayım 57 → 75 (veliTel canonical modeli; donmuş liste + koşum ile birebir) */
   "ks-ders-tasi.mjs": 90,
   "ks-gunluk-ders-tasi.mjs": 121, /* D36-BOS-AD-KILIT: elle sayım (120 → 121) */
   "ks-ders-karti.mjs": 121, /* D33-LOGO-KİLİDİ: 109 + 1 yeni master-kaynak kapısı (logo-master/formul-kurs-logo.html) · D46-KART-EMOJI: 110 + 3 (bento emoji öneki + etiket metni korundu + SVG yerine geçmedi) · D47-LOGO-HIZA: 113 + 2 (alt yazı marka kutusunun DIŞINDA/denge + çizgi görünürlük) · D49-LOGO-FOOTER: 115 + 3 (alt yazı 2px ölçek kapısı + footer 6 blok/birebir + imza ayraç-harf aralığı) · D52-SVG-HEIGHT: 118 + 1 (height:auto kaldırıldı → açık ölçü: kart 8.4px / master 32px) · D53-SVG-RASTER: 119 + 2 (onclone klonunda YALNIZ #fk-logo → standalone data-URI img · raster SVG'de konum/height:auto YOK + açık width/height) */

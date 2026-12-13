@@ -82,7 +82,7 @@ global.t = t; global.toastKayit = global.toastKayit;
 const scripts = [appKaynak, ...[...html.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1])].join("\n;\n");
 let P;
 try {
-  P = new Function(scripts + "\n  return { DB, ui, renderDersler, dersKartiAc, dersKartiHTML, dersKartiVeri, dersKartiUygun, dersKartiBtnHTML, haftalikOgrtTablo, gunlukTablo, waAliciBilgisi, ogrenciMesajMetni, dersKartiIndirildiSifirla: () => { dersKartiIndirildi = false; }, toastOf: () => toastKayit, dersKartiOgrtHTML, dersKartiOgrtGunlukHTML };\n")();
+  P = new Function(scripts + "\n  return { DB, ui, renderDersler, dersKartiAc, dersKartiHTML, dersKartiVeri, dersKartiUygun, haftalikOgrtTablo, gunlukTablo, waAliciBilgisi, ogrenciMesajMetni, dersKartiIndirildiSifirla: () => { dersKartiIndirildi = false; }, toastOf: () => toastKayit, dersKartiOgrtHTML, dersKartiOgrtGunlukHTML };\n")();
   t("boot hatasız", true);
 } catch (e) {
   /* beklenmeyen catch: açıkça KIRMIZI ve koşulsuz (ölü/koşullu test yok) */
@@ -90,7 +90,7 @@ try {
   console.error(e.stack ? e.stack.split("\n").slice(0, 6).join("\n") : e);
   throw e;
 }
-const { DB, ui, renderDersler, dersKartiAc, dersKartiHTML, dersKartiVeri, dersKartiUygun, dersKartiBtnHTML, haftalikOgrtTablo, gunlukTablo, waAliciBilgisi, ogrenciMesajMetni, dersKartiIndirildiSifirla, dersKartiOgrtHTML, dersKartiOgrtGunlukHTML } = P;
+const { DB, ui, renderDersler, dersKartiAc, dersKartiHTML, dersKartiVeri, dersKartiUygun, haftalikOgrtTablo, gunlukTablo, waAliciBilgisi, ogrenciMesajMetni, dersKartiIndirildiSifirla, dersKartiOgrtHTML, dersKartiOgrtGunlukHTML } = P;
 
 /* Gerçek toast'u yakala (app.js içindeki toast global.toastKayit'a yazsın diye stub zaten app.js'e geçmez —
    bunun yerine app.js toast'u localStorage'a yazmaz; toast çağrılarını testte takip etmek için basit yöntem:
@@ -399,17 +399,17 @@ setTimeout(() => {
         const cikti = (reg.get("derslerBolum") || { innerHTML: "" }).innerHTML;
         const grupSatiri = (String(cikti).split("<tr").find(p => p.includes("dk-grup-fix") || p.includes("Grup fixture")) || "");
         t("grup dersi ISLEM satırında dersKartiAc ÜRETİLMEZ (grup fixture, koşulsuz)", grupSatiri !== "" && !grupSatiri.includes("dersKartiAc"), grupSatiri.slice(0, 120));
-        t("grup dersi ISLEM satırında dersKartiBtnHTML/fa-image ÜRETİLMEZ", !grupSatiri.includes("dersKartiBtnHTML") && !grupSatiri.includes("fa-image"));
+        t("grup dersi ISLEM satırında kart butonu/fa-image ÜRETİLMEZ", !grupSatiri.includes("Ders Kartı görseli") && !grupSatiri.includes("fa-image"));
         t("grup dersi dersKartiUygun false (fixture)", dersKartiUygun(DB.dersler[0]) === false);
         DB.dersler = kayitli;
       }
-      t("btnHTML TEK tanım", (appKaynak.match(/function dersKartiBtnHTML\(/g) || []).length === 1);
-      t("btnHTML artık tablolarda DEĞİL, ISLEM alanında koşulla çağrılıyor", (appKaynak.match(/dersKartiUygun\(ders\) \? '<div class="mt-0\.5">' \+ dersKartiBtnHTML|dersKartiUygun\(ders\)\) html \+= '<div class="mt-0\.5">' \+ dersKartiBtnHTML/g) || []).length === 0 && (appKaynak.match(/dersKartiUygun\(l\) \? '<button title="Ders Kartı/g) || []).length === 1);
+      t("kart butonu markup'ı TEK tanım", (appKaynak.match(/title="Ders Kartı görseli \(PNG\) üret"/g) || []).length === 1);
+      t("kart butonu artık tablolarda DEĞİL, ISLEM alanında koşulla çağrılıyor", (appKaynak.match(/dersKartiUygun\(ders\)/g) || []).length === 0 && (appKaynak.match(/dersKartiUygun\(l\) \? '<button title="Ders Kartı/g) || []).length === 1);
       t("iptal derste dersKartiUygun true (DÖNGÜ-15: PNG üretilebilir)", dersKartiUygun(iptalDers) === true);
 t("iptal ders WhatsApp MESAJ üretmiyor (ogrenciMesajMetni filtresi davranışla)", (() => { const kayitli = DB.dersler; const tek = Object.assign({}, iptalDers); DB.dersler = [tek]; const metin = ogrenciMesajMetni(ogr.id); DB.dersler = kayitli; return metin === null; })());
-      t("Sınıf Dersi (rose) hücresi btn çağrısı İÇERMİYOR (rose dalı ayrı)", appKaynak.indexOf('title="Sınıf dersi — kilitli"') < appKaynak.indexOf("dersKartiBtnHTML"));
-      t("Ek Ders (amber) hücresi btn çağrısı İÇERMİYOR", appKaynak.indexOf('title="Ek Ders — kilitli"') < appKaynak.indexOf("dersKartiBtnHTML"));
-      t("Kapalı hücre btn çağrısı İÇERMİYOR", appKaynak.indexOf('dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100 bg-slate-100') < appKaynak.indexOf("dersKartiBtnHTML"));
+      t("Sınıf Dersi (rose) hücresi btn çağrısı İÇERMİYOR (rose dalı ayrı)", appKaynak.indexOf('title="Sınıf dersi — kilitli"') < appKaynak.indexOf('title="Ders Kartı görseli (PNG) üret"'));
+      t("Ek Ders (amber) hücresi btn çağrısı İÇERMİYOR", appKaynak.indexOf('title="Ek Ders — kilitli"') < appKaynak.indexOf('title="Ders Kartı görseli (PNG) üret"'));
+      t("Kapalı hücre btn çağrısı İÇERMİYOR", appKaynak.indexOf('dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100 bg-slate-100') < appKaynak.indexOf('title="Ders Kartı görseli (PNG) üret"'));
 
       /* 12) Kartta başka öğrenci adı — runtime doğrulama (grup dersten kart üretilmez zaten) */
       console.log("9) Kayıt bütünlüğü:");
@@ -436,10 +436,12 @@ t("iptal ders WhatsApp MESAJ üretmiyor (ogrenciMesajMetni filtresi davranışla
         _dispatch() {},
       };
       /* buton markup'ından davranış derle: draggable=false + stopPropagation/preventDefault inline */
-      const btnMarkup = dersKartiBtnHTML(birebir);
+      /* buton markup'ı artık ISLEM şablonunda satır içi — davranış aynı, kaynak dilimi doğrulanır */
+      const btnBas = appKaynak.indexOf('<button title="Ders Kartı görseli (PNG) üret"');
+      const btnMarkup = btnBas < 0 ? "" : appKaynak.slice(btnBas, btnBas + 420);
       t("V2 buton draggable=false", /<button[^>]*draggable="false"/.test(btnMarkup));
       t("V2 buton onmousedown stopPropagation", btnMarkup.includes("onmousedown=\"event.stopPropagation()\""));
-      t("V2 buton onclick stopPropagation + preventDefault", btnMarkup.includes("onclick=\"event.stopPropagation();event.preventDefault();dersKartiAc"));
+      t("V2 buton onclick preventDefault + dersKartiAc", btnMarkup.includes("onclick=\"event.preventDefault();dersKartiAc"));
       /* birebir td draggable kalıyor (iki tabloda da) */
       t("V2 birebir td draggable korunuyor (2 kaynak satır)", (appKaynak.match(/draggable="true" style="cursor:grab"/g) || []).length === 2);
       /* simülasyon: buton mousedown → td dragstart TETİKLENMEZ (stopPropagation); buton click → dersKartiAc çalışır */

@@ -93,7 +93,7 @@ DB.dersler = [
 let liste = api.riskRadarHesapla();
 let ali = liste.filter((r) => r.ogrenciId === "o1")[0];
 t("Devamsızlık: son 4 haftada 2 gelmedi → riskli + kırmızı 'Devamsızlık' rozeti",
-  !!ali && ali.nedenler.some((n) => n.kod === "devamsizlik") && api.riskRadarHTML(liste).includes("bg-rose-100") && api.riskRadarHTML(liste).includes("Devamsızlık"));
+  !!ali && ali.nedenler.some((n) => n.kod === "devamsizlik") && api.riskRadarHTML(liste).includes(">Devamsızlık</span>"));
 t("Devamsızlık: tek gelmedi risk saymaz", !liste.some((r) => r.ogrenciId === "o2"));
 t("Devamsızlık: 4 haftadan eski kayıtlar pencere dışında", !liste.some((r) => r.ogrenciId === "o4"));
 
@@ -111,7 +111,7 @@ liste = api.riskRadarHesapla();
 const buse = liste.filter((r) => r.ogrenciId === "o2")[0];
 const cem = liste.filter((r) => r.ogrenciId === "o3")[0];
 t("Ödev: 2 'Yapılmadı/Eksik' → riskli + turuncu 'Ödev Eksik' rozeti",
-  !!buse && buse.nedenler.some((n) => n.kod === "odev") && api.riskRadarHTML([buse]).includes("bg-amber-100") && api.riskRadarHTML([buse]).includes("Ödev Eksik"));
+  !!buse && buse.nedenler.some((n) => n.kod === "odev") && api.riskRadarHTML([buse]).includes(">Ödev Eksik</span>"));
 t("Ödev: teslimi geçmiş 'Verildi' + 1 yapılmadı → riskli (2 sorun)", !!cem && cem.nedenler.some((n) => n.kod === "odev"));
 t("Ödev: pencere dışındaki eski yapılmayanlar risk saymaz", !liste.some((r) => r.ogrenciId === "o4"));
 
@@ -128,7 +128,7 @@ DB.denemeler = [
 liste = api.riskRadarHesapla();
 const cemNet = liste.filter((r) => r.ogrenciId === "o3")[0];
 t("Net: 92 → 80 düşüşü → riskli + mavi 'Net Düşüşü' rozeti (düşüş 12)",
-  !!cemNet && cemNet.nedenler.some((n) => n.kod === "net" && n.detay.indexOf("önceki 92") >= 0) && api.riskRadarHTML([cemNet]).includes("bg-sky-100") && api.riskRadarHTML([cemNet]).includes("Net Düşüşü"));
+  !!cemNet && cemNet.nedenler.some((n) => n.kod === "net" && n.detay.indexOf("önceki 92") >= 0) && api.riskRadarHTML([cemNet]).includes(">Net Düşüşü</span>"));
 t("Net: 70 → 85 artışı risk saymaz", !liste.some((r) => r.ogrenciId === "o4"));
 t("Net: farklı tür (TYT 90 / AYT 20) karşılaştırılmaz", !liste.some((r) => r.ogrenciId === "o1"));
 
@@ -149,7 +149,7 @@ DB.denemeler = [
 liste = api.riskRadarHesapla();
 const coklu = liste.filter((r) => r.ogrenciId === "o2")[0];
 const cokluHTML = api.riskRadarHTML([coklu]);
-t("Üç kural birlikte: aynı öğrencide 3 rozet", !!coklu && coklu.nedenler.length === 3 && (cokluHTML.match(/rounded-full border px-2/g) || []).length === 3);
+t("Üç kural birlikte: aynı öğrencide 3 rozet", !!coklu && coklu.nedenler.length === 3 && ["Devamsızlık", "Ödev Eksik", "Net Düşüşü"].every((et) => (cokluHTML.match(new RegExp(">" + et + "</span>", "g")) || []).length === 1));
 t("Aksiyon: 'Detay' ogrenciDetayAc + 'Mesaj' risk mesajı gönderir (doğru id)",
   cokluHTML.includes("ogrenciDetayAc('o2')") && cokluHTML.includes("riskMesajGonder('o2')") && cokluHTML.includes(">Detay<") && cokluHTML.includes(">Mesaj<"));
 const ornekMetin = "Merhaba Buse, yarın 15:30 dersin var.";

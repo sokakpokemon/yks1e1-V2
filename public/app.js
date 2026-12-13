@@ -2946,23 +2946,6 @@ function kadroV3Satirlari() {
   });
   return satirlar;
 }
-/* v2 kadro satırları — KADRO-SIRALAMA-YAMASI emission sırası aynen korunur: ogretmen → sinif → ogrenci.
-   Sinif satırlarında ad = sınıf adı; soyad ve telefon BOŞ. ekAlanlarJson tüm ek alanlarıyla korunur. */
-function kadroV2Satirlari() {
-  var satirlar = [];
-  DB.ogretmenler.forEach(function (t) {
-    var a = kadroAdSoyadAyir(t.ad);
-    satirlar.push([CSV_SCHEMA_KADRO,"kadro","","ogretmen", t.id || "", a.ad, a.soyad, "", t.brans || "", "", "", csvEkAlanlar(t)]);
-  });
-  Object.keys(DB.sinifIds || {}).forEach(function (ad) {
-    satirlar.push([CSV_SCHEMA_KADRO,"kadro","","sinif", DB.sinifIds[ad] || "", ad, "", "", "", "", ad, "{}"]);
-  });
-  DB.ogrenciler.forEach(function (o) {
-    var a = kadroAdSoyadAyir(o.ad);
-    satirlar.push([CSV_SCHEMA_KADRO,"kadro","","ogrenci", o.id || "", a.ad, a.soyad, kadroTelOf(o), "", sinifId(o.sinif) || "", o.sinif || "", csvEkAlanlar(o)]);
-  });
-  return satirlar;
-}
 var CSV_BASLIK_DERS  = ["schema","dataset","donemId","tip","id","ogrenciId","ogrenciIds","ogrenciAd","ogretmenId","ogretmenAd","dersId","dersAd","konu","tarih","saat","kod","sinif","durum","ekAlanlarJson"];
 var CSV_BASLIK_ISTEK = ["schema","dataset","donemId","tip","id","ogrenciId","ogrenciIds","ogrenciAd","ogretmenId","ogretmenAd","dersId","dersAd","konu","tarih","saat","kod","sinif","durum","olusturma","ekAlanlarJson"];
 /* ekAlanlarJson içinde KORUNAMAYAN (korumalı) alanlar — geri yüklenmez */
@@ -2993,21 +2976,6 @@ function csvDersAd(dersId) {
 }
 
 /* ---- DIŞA AKTARMA ---- */
-function csvKadroSatirlari() {
-  /* KADRO-SIRALAMA-YAMASI: emission sırası → ogretmen → sinif → ogrenci.
-     Import satır sırasına bağlı DEĞİLDİR (tip+ID upsert); sıra yalnızca okunabilirlik içindir. */
-  var satirlar = [];
-  DB.ogretmenler.forEach(function (t) {
-    satirlar.push([CSV_SCHEMA,"kadro","", "ogretmen", t.id || "", t.ad || "", t.brans || "", "", "", csvEkAlanlar(t)]);
-  });
-  Object.keys(DB.sinifIds || {}).forEach(function (ad) {
-    satirlar.push([CSV_SCHEMA,"kadro","", "sinif", DB.sinifIds[ad] || "", ad, "", "", ad, "{}"]);
-  });
-  DB.ogrenciler.forEach(function (o) {
-    satirlar.push([CSV_SCHEMA,"kadro","", "ogrenci", o.id || "", o.ad || "", "", sinifId(o.sinif) || "", o.sinif || "", csvEkAlanlar(o)]);
-  });
-  return satirlar;
-}
 function csvKayitSatiri(kayit, dataset) {
   var baslik = dataset === "istekler" ? CSV_BASLIK_ISTEK : CSV_BASLIK_DERS;
   var m = {
@@ -3929,8 +3897,6 @@ var WA_TASLAK_ALANLAR = [
   ["kapanis", "Kapanış", "Ders listesinden sonraki kapanış cümlesi. Yer tutucular: {ogrenciAdi}, {pencereAdi}, {dersSayisi}"],
   ["imza", "İmza", "Son satır. Yer tutucular: {ogrenciAdi}, {pencereAdi}, {dersSayisi}"]
 ];
-/* Geriye-uyum: eski boş şablon nesnesi (tüm alanlar boş → varsayılan metin). */
-function waSablonVarsayilan() { return { baslik: "", giris: "", kapanis: "", imza: "" }; }
 function waTaslakKodu(k) { return WA_TASLAK_LISTE.some(function (a) { return a[0] === k; }) ? k : "plan"; }
 function waTaslakAdi(k) {
   k = waTaslakKodu(k);
@@ -4720,7 +4686,6 @@ function yeniDonemOlustur() {
   yenile();
   toast("2027/2028 dönemi oluşturuldu ✓ — aktif dönem bu dönem oldu.");
 }
-function donemSeciliSinifProg() { return sinifProgAktif(aktifDonemId()); }
 
 function tumunuSil() {
   onayAc({
@@ -7407,11 +7372,6 @@ function dersKartiUygun(d) {
    draggable="false" (drag kaynağı olamaz) + onmousedown stopPropagation (drag başlatmaz)
    + onclick stopPropagation (td üstündeki handler'ları tetiklemez).
    Birebir td draggable kalır; ikisi aynı hücrede bir arada çalışır. */
-function dersKartiBtnHTML(d) {
-  return '<button draggable="false" title="Ders Kartı görseli (PNG) üret" ' +
-    'onmousedown="event.stopPropagation()" onclick="event.stopPropagation();event.preventDefault();dersKartiAc(\'' + esc(d.id) + '\')" ' +
-    'class="w-6 h-6 rounded-full text-teal-400 hover:text-teal-600 hover:bg-teal-50 transition-colors"><i class="fa-solid fa-image text-[11px]"></i></button>';
-}
 function dersKartiVeri(d) {
   var o = DB.ogrenciler.find(function (x) { return x.id === (dersOgrenciIds(d)[0] || d.ogrenciId); }) || null;
   var ogrAd = d.ogretmenAd;

@@ -87,10 +87,10 @@ fallback yolunda da PNG indirilir
 clipboard yolu localStorage'a YAZMADI
 ISLEM satır şablonunda kart butonu koşulla sarılı (dersKartiUygun(l) guard'ı — DERS-KARTI-TASIMA-YAMASI)
 grup dersi ISLEM satırında dersKartiAc ÜRETİLMEZ (grup fixture, koşulsuz)
-grup dersi ISLEM satırında dersKartiBtnHTML/fa-image ÜRETİLMEZ
+grup dersi ISLEM satırında kart butonu/fa-image ÜRETİLMEZ
 grup dersi dersKartiUygun false (fixture)
-btnHTML TEK tanım
-btnHTML artık tablolarda DEĞİL, ISLEM alanında koşulla çağrılıyor
+kart butonu markup'ı TEK tanım
+kart butonu artık tablolarda DEĞİL, ISLEM alanında koşulla çağrılıyor
 iptal derste dersKartiUygun true (DÖNGÜ-15: PNG üretilebilir)
 iptal ders WhatsApp MESAJ üretmiyor (ogrenciMesajMetni filtresi davranışla)
 Sınıf Dersi (rose) hücresi btn çağrısı İÇERMİYOR (rose dalı ayrı)
@@ -100,7 +100,7 @@ tüm süit boyunca localStorage byte-birebir
 test.mjs'te tam 1 kez kayıtlı
 V2 buton draggable=false
 V2 buton onmousedown stopPropagation
-V2 buton onclick stopPropagation + preventDefault
+V2 buton onclick preventDefault + dersKartiAc
 V2 birebir td draggable korunuyor (2 kaynak satır)
 V2 buton tıkı td dragstart'ı tetiklemez (stopPropagation köprüyü keser)
 V2 td dragstart bağımsız çalışır

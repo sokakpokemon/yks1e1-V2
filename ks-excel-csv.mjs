@@ -42,14 +42,14 @@ const derinKopya = (x) => JSON.parse(JSON.stringify(x));
 
 let api;
 try {
-  api = new Function(scripts + "\n  return { DB, normalize, saveDB, yenile, aktifDonemId, aktifDonemKayitlari, csvDosya, csvParse, csvSatir, csvHucre, csvKadroSatirlari, csvKayitSatiri, csvAktifDonemKayitSatirlari, csvImportUygula, csvGeriAl, CSV_SCHEMA, CSV_BASLIK_KADRO, CSV_BASLIK_DERS, CSV_BASLIK_ISTEK, kimlikUret, kadroSnfId, sinifId, LS_KEY, ui, DERS };\n")();
+  api = new Function(scripts + "\n  return { DB, normalize, saveDB, yenile, aktifDonemId, aktifDonemKayitlari, csvDosya, csvParse, csvSatir, csvHucre, kadroV3Satirlari, csvKayitSatiri, csvAktifDonemKayitSatirlari, csvImportUygula, csvGeriAl, CSV_SCHEMA, CSV_BASLIK_KADRO, CSV_BASLIK_KADRO_V3, CSV_BASLIK_DERS, CSV_BASLIK_ISTEK, kimlikUret, kadroSnfId, sinifId, LS_KEY, ui, DERS };\n")();
   t("boot hatasız", true);
 } catch (e) {
   /* beklenmeyen catch: THROW (catch-only sayım kaldırıldı — SAYAÇ KAPISI kuralları) */
   console.error(e.stack ? e.stack.split("\n").slice(0, 6).join("\n") : e);
   throw e;
 }
-const { DB, normalize, saveDB, yenile, aktifDonemId, aktifDonemKayitlari, csvDosya, csvParse, csvSatir, csvHucre, csvKadroSatirlari, csvKayitSatiri, csvAktifDonemKayitSatirlari, csvImportUygula, csvGeriAl, CSV_SCHEMA, CSV_BASLIK_KADRO, CSV_BASLIK_DERS, CSV_BASLIK_ISTEK, kimlikUret, kadroSnfId, sinifId, LS_KEY } = api;
+const { DB, normalize, saveDB, yenile, aktifDonemId, aktifDonemKayitlari, csvDosya, csvParse, csvSatir, csvHucre, kadroV3Satirlari, csvKayitSatiri, csvAktifDonemKayitSatirlari, csvImportUygula, csvGeriAl, CSV_SCHEMA, CSV_BASLIK_KADRO, CSV_BASLIK_KADRO_V3, CSV_BASLIK_DERS, CSV_BASLIK_ISTEK, kimlikUret, kadroSnfId, sinifId, LS_KEY } = api;
 
 const DONEM_A = "donem-2026-2027";
 const DONEM_B = "donem-2025-2026";
@@ -105,21 +105,21 @@ t("trailing EOL fazladan satır üretmez", csvParse("a;b\r\n1;2\r\n").length ===
 /* ================= 3) Kadro dışa aktarma (GLOBAL) ================= */
 console.log("3) Kadro dışa aktarma — dönem filtresi YOK:");
 kurDB();
-const kadroSatirlar = csvKadroSatirlari();
+const kadroSatirlar = kadroV3Satirlari();
 const kadroTipSay = { ogrenci: 0, ogretmen: 0, sinif: 0 };
 kadroSatirlar.forEach((r) => kadroTipSay[r[3]]++);
 t("tüm öğrenciler (4) var", kadroTipSay.ogrenci === 4);
 t("tüm öğretmenler (2) var", kadroTipSay.ogretmen === 2);
 t("tüm sinifIds (4) var", kadroTipSay.sinif === 4);
 t("kadro donemId sütunu boş", kadroSatirlar.every((r) => r[2] === ""));
-const ayseSatirlar = kadroSatirlar.filter((r) => r[3] === "ogrenci" && r[5] === "Ayşe Demir");
+const ayseSatirlar = kadroSatirlar.filter((r) => r[3] === "ogrenci" && r[5] + " " + r[6] === "Ayşe Demir");
 t("aynı isimli 2 öğrenci 2 satır + farklı ID", ayseSatirlar.length === 2 && ayseSatirlar[0][4] !== ayseSatirlar[1][4]);
 const ogrSatir = kadroSatirlar.find((r) => r[4] === "ogr-ayse-1");
-t("öğrenci sinifId helper ile dolu", ogrSatir[7] === kadroSnfId("12 SAY 1") && ogrSatir[8] === "12 SAY 1");
-t("öğrenci ekAlanlarJson tel'i taşımaz (TELEFON3-YAMASI: üst düzey kolonlar)", !("tel" in JSON.parse(ogrSatir[9])));
-t("öğrenci ekAlanlarJson korumalı alan içermez", ["id", "donemId", "tip"].every((k) => !(k in JSON.parse(ogrSatir[9]))));
+t("öğrenci sinifId helper ile dolu", ogrSatir[11] === kadroSnfId("12 SAY 1") && ogrSatir[12] === "12 SAY 1");
+t("öğrenci ekAlanlarJson tel'i taşımaz (TELEFON3-YAMASI: üst düzey kolonlar)", !("tel" in JSON.parse(ogrSatir[13])));
+t("öğrenci ekAlanlarJson korumalı alan içermez", ["id", "donemId", "tip"].every((k) => !(k in JSON.parse(ogrSatir[13]))));
 const ortSatir = kadroSatirlar.find((r) => r[4] === "ort-mat-1");
-t("öğretmen branş sütunu dolu", ortSatir[6] === "mat");
+t("öğretmen branş sütunu dolu", ortSatir[10] === "mat");
 
 /* ================= 4) Aktif dönem dışa aktarma ================= */
 console.log("4) Ders/istek dışa aktarma — yalnız aktif dönem:");
@@ -143,7 +143,7 @@ t("boş ogrenciIds boş hücre", csvKayitSatiri({ id: "x", donemId: DONEM_A, ogr
 
 /* ================= 6) İçe aktarma — ID upsert, duplicate yok ================= */
 console.log("6) İçe aktarma — ID upsert duplicate üretmez:");
-const kadroCSV = csvDosya(CSV_BASLIK_KADRO, kadroSatirlar);
+const kadroCSV = csvDosya(CSV_BASLIK_KADRO_V3, kadroSatirlar);
 const dersCSV = csvDosya(CSV_BASLIK_DERS, dersSatirlar);
 const istekCSV = csvDosya(CSV_BASLIK_ISTEK, istekSatirlar);
 const r1 = csvImportUygula([{ ad: "yks-kadro-global.csv", metin: kadroCSV }, { ad: "yks-dersler-" + DONEM_A + ".csv", metin: dersCSV }, { ad: "yks-istekler-" + DONEM_A + ".csv", metin: istekCSV }]);

@@ -40,7 +40,7 @@ global.Chart = function () { return { destroy() {} }; };
 
 const sondaj = `
 ;globalThis.__DB = DB;
-globalThis.__fn = { dersKartiUygun, dersKartiBtnHTML, dersKartiHTML, dersKartiVeri, dersKartiAc,
+globalThis.__fn = { dersKartiUygun, dersKartiHTML, dersKartiVeri, dersKartiAc,
   waSatir, haftalikOgrtTablo, gunlukTablo, renderDersler, dersDrag, dersBurak, dersDropHedef, dersOgrenciIds, penceredeDersler };
 `;
 try { (0, eval)(app + sondaj); } catch (e) { console.error("BOOT HATASI:", e.message); process.exit(1); }
@@ -53,11 +53,11 @@ ui.cizelgeKilitli = false;
 /* 1) Yama varlığı + idempotans hedefleri */
 console.log("1) Yama işareti + tanım bütünlüğü:");
 t("DERS-KARTI-TASIMA-YAMASI işareti kaynakta", app.includes("DERS-KARTI-TASIMA-YAMASI"));
-t("dersKartiBtnHTML TEK tanım", (app.match(/function dersKartiBtnHTML\(/g) || []).length === 1);
+t("kart butonu markup'ı TEK tanım (ISLEM şablonu)", (app.match(/title="Ders Kartı görseli \(PNG\) üret"/g) || []).length === 1);
 t("dersKartiAc TEK tanım", (app.match(/function dersKartiAc\(/g) || []).length === 1);
 t("dersKartiHTML TEK tanım", (app.match(/function dersKartiHTML\(/g) || []).length === 1);
 t("waSatir TEK tanım", (app.match(/function waSatir\(/g) || []).length === 1);
-t("haftalik hücrede kart butonu çağrısı KALDIRILDI (dersKartiBtnHTML(ders) 0 kez)", (app.match(/dersKartiBtnHTML\(ders\)/g) || []).length === 0);
+t("haftalik hücrede kart butonu çağrısı KALDIRILDI (dersKartiBtnHTML(ders) 0 kez)", (app.match(/dersKartiBtnHTML\(/g) || []).length === 0);
 t("ISLEM alanı: ISLEM yalnız 1 noktadan üretiliyor (taşınan tek satır)", (app.match(/DERS-KARTI-TASIMA-YAMASI: kart butonu ISLEM alanına taşındı/g) || []).length === 1);
 
 /* 2) (a) haftalik + gunluk hücrelerinde kart butonu YOK */

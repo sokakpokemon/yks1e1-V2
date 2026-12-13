@@ -43,7 +43,7 @@ const t = (name, cond, extra) => { __kosan++;  console.log((cond ? "  ✓" : "  
 let P;
 let DB; /* normalize round-trip'lerde yeniden atanabilir */
 try {
-P = new Function(scripts + "\n  return { DB, ui, saveDB, loadDB, normalize, ogrenciMesajMetni, ayarTab, waSablonKaydet, waSablonKartHTML, waSablonVarsayilan, waSablonSec, waTaslakDepo, waTaslakAlanlar, waTaslakVarsayilan, dbRef: () => DB, penceredeDersler, pencereAdi, dersMap: () => DERS, gunlerArr: () => GUNLER, fmtTRfn: () => fmtTR, dowIdxFn: () => dowIdx, saatEtiketfn: () => saatEtiket, grupOgrenciAdlarifn: () => grupOgrenciAdlari, kisaKodArr: () => KISA_KOD, ksKodOf: () => ksKodOf };")();
+P = new Function(scripts + "\n  return { DB, ui, saveDB, loadDB, normalize, ogrenciMesajMetni, ayarTab, waSablonKaydet, waSablonKartHTML, waSablonSec, waTaslakDepo, waTaslakAlanlar, waTaslakVarsayilan, dbRef: () => DB, penceredeDersler, pencereAdi, dersMap: () => DERS, gunlerArr: () => GUNLER, fmtTRfn: () => fmtTR, dowIdxFn: () => dowIdx, saatEtiketfn: () => saatEtiket, grupOgrenciAdlarifn: () => grupOgrenciAdlari, kisaKodArr: () => KISA_KOD, ksKodOf: () => ksKodOf };")();
 DB = P.DB;
   t("boot hatasız", true);
 } catch (e) {
@@ -51,7 +51,7 @@ DB = P.DB;
   console.error(e.stack ? e.stack.split("\n").slice(0, 6).join("\n") : e);
   throw e;
 }
-const { saveDB, loadDB, normalize, ogrenciMesajMetni, ayarTab, waSablonKaydet, waSablonKartHTML, waSablonVarsayilan, waSablonSec, waTaslakDepo, waTaslakAlanlar, waTaslakVarsayilan, dbRef, penceredeDersler, pencereAdi } = P;
+const { saveDB, loadDB, normalize, ogrenciMesajMetni, ayarTab, waSablonKaydet, waSablonKartHTML, waSablonSec, waTaslakDepo, waTaslakAlanlar, waTaslakVarsayilan, dbRef, penceredeDersler, pencereAdi } = P;
 
 /* Yedek round-trip için gerçek JSON yolu (app.js'teki DB referansıyla senkron) */
 const yedekRoundTrip = () => {
@@ -117,7 +117,7 @@ t("D25 tam şablon: giriş + numaralı ders + saat aralığı", m1.startsWith("D
 DB.ayarlar = DB.ayarlar || {}; DB.ayarlar.whatsappSablon = { baslik: "", giris: null, kapanis: undefined, imza: "" };
 t("null/undefined alanlarda da varsayılan", ogrenciMesajMetni(ogr.id) === r0);
 t("D25 negatif: emoji YOK ve eski slot biçimi 'N) ' YOK", !/\p{Extended_Pictographic}/u.test(m1) && !m1.split("\n").some((l) => /^\d+\) /.test(l)));
-DB.ayarlar = waSablonVarsayilan();
+DB.ayarlar = { baslik: "", giris: "", kapanis: "", imza: "" };
 
 /* ---- 2) Custom alanlar + yer tutucular ---- */
 console.log("2) Custom şablon + yer tutucular:");

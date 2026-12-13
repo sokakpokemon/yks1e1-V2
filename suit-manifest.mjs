@@ -27,11 +27,10 @@ export const manifest = {
   "ks-sablon-kopya.mjs": 72,
   "ks-render-sahipligi.mjs": 30,
   "ks-d1-render-refactor.mjs": 45,
-  "ks-kadro-siralama.mjs": 27,
   "ks-kapali-gorunum.mjs": 19,
   "ks-ek-ders-donem.mjs": 58,
   "ks-ekders-gorunum.mjs": 51,
-  "ks-ekders-ozet-csv.mjs": 44,
+  "ks-ekders-ozet-csv.mjs": 43,
   "ks-birebir-gorunum.mjs": 34,
   "ks-sinif-ogretmen-uyum.mjs": 33,
   "ks-sinif-prog-uyum-onar.mjs": 36,
@@ -46,8 +45,8 @@ export const manifest = {
   "ks-birebir-katilim.mjs": 44, /* D71-DURUM-BIRLESTIR: tek Durum sütunu + 3'lü segmented kontrol + arka plan eşlemesi + toplu işaretleme + özet + WA (44 assertion) */ /* D64-MODAL/HAFTA: +5 · D65: +6 · D66-OVERRIDE: +12 · D67-HATIRLAMA: +8 · D68-ROZET-TEL: +5 · D69-GUNLUK: +6 (taslak başına kalıcı alıcı + rozette numara + kalıcı gönderim günlüğü/Son rozeti) */
  /* D41-TELEFON +7 → 56 (telefonsuz satır rozeti + Gönder disabled); D42-WA-ALICI-TIP +6 → 62 (satır durumu SEÇİLİ ALICIYA göre + liste tazeleme); D56-WA-GUN-FILTRE +7 → 69 (waGunKaynak gün filtresi + waGunBar üretimi/çizimi) */
   "ks-excel-k-import.mjs": 23,
-  "ks-kadro-kolon.mjs": 62,
-  "ks-kadro-telefon3.mjs": 75, /* D61-VELI-TEL: 57 → 75 (tek canonical veli telefonu modeli: veliTel migration + tek "Veli Telefonu" formu + legacy ayna + WA veli çözücüsü + round-trip/boş-kolon/geriye-uyum assert'leri) */
+  "ks-kadro-kolon.mjs": 61,
+  "ks-kadro-telefon3.mjs": 73, /* D61-VELI-TEL: 57 → 75 (tek canonical veli telefonu modeli: veliTel migration + tek "Veli Telefonu" formu + legacy ayna + WA veli çözücüsü + round-trip/boş-kolon/geriye-uyum assert'leri) */
   "ks-ders-tasi.mjs": 90,
   "ks-gunluk-ders-tasi.mjs": 121, /* D36-ANA-SATIR +6 → 120; D36-BOS-AD-KILIT +1 → 121 (haftalık boş ad → kilitli hücre) */
   "ks-ders-karti.mjs": 121, /* D47-LOGO-HIZA: 113 + 2 (alt yazı marka kutusunun DIŞINDA/denge + çizgi görünürlük) · D49-LOGO-FOOTER: 115 + 3 (alt yazı 2px ölçek kapısı + footer 6 blok/birebir + imza ayraç-harf aralığı) · D52-SVG-HEIGHT: 118 + 1 (height:auto kaldırıldı → açık ölçü: kart 8.4px / master 32px) · D53-SVG-RASTER: 119 + 2 (onclone klonunda YALNIZ #fk-logo → standalone data-URI img · raster SVG'de konum/height:auto YOK + açık width/height) */

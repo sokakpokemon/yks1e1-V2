@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır (catch-only dahil, kosan=beklenen manifest) */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 75) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-kadro-telefon3.mjs kosan=" + __kosan + " beklenen=75"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-kadro-telefon3.mjs:" + __kosan + ":75"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 73) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-kadro-telefon3.mjs kosan=" + __kosan + " beklenen=73"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-kadro-telefon3.mjs:" + __kosan + ":73"); } });
 /* ks-kadro-telefon3.mjs — TELEFON3-YAMASI + D61-VELI-TEL süiti
    Kapsam: tel + TEK canonical veli telefonu (`veliTel`) modeli, legacy anneTel/babaTel migration
    (tek numara → veliTel'e kopyalanır; iki numara → otomatik seçim YOK), form akışı (ekle/güncelle/sil),
@@ -32,7 +32,7 @@ let fail = 0;
 const t = (name, cond, extra) => { __kosan++;  console.log((cond ? "  ✓" : "  ✗") + " " + name); if (!cond) { fail = 1; if (extra) console.log("     ↳ " + extra); } };
 const derinKopya = (x) => JSON.parse(JSON.stringify(x));
 
-const EXPORTS = "{ DB, saveDB, csvDosya, csvParse, csvImportUygula, CSV_SCHEMA, CSV_SCHEMA_KADRO, CSV_SCHEMA_KADRO_V3, CSV_BASLIK_KADRO_V3, CSV_BASLIK_KADRO_V2, CSV_BASLIK_KADRO, kadroV3Satirlari, kadroV2Satirlari, csvKadroSatirlari, kadroSnfId, sinifId, ogrenciEkle, ogrenciGuncelle, ogrenciDuzenle, oSil, normalize, waUrl, waGonder, waAliciBilgisi, ogrenciMesajMetni, LS_KEY, ui }";
+const EXPORTS = "{ DB, saveDB, csvDosya, csvParse, csvImportUygula, CSV_SCHEMA, CSV_SCHEMA_KADRO, CSV_SCHEMA_KADRO_V3, CSV_BASLIK_KADRO_V3, CSV_BASLIK_KADRO_V2, CSV_BASLIK_KADRO, kadroV3Satirlari, kadroSnfId, sinifId, ogrenciEkle, ogrenciGuncelle, ogrenciDuzenle, oSil, normalize, waUrl, waGonder, waAliciBilgisi, ogrenciMesajMetni, LS_KEY, ui }";
 let api;
 try {
   api = new Function(scripts + "\n  return " + EXPORTS + ";\n")();
@@ -42,7 +42,7 @@ try {
   console.error(e.stack ? e.stack.split("\n").slice(0, 6).join("\n") : e);
   throw e;
 }
-const { DB, saveDB, csvDosya, csvImportUygula, CSV_SCHEMA, CSV_SCHEMA_KADRO, CSV_SCHEMA_KADRO_V3, CSV_BASLIK_KADRO_V3, CSV_BASLIK_KADRO_V2, CSV_BASLIK_KADRO, kadroV3Satirlari, kadroV2Satirlari, csvKadroSatirlari, kadroSnfId, sinifId, ogrenciEkle, ogrenciGuncelle, ogrenciDuzenle, oSil, normalize, waUrl, waGonder, waAliciBilgisi, ogrenciMesajMetni, LS_KEY, ui } = api;
+const { DB, saveDB, csvDosya, csvImportUygula, CSV_SCHEMA, CSV_SCHEMA_KADRO, CSV_SCHEMA_KADRO_V3, CSV_BASLIK_KADRO_V3, CSV_BASLIK_KADRO_V2, CSV_BASLIK_KADRO, kadroV3Satirlari, kadroSnfId, sinifId, ogrenciEkle, ogrenciGuncelle, ogrenciDuzenle, oSil, normalize, waUrl, waGonder, waAliciBilgisi, ogrenciMesajMetni, LS_KEY, ui } = api;
 
 /* Yerel form alanı simülasyonu: ids'e input stub'ları koy */
 function inputStub(v) { const e = elStub(); e.value = v || ""; return e; }
@@ -135,8 +135,6 @@ t("öğretmen satırında 3 telefon kolonu BOŞ", v3T[7] === "" && v3T[8] === ""
 t("sınıf satırında 3 telefon kolonu BOŞ", v3S[7] === "" && v3S[8] === "" && v3S[9] === "");
 const ekJson = JSON.parse(v3O1[13]);
 t("ekAlanlarJson'da tel/veliTel/anneTel/babaTel YOK (v3 temizliği)", !("tel" in ekJson) && !("veliTel" in ekJson) && !("anneTel" in ekJson) && !("babaTel" in ekJson) && !("anneTelefon" in ekJson) && !("babaTelefon" in ekJson), v3O1[13]);
-t("v2 üretici hâlâ çalışıyor (12 kolon)", kadroV2Satirlari().every((r) => r.length === 12));
-t("v1 üretici hâlâ çalışıyor (10 kolon)", csvKadroSatirlari().every((r) => r.length === 10));
 const v3Dosya = csvDosya(CSV_BASLIK_KADRO_V3, v3);
 t("v3 dosya BOM + CRLF + noktalı virgül", v3Dosya.charCodeAt(0) === 0xFEFF && v3Dosya.includes("\r\n") && v3Dosya.replace(/^\uFEFF/, "").split("\r\n")[0] === CSV_BASLIK_KADRO_V3.join(";"));
 

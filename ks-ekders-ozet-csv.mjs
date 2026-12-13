@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır (catch-only dahil, kosan=beklenen manifest) */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 44) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-ekders-ozet-csv.mjs kosan=" + __kosan + " beklenen=44"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-ekders-ozet-csv.mjs:" + __kosan + ":44"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 43) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-ekders-ozet-csv.mjs kosan=" + __kosan + " beklenen=43"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-ekders-ozet-csv.mjs:" + __kosan + ":43"); } });
 /* ks-ekders-ozet-csv.mjs — EKDERS-OZET-CSV-YAMASI süiti: Özet/Analiz "Ek Ders" kategorisi + Ek Ders CSV dışa aktarma
    Kapsam:
     1) renderOzet: "Ek Ders" kartı ayrı kategori; birebir toplamı değişmez (ek ders eklenmez)
@@ -38,14 +38,14 @@ const derinKopya = (x) => JSON.parse(JSON.stringify(x));
 
 let api;
 try {
-  api = new Function(scripts + "\n  return { DB, normalize, saveDB, yenile, aktifDonemId, aktifDonemKayitlari, renderOzet, renderAnaliz, csvDosya, csvParse, csvKadroSatirlari, csvKayitSatiri, csvAktifDonemKayitSatirlari, csvEkDersSatirlari, csvEkDersIndir, CSV_SCHEMA, CSV_BASLIK_KADRO, CSV_BASLIK_DERS, CSV_BASLIK_ISTEK, CSV_BASLIK_EKDERS, ui, LS_KEY }; \n")();
+  api = new Function(scripts + "\n  return { DB, normalize, saveDB, yenile, aktifDonemId, aktifDonemKayitlari, renderOzet, renderAnaliz, csvDosya, csvParse, csvKayitSatiri, csvAktifDonemKayitSatirlari, csvEkDersSatirlari, csvEkDersIndir, CSV_SCHEMA, CSV_BASLIK_KADRO, CSV_BASLIK_DERS, CSV_BASLIK_ISTEK, CSV_BASLIK_EKDERS, ui, LS_KEY }; \n")();
   t("boot hatasız", true);
 } catch (e) {
   /* beklenmeyen catch: THROW (catch-only sayım kaldırıldı — SAYAÇ KAPISI kuralları) */
   console.error(e.stack ? e.stack.split("\n").slice(0, 6).join("\n") : e);
   throw e;
 }
-const { DB, saveDB, yenile, aktifDonemId, aktifDonemKayitlari, renderOzet, renderAnaliz, csvDosya, csvParse, csvKadroSatirlari, csvKayitSatiri, csvAktifDonemKayitSatirlari, csvEkDersSatirlari, csvEkDersIndir, CSV_SCHEMA, CSV_BASLIK_KADRO, CSV_BASLIK_DERS, CSV_BASLIK_ISTEK, CSV_BASLIK_EKDERS, ui, LS_KEY } = api;
+const { DB, saveDB, yenile, aktifDonemId, aktifDonemKayitlari, renderOzet, renderAnaliz, csvDosya, csvParse, csvKayitSatiri, csvAktifDonemKayitSatirlari, csvEkDersSatirlari, csvEkDersIndir, CSV_SCHEMA, CSV_BASLIK_KADRO, CSV_BASLIK_DERS, CSV_BASLIK_ISTEK, CSV_BASLIK_EKDERS, ui, LS_KEY } = api;
 
 const DONEM_A = "donem-2026-2027";
 const DONEM_B = "donem-2025-2026";
@@ -130,7 +130,6 @@ const isteklerCSV = csvDosya(CSV_BASLIK_ISTEK, csvAktifDonemKayitSatirlari("iste
 t("ders CSV: 2 satır (yalnız aktif dönem)", csvParse(derslerCSV).length === 3, "satır: " + csvParse(derslerCSV).length);
 t("ders CSV dataset=dersler", (csvParse(derslerCSV)[1] || [])[1] === "dersler");
 t("istek CSV (boş) dataset=istekler", (csvParse(isteklerCSV)[1] || [])[1] === undefined);
-t("kadro CSV üretici değişmedi (3 satır)", csvKadroSatirlari().length === 3);
 t("csvKayitSatiri(birebir) değişmedi", (() => {
   const satir = csvKayitSatiri(DB.dersler[0], "dersler");
   return satir[1] === "dersler" && satir[4] === "d1" && satir[5] === "ogr-1";
@@ -184,7 +183,7 @@ t("csvDersIndir değişmedi", sha(blok("function csvDersIndir() {")) === sha(bak
 t("csvIstekIndir değişmedi", sha(blok("function csvIstekIndir() {")) === sha(bakBlok(bakKaynak, "function csvIstekIndir() {")));
 t("csvKadroIndir değişmedi (KADRO-KOLON-YAMASI/TELEFON3-YAMASI işaretli değişiklik hariç)", (() => {
   /* KADRO-KOLON-YAMASI: csvKadroIndir gövdesi bilinçli olarak değişti (v2 header + kadroV2Satirlari);
-     TELEFON3-YAMASI: v3 header + kadroV3Satirlari — v1 csvKadroSatirlari KORUNDU */
+     TELEFON3-YAMASI: v3 header + kadroV3Satirlari — eski v1/v2 üreticiler ölü kod olarak kaldırıldı */
   const yeni = blok("function csvKadroIndir() {");
   return yeni.includes("CSV_BASLIK_KADRO_V3") && yeni.includes("kadroV3Satirlari()") && yeni.includes("TELEFON3-YAMASI");
 })());

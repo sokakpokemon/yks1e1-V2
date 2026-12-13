@@ -20,7 +20,6 @@ ikinci export birebir aynı (duplicate üretmez)
 ders CSV: 2 satır (yalnız aktif dönem)
 ders CSV dataset=dersler
 istek CSV (boş) dataset=istekler
-kadro CSV üretici değişmedi (3 satır)
 csvKayitSatiri(birebir) değişmedi
 gunlukTablo ortak birebir hücre yardımcısını kullanıyor
 gunlukTablo Ek Ders amber dalı KORUNDU

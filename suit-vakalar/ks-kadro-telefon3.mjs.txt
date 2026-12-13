@@ -32,8 +32,6 @@ biçim kayıpsız: +90/boşluk/tire aynen
 öğretmen satırında 3 telefon kolonu BOŞ
 sınıf satırında 3 telefon kolonu BOŞ
 ekAlanlarJson'da tel/veliTel/anneTel/babaTel YOK (v3 temizliği)
-v2 üretici hâlâ çalışıyor (12 kolon)
-v1 üretici hâlâ çalışıyor (10 kolon)
 v3 dosya BOM + CRLF + noktalı virgül
 v3 import kabul edildi
 round-trip: anneTelefon → anneTel (legacy ayna) kayıpsız

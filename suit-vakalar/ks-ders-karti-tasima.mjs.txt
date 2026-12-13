@@ -1,5 +1,5 @@
 DERS-KARTI-TASIMA-YAMASI işareti kaynakta
-dersKartiBtnHTML TEK tanım
+kart butonu markup'ı TEK tanım (ISLEM şablonu)
 dersKartiAc TEK tanım
 dersKartiHTML TEK tanım
 waSatir TEK tanım

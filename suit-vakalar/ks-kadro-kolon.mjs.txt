@@ -23,8 +23,7 @@ sınıf satırı: ad = sınıf adı, soyad/telefon/anne/baba BOŞ
 sınıf satırında sinifAd = sınıf adı
 v3 schema kolonu yks-csv-v3
 ekAlanlarJson tel/anneTel/babaTel İÇERMEZ (v3 temizliği)
-v2 kadro satır üretici (kadroV2Satirlari) KORUNDU
-v1 kadro satır üretici (csvKadroSatirlari) KORUNDU
+v3 kadro satır üretici (kadroV3Satirlari) 14 kolon üretir
 v3 dosya BOM ile başlıyor
 v3 dosya CRLF satır sonu
 v3 header satırı noktalı virgüllü
