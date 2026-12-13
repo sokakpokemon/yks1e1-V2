@@ -988,7 +988,8 @@
     var ogrenciler = veri.ogrenciler || [];
     
     function normalize(s) {
-        return String(s || "").toLowerCase().replace(/ı/g,"i").replace(/ş/g,"s").replace(/ğ/g,"g").replace(/ü/g,"u").replace(/ö/g,"o").replace(/ç/g,"c").replace(/\u0307/g, "").trim();
+        /* TR-NORM-TEK-KAYNAK: Türkçe katlama app.js trNormalize'dan gelir (elle kopya YOK). */
+        return trNormalize(s);
     }
 
     var basarili = 0;
@@ -1128,16 +1129,8 @@
   // Türkçe karakter duyarlı normalizasyon: "İ" / "I" / "ı" hepsi "i"ye,
   // böylece "i" sorgusu "İ" ve "ı" içeren adlarla eşleşir.
   function gorusmeTRKucuk(s) {
-    return String(s == null ? "" : s)
-      .replace(/İ/g, "i").replace(/I/g, "i").replace(/ı/g, "i")
-      .replace(/Ğ/g, "g").replace(/ğ/g, "g")
-      .replace(/Ü/g, "u").replace(/ü/g, "u")
-      .replace(/Ş/g, "s").replace(/ş/g, "s")
-      .replace(/Ö/g, "o").replace(/ö/g, "o")
-      .replace(/Ç/g, "c").replace(/ç/g, "c")
-      .toLowerCase()
-      .replace(/\s+/g, " ")
-      .trim();
+    /* TR-NORM-TEK-KAYNAK: Türkçe katlama app.js trNormalize'dan gelir (elle kopya YOK). */
+    return trNormalize(s);
   }
 
   function oncelikEtiketHTML(k, n) {

@@ -259,6 +259,10 @@ function trNormalize(s) {
     .replace(/\s+/g, " ")
     .trim();
 }
+/* TR-SLUG: dosya adı/slug — Türkçe katlama TEK kaynaktan (trNormalize) gelir. */
+function trSlug(s) {
+  return trNormalize(s).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
 function toKey(d) {
   if (!d || typeof d.getTime !== "function" || isNaN(d.getTime())) return ""; /* E2: geçersiz tarih → NaN-NaN-NaN YOK */
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -2201,19 +2205,31 @@ var RISK_ROZET_SINIF = {
   net: "bg-sky-100 text-sky-700 border-sky-200"
 };
 function riskPencereBas() { return addDaysKey(todayKey(), -(RISK_PENCERE_GUN - 1)); }
-function riskGelmediSayisi(ogrenciId) {
-  var bas = riskPencereBas(), n = 0;
+/* RİSK-BAGLAM: pahalı okumalar ve tekrar eden taramalar DÖNGÜ DIŞINDA bir kez yapılır.
+   - odevler: arsivOdevListesi() TEK kez okunur (eskiden öğrenci başına JSON.parse vardı).
+   - dersIndex: ogrenciId → pencere içindeki tek öğrencili dersler
+     (eskiden her öğrenci için tüm ders listesi taranıyordu: O(öğrenci × ders)). */
+function riskBaglam() {
+  var bas = riskPencereBas(), dersIndex = {};
   (DB.dersler || []).forEach(function (l) {
     if (!l || !l.tarih || String(l.tarih) < bas) return;
     if (l.ogrenciIds != null && Array.isArray(l.ogrenciIds) && l.ogrenciIds.length) return; /* grup dersi: kişi bazlı katılım yok */
-    if (dersOgrenciIds(l).indexOf(ogrenciId) < 0) return;
-    if (durumBirlesik(l) === "gelmedi") n++;
+    dersOgrenciIds(l).forEach(function (id) {
+      if (id == null || id === "") return;
+      if (!dersIndex[id]) dersIndex[id] = [];
+      dersIndex[id].push(l);
+    });
   });
+  return { bas: bas, bugun: todayKey(), dersIndex: dersIndex, odevler: arsivOdevListesi() };
+}
+function riskGelmediSayisi(ogrenciId, baglam) {
+  var b = baglam || riskBaglam(), dersler = b.dersIndex[ogrenciId] || [], n = 0;
+  for (var i = 0; i < dersler.length; i++) if (durumBirlesik(dersler[i]) === "gelmedi") n++;
   return n;
 }
-function riskOdevSorunSayisi(ogrenciId) {
-  var bas = riskPencereBas(), bugun = todayKey(), n = 0;
-  arsivOdevListesi().forEach(function (o) {
+function riskOdevSorunSayisi(ogrenciId, baglam) {
+  var b = baglam || riskBaglam(), bas = b.bas, bugun = b.bugun, n = 0;
+  b.odevler.forEach(function (o) {
     if (!o || !o.durumlar) return;
     var d = o.durumlar[ogrenciId];
     if (!d) return;
@@ -2247,29 +2263,36 @@ function riskNetDususu(ogrenciId) {
   if (!(sonNet < oncekiNet)) return null;
   return { son: sonNet, onceki: oncekiNet, dusus: Math.round((oncekiNet - sonNet) * 100) / 100 };
 }
+/* TEK ÖĞRENCİ KAYDI: riskRadarHesapla ve riskliMesajMetni aynı kuralları kullanır.
+   Paylaşılan baglam sayesinde öğrenci başına ders/ödev taraması tekrarlanmaz. */
+function riskOgrenciKaydi(o, baglam) {
+  if (!o || !o.id) return null;
+  var b = baglam || riskBaglam();
+  var nedenler = [];
+  var gelmedi = riskGelmediSayisi(o.id, b);
+  if (gelmedi >= 2) {
+    nedenler.push({ kod: "devamsizlik", etiket: "Devamsızlık", detay: "Son 4 haftada " + gelmedi + " birebir derse gelmedi", sayi: gelmedi });
+  }
+  var odev = riskOdevSorunSayisi(o.id, b);
+  if (odev >= 2) {
+    nedenler.push({ kod: "odev", etiket: "Ödev Eksik", detay: "Son 4 haftada " + odev + " ödev sorunlu", sayi: odev });
+  }
+  var net = riskNetDususu(o.id);
+  if (net) {
+    nedenler.push({ kod: "net", etiket: "Net Düşüşü", detay: "Son deneme " + net.son + " net (önceki " + net.onceki + ")", fark: net.dusus });
+  }
+  if (!nedenler.length) return null;
+  return {
+    ogrenciId: o.id, ad: o.ad, sinif: o.sinif || "",
+    nedenler: nedenler,
+    neden: nedenler.map(function (x) { return x.detay; }).join(" · ")
+  };
+}
 function riskRadarHesapla() {
-  var liste = [];
+  var b = riskBaglam(), liste = [];
   (DB.ogrenciler || []).forEach(function (o) {
-    if (!o || !o.id) return;
-    var nedenler = [];
-    var gelmedi = riskGelmediSayisi(o.id);
-    if (gelmedi >= 2) {
-      nedenler.push({ kod: "devamsizlik", etiket: "Devamsızlık", detay: "Son 4 haftada " + gelmedi + " birebir derse gelmedi", sayi: gelmedi });
-    }
-    var odev = riskOdevSorunSayisi(o.id);
-    if (odev >= 2) {
-      nedenler.push({ kod: "odev", etiket: "Ödev Eksik", detay: "Son 4 haftada " + odev + " ödev sorunlu", sayi: odev });
-    }
-    var net = riskNetDususu(o.id);
-    if (net) {
-      nedenler.push({ kod: "net", etiket: "Net Düşüşü", detay: "Son deneme " + net.son + " net (önceki " + net.onceki + ")", fark: net.dusus });
-    }
-    if (!nedenler.length) return;
-    liste.push({
-      ogrenciId: o.id, ad: o.ad, sinif: o.sinif || "",
-      nedenler: nedenler,
-      neden: nedenler.map(function (x) { return x.detay; }).join(" · ")
-    });
+    var kayit = riskOgrenciKaydi(o, b);
+    if (kayit) liste.push(kayit);
   });
   return liste;
 }
@@ -2295,8 +2318,9 @@ function riskMesaji(ad, nedenler) {
 }
 /* Riskli öğrencide risk metni; risksizde mevcut ogrenciMesajMetni aynen korunur. */
 function riskliMesajMetni(ogrenciId) {
-  var kayit = null;
-  riskRadarHesapla().forEach(function (r) { if (r.ogrenciId === ogrenciId) kayit = r; });
+  /* Yalnız bu öğrenci hesaplanır: tüm radarı kurup aramak (çift hesap) YOK. */
+  var o = (DB.ogrenciler || []).filter(function (x) { return x && x.id === ogrenciId; })[0] || null;
+  var kayit = riskOgrenciKaydi(o, riskBaglam());
   if (!kayit) return ogrenciMesajMetni(ogrenciId);
   return riskMesaji(kayit.ad, kayit.nedenler);
 }
@@ -2369,12 +2393,13 @@ function riskRadarHTML(liste) {
       '<span class="text-[12.5px] font-semibold text-emerald-700">Harika! Şu an risk altında öğrenci yok.</span></div></div>';
   }
   var sirali = riskSirali(riskli);
+  var gonderim = waSonGonderimHaritasi(); /* günlük BİR kez: satır başına parse YOK */
   var gorunen = riskSinifFiltresi ? sirali.filter(function (r) { return r.sinif === riskSinifFiltresi; }) : sirali;
   var satirlar = gorunen.map(function (r) {
     var rozetler = r.nedenler.map(riskRadarRozetHTML).join("");
     return '<div class="flex items-center justify-between gap-2 flex-wrap rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2.5" data-risk-ogr="' + esc(r.ogrenciId) + '">' +
       '<div class="min-w-0 flex items-center gap-2.5">' + avatar(r.ad, 0) +
-        '<div class="min-w-0"><div class="text-[12.5px] font-bold text-slate-800 truncate">' + esc(r.ad) + waSonGonderimRozetHTML(r.ogrenciId) + "</div>" +
+        '<div class="min-w-0"><div class="text-[12.5px] font-bold text-slate-800 truncate">' + esc(r.ad) + waSonGonderimRozetTarihHTML(gonderim[r.ogrenciId]) + "</div>" +
         '<div class="flex flex-wrap items-center gap-1 mt-1">' + (r.sinif ? '<span class="text-[10.5px] font-bold text-slate-400">' + esc(r.sinif) + "</span>" : "") + rozetler + "</div></div></div>" +
       '<div class="flex items-center gap-1.5 shrink-0">' +
         '<button type="button" onclick="ogrenciDetayAc(\'' + esc(r.ogrenciId) + '\')" class="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:border-teal-300 hover:text-teal-700"><i class="fa-solid fa-eye mr-1"></i>Detay</button>' +
@@ -4070,10 +4095,8 @@ var DIS_LISTE_ONIZLE = null; /* oturum içi önizleme; DB'ye YAZILMAZ (kart HTML
 var DIS_LISTE_ZORUNLU = ["ad", "soyad"]; /* başlıkta bulunması ZORUNLU kolonlar */
 /* Başlık normalizasyonu: aksan (ı/İ/ş/ğ/ü/ö/ç) katlanır; boşluk ve alt çizgi atılır. */
 function disListeNorm(s) {
-  return String(s == null ? "" : s).trim().toLocaleLowerCase("tr-TR")
-    .replace(/[ıİ]/g, "i").replace(/ş/g, "s").replace(/ğ/g, "g")
-    .replace(/ü/g, "u").replace(/ö/g, "o").replace(/ç/g, "c")
-    .replace(/[^a-z0-9]/g, "");
+  /* Türkçe katlama trNormalize'dan; burada yalnız alfanümerik süzme kalır. */
+  return trNormalize(s).replace(/[^a-z0-9]/g, "");
 }
 /* Ayraç OTOMATİK: başlık satırında ';' ',' TAB sayılır; en çok geçen seçilir (beraberlik: CSV_SEP önce). */
 function disListeAyracBul(metin) {
@@ -7074,7 +7097,20 @@ function waSonGonderimTarihi(ogrenciId) {
   return null;
 }
 function waSonGonderimRozetHTML(ogrenciId) {
-  var iso = waSonGonderimTarihi(ogrenciId);
+  return waSonGonderimRozetTarihHTML(waSonGonderimTarihi(ogrenciId));
+}
+/* RİSK-SATIR: günlük TEK kez okunur → ogrenciId → son tarih haritası.
+   Eskiden rozet her satırda waGunlukOku() çağırıyordu (satır başına JSON.parse). */
+function waSonGonderimHaritasi() {
+  var a = waGunlukOku(), m = {};
+  for (var i = a.length - 1; i >= 0; i--) {
+    var k = a[i] && a[i].ogrenciId;
+    if (k == null || k === "") continue;
+    if (!Object.prototype.hasOwnProperty.call(m, k)) m[k] = a[i].tarih || null;
+  }
+  return m;
+}
+function waSonGonderimRozetTarihHTML(iso) {
   if (!iso) return "";
   return '<span class="ml-2 text-[11px] font-bold text-teal-600 bg-teal-50 border border-teal-100 rounded-full px-1.5 py-0.5 whitespace-nowrap" title="Son gönderim tarihi">Son: ' + fmtTR(String(iso).slice(0, 10)) + "</span>";
 }
@@ -7489,6 +7525,58 @@ function fkLogoRaster(klonDoc) {
   klon.parentNode.replaceChild(img, klon);
 }
 
+
+/* PNG-KART-TEK-HAT: gizli konteyner + pano/paylaş/indir teslimi TEK kaynaktan.
+   Üç kart akışı (birebir ders, öğretmen ders, öğretmen günlük) bu yardımcıları kullanır;
+   kart başına kopyalanan ~35 satır kaldırıldı. */
+function kartPngKonteyner(html) {
+  var el = document.getElementById("dersKartiRapor");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "dersKartiRapor";
+    el.style.position = "fixed"; el.style.left = "-9999px"; el.style.top = "0";
+    document.body.appendChild(el);
+  }
+  el.innerHTML = html;
+  return el;
+}
+function kartPngTemizle() {
+  var rapor = document.getElementById("dersKartiRapor");
+  if (rapor) { rapor.innerHTML = ""; }
+}
+/* Blobu teslim et: pano → (seçenek açıksa) paylaş → her durumda PNG indir.
+   bitir() TEK kez çalışır (dersKartiIndirildi kilidi). */
+function kartPngTeslim(blob, ad, sec) {
+  if (!blob) { toast("Görsel oluşturulamadı.", "hata"); return; }
+  var s = sec || {};
+  var guvendemi = !(typeof window.isSecureContext === "boolean" && window.isSecureContext === false);
+  var adim = { pano: false };
+  var bitir = function () {
+    if (dersKartiIndirildi) { return; }
+    dersKartiIndirildi = true;
+    var aEl = document.createElement("a");
+    aEl.download = ad; aEl.href = URL.createObjectURL(blob);
+    document.body.appendChild(aEl); aEl.click(); aEl.remove();
+    setTimeout(function () { URL.revokeObjectURL(aEl.href); }, 500);
+    var dosya = new File([blob], ad, { type: "image/png" });
+    if (guvendemi && s.paylas && navigator.canShare && navigator.canShare({ files: [dosya] })) {
+      navigator.share({ files: [dosya], title: "Ders Kartı" }).catch(function () {});
+      adim.paylas = true;
+    }
+    toast(s.mesaj ? s.mesaj(adim, ad) : ("Kart hazır: indirildi (" + ad + ")."), "basarili");
+  };
+  /* DERS-KARTI-YAMASI-V2: file:// → pano denenmez; izin reddi → catch indir yoluyla biter */
+  if (guvendemi && navigator.clipboard && window.ClipboardItem) {
+    try {
+      navigator.clipboard.write([new ClipboardItem({ "image/png": blob })])
+        .then(function () { adim.pano = true; bitir(); })
+        .catch(function () { bitir(); });
+      return;
+    } catch (e) { /* ClipboardItem desteklenmiyor — indir yolu */ }
+  }
+  bitir();
+}
+
 var dersKartiIndirildi = false;
 function dersKartiAc(dersId) {
   var d = DB.dersler.find(function (x) { return x.id === dersId; });
@@ -7503,71 +7591,30 @@ function dersKartiAc(dersId) {
     return;
   }
   /* DERS-KARTI-YAMASI-V2: file:// (isSecureContext=false) → canShare/ClipboardItem güvenilir DEĞİL; yalnız indir. */
-  var guvendemi = !(typeof window.isSecureContext === "boolean" && window.isSecureContext === false);
-  var el = document.getElementById("dersKartiRapor");
-  if (!el) {
-    el = document.createElement("div");
-    el.id = "dersKartiRapor";
-    el.style.position = "fixed"; el.style.left = "-9999px"; el.style.top = "0";
-    document.body.appendChild(el);
-  }
-  el.innerHTML = dersKartiHTML(d);
-  var temizle = function () { var rapor = document.getElementById("dersKartiRapor"); if (rapor) { rapor.innerHTML = ""; } };
+  var el = kartPngKonteyner(dersKartiHTML(d));
   function dosyaAdi() {
     /* GIZLILIK: dosya adında TELEFON YOK — yalnız öğrenci adı + tarih */
     var v = dersKartiVeri(d);
-    /* DERS-KARTI-YAMASI-V2: Türkçe transliterasyon + "/" ":" gibi yol/istek zararlılarını kaldır */
-    return "ders-karti-" + String(v.ad)
-      .replace(/ğ/g, "g").replace(/Ğ/g, "g").replace(/ü/g, "u").replace(/Ü/g, "u")
-      .replace(/ş/g, "s").replace(/Ş/g, "s").replace(/ı/g, "i").replace(/İ/g, "i")
-      .replace(/ö/g, "o").replace(/Ö/g, "o").replace(/ç/g, "c").replace(/Ç/g, "c")
-      .replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "")
-      .toLowerCase() + "-" + d.tarih + ".png";
+    return "ders-karti-" + trSlug(v.ad) + "-" + d.tarih + ".png";
   }
   document.fonts.ready.then(function () {
   return html2canvas(el, { scale: 2, backgroundColor: "#f4f6fa", useCORS: false, allowTaint: false, foreignObjectRendering: false, logging: false, onclone: fkLogoRaster });
   })
     .then(function (canvas) {
       canvas.toBlob(function (blob) {
-        if (!blob) { toast("Görsel oluşturulamadı.", "hata"); return; }
-        var ad = dosyaAdi();
-        var adim = { pano: false };
-        /* DERS-KARTI-YAMASI-V2: tek indirme koruması — share reject / pano retry indir'i TEKRARLAMAZ */
-        var bitir = function () {
-          if (dersKartiIndirildi) { return; }
-          dersKartiIndirildi = true;
-          /* Her durumda PNG indir: masaüstünde en güvenilir yol — dosyayı WhatsApp'a sürükleyin */
-          var a = document.createElement("a");
-          a.download = ad; a.href = URL.createObjectURL(blob);
-          document.body.appendChild(a); a.click(); a.remove();
-          setTimeout(function () { URL.revokeObjectURL(a.href); }, 500);
-          var dosya = new File([blob], ad, { type: "image/png" });
-          /* DERS-KARTI-YAMASI-V2: share reject → sessizce iner (indirme zaten tamam) */
-          if (guvendemi && navigator.canShare && navigator.canShare({ files: [dosya] })) {
-            navigator.share({ files: [dosya], title: "Ders Kartı" }).catch(function () {});
-            adim.paylas = true;
+        kartPngTeslim(blob, dosyaAdi(), {
+          paylas: true,
+          mesaj: function (adim, ad) {
+            if (!adim.pano && !adim.paylas) {
+              return "Kart hazır: indirildi (" + ad + "). WhatsApp'ta dosyayı sürükleyin ya da indirdikten sonra pano kopyalama denenmedi.";
+            }
+            return "Kart hazır: panoya kopyalandı + indirildi. WhatsApp'ta Ctrl+V ile yapıştır veya dosyayı sürükle.";
           }
-          if (!adim.pano && !adim.paylas) {
-            toast("Kart hazır: indirildi (" + ad + "). WhatsApp'ta dosyayı sürükleyin ya da indirdikten sonra pano kopyalama denenmedi.", "basarili");
-          } else {
-            toast("Kart hazır: panoya kopyalandı + indirildi. WhatsApp'ta Ctrl+V ile yapıştır veya dosyayı sürükle.", "basarili");
-          }
-        };
-        /* DERS-KARTI-YAMASI-V2: file:// → pano denenmez; izin reddi → catch indir yoluyla biter */
-        if (guvendemi && navigator.clipboard && window.ClipboardItem) {
-          try {
-            navigator.clipboard.write([new ClipboardItem({ "image/png": blob })])
-              .then(function () { adim.pano = true; bitir(); })
-              .catch(function () { bitir(); });
-            return;
-          } catch (e) { /* ClipboardItem desteklenmiyor — indir yolu */ }
-        }
-        bitir();
+        });
       }, "image/png");
     })
     .catch(function () { toast("Görsel oluşturulamadı.", "hata"); })
-    /* DÖNGÜ-15: offscreen finally cleanup — hata/başarı ayrımı olmadan kopya node içeriği temizlenir */
-    .finally(function () { temizle(); });
+    .finally(kartPngTemizle);
 }
 
 
@@ -7610,62 +7657,28 @@ function dersKartiOgrtAc(dersId) {
   /* OGRT-KART: WA hedefi (ogretmen) yalnız bu akışta okunur — ogrenci/anne/baba yolları birebir korunur.
      Öğretmen tel yoksa: otomatik alıcı/WA hedefi EKLENMEZ, öğrenci telefonuna fallback YASAK; PNG yine iner. */
   var a = waAliciBilgisi(d.ogretmenId || "", "ogretmen");
-  var guvendemi = !(typeof window.isSecureContext === "boolean" && window.isSecureContext === false);
-  var el = document.getElementById("dersKartiRapor");
-  if (!el) {
-    el = document.createElement("div");
-    el.id = "dersKartiRapor";
-    el.style.position = "fixed"; el.style.left = "-9999px"; el.style.top = "0";
-    document.body.appendChild(el);
-  }
-  el.innerHTML = dersKartiOgrtHTML(d);
+  var el = kartPngKonteyner(dersKartiOgrtHTML(d));
   function dosyaAdi() {
     /* GIZLILIK: dosya adında TELEFON YOK — öğretmen adı + tarih */
     var v = dersKartiOgrtVeri(d);
-    return "ders-karti-ogretmen-" + String(v.ogrAd)
-      .replace(/ğ/g, "g").replace(/Ğ/g, "g").replace(/ü/g, "u").replace(/Ü/g, "u")
-      .replace(/ş/g, "s").replace(/Ş/g, "s").replace(/ı/g, "i").replace(/İ/g, "i")
-      .replace(/ö/g, "o").replace(/Ö/g, "o").replace(/ç/g, "c").replace(/Ç/g, "c")
-      .replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "")
-      .toLowerCase() + "-" + d.tarih + ".png";
+    return "ders-karti-ogretmen-" + trSlug(v.ogrAd) + "-" + d.tarih + ".png";
   }
   html2canvas(el, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false })
     .then(function (canvas) {
       canvas.toBlob(function (blob) {
-        if (!blob) { toast("Görsel oluşturulamadı.", "hata"); return; }
-        var ad = dosyaAdi();
-        var adim = { pano: false };
-        var bitir = function () {
-          if (dersKartiIndirildi) { return; }
-          dersKartiIndirildi = true;
-          /* Her durumda PNG indir */
-          var aEl = document.createElement("a");
-          aEl.download = ad; aEl.href = URL.createObjectURL(blob);
-          document.body.appendChild(aEl); aEl.click(); aEl.remove();
-          setTimeout(function () { URL.revokeObjectURL(aEl.href); }, 500);
-          var dosya = new File([blob], ad, { type: "image/png" });
-          if (guvendemi && a.varMi && navigator.canShare && navigator.canShare({ files: [dosya] })) {
-            navigator.share({ files: [dosya], title: "Ders Kartı" }).catch(function () {});
-            adim.paylas = true;
+        kartPngTeslim(blob, dosyaAdi(), {
+          paylas: !!(a && a.varMi),
+          mesaj: function (adim, ad) {
+            if (!adim.pano && !adim.paylas) {
+              return (a && a.varMi) ? ("Kart hazır: indirildi (" + ad + ").") : "Öğretmen telefonu kayıtlı değil; görsel indirildi.";
+            }
+            return "Kart hazır: panoya kopyalandı + indirildi. WhatsApp'ta Ctrl+V ile yapıştır veya dosyayı sürükle.";
           }
-          if (!adim.pano && !adim.paylas) {
-            toast(a.varMi ? ("Kart hazır: indirildi (" + ad + ").") : "Öğretmen telefonu kayıtlı değil; görsel indirildi.", "basarili");
-          } else {
-            toast("Kart hazır: panoya kopyalandı + indirildi. WhatsApp'ta Ctrl+V ile yapıştır veya dosyayı sürükle.", "basarili");
-          }
-        };
-        if (guvendemi && navigator.clipboard && window.ClipboardItem) {
-          try {
-            navigator.clipboard.write([new ClipboardItem({ "image/png": blob })])
-              .then(function () { adim.pano = true; bitir(); })
-              .catch(function () { bitir(); });
-            return;
-          } catch (e) { /* ClipboardItem desteklenmiyor — indir yolu */ }
-        }
-        bitir();
+        });
       }, "image/png");
     })
-    .catch(function () { toast("Görsel oluşturulamadı.", "hata"); });
+    .catch(function () { toast("Görsel oluşturulamadı.", "hata"); })
+    .finally(kartPngTemizle);
 }
 
 /* OGRT-YATAY-KART: öğretmen günlük program görseli — EKRANDAKİ ÇİZELGEyle birebir YATAY saat şeridi.
@@ -7836,62 +7849,28 @@ function dersKartiOgrtGunlukAc(ogrtId, gunKey) {
   }
   /* OGRT-KART: WA hedefi (ogretmen) yalnız bu akışta okunur; öğretmen tel yoksa PNG yine iner (fallback YASAK). */
   var a = waAliciBilgisi(ogrtId, "ogretmen");
-  var guvendemi = !(typeof window.isSecureContext === "boolean" && window.isSecureContext === false);
-  var el = document.getElementById("dersKartiRapor");
-  if (!el) {
-    el = document.createElement("div");
-    el.id = "dersKartiRapor";
-    el.style.position = "fixed"; el.style.left = "-9999px"; el.style.top = "0";
-    document.body.appendChild(el);
-  }
-  el.innerHTML = dersKartiOgrtGunlukHTML(ogrtId, gunKey);
+  var el = kartPngKonteyner(dersKartiOgrtGunlukHTML(ogrtId, gunKey));
   function dosyaAdi() {
     /* GIZLILIK: dosya adında TELEFON YOK — öğretmen adı + tarih */
     var t = DB.ogretmenler.find(function (x) { return x.id === ogrtId; });
-    return "ders-karti-ogretmen-" + String(t && t.ad ? t.ad : "")
-      .replace(/ğ/g, "g").replace(/Ğ/g, "g").replace(/ü/g, "u").replace(/Ü/g, "u")
-      .replace(/ş/g, "s").replace(/Ş/g, "s").replace(/ı/g, "i").replace(/İ/g, "i")
-      .replace(/ö/g, "o").replace(/Ö/g, "o").replace(/ç/g, "c").replace(/Ç/g, "c")
-      .replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "")
-      .toLowerCase() + "-" + gunKey + ".png";
+    return "ders-karti-ogretmen-" + trSlug(t && t.ad ? t.ad : "") + "-" + gunKey + ".png";
   }
   html2canvas(el, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false })
     .then(function (canvas) {
       canvas.toBlob(function (blob) {
-        if (!blob) { toast("Görsel oluşturulamadı.", "hata"); return; }
-        var ad = dosyaAdi();
-        var adim = { pano: false };
-        var bitir = function () {
-          if (dersKartiIndirildi) { return; }
-          dersKartiIndirildi = true;
-          /* Her durumda PNG indir */
-          var aEl = document.createElement("a");
-          aEl.download = ad; aEl.href = URL.createObjectURL(blob);
-          document.body.appendChild(aEl); aEl.click(); aEl.remove();
-          setTimeout(function () { URL.revokeObjectURL(aEl.href); }, 500);
-          var dosya = new File([blob], ad, { type: "image/png" });
-          if (guvendemi && a.varMi && navigator.canShare && navigator.canShare({ files: [dosya] })) {
-            navigator.share({ files: [dosya], title: "Ders Kartı" }).catch(function () {});
-            adim.paylas = true;
+        kartPngTeslim(blob, dosyaAdi(), {
+          paylas: !!(a && a.varMi),
+          mesaj: function (adim, ad) {
+            if (!adim.pano && !adim.paylas) {
+              return (a && a.varMi) ? ("Kart hazır: indirildi (" + ad + ").") : "Öğretmen telefonu kayıtlı değil; görsel indirildi.";
+            }
+            return "Kart hazır: panoya kopyalandı + indirildi. WhatsApp'ta Ctrl+V ile yapıştır veya dosyayı sürükle.";
           }
-          if (!adim.pano && !adim.paylas) {
-            toast(a.varMi ? ("Kart hazır: indirildi (" + ad + ").") : "Öğretmen telefonu kayıtlı değil; görsel indirildi.", "basarili");
-          } else {
-            toast("Kart hazır: panoya kopyalandı + indirildi. WhatsApp'ta Ctrl+V ile yapıştır veya dosyayı sürükle.", "basarili");
-          }
-        };
-        if (guvendemi && navigator.clipboard && window.ClipboardItem) {
-          try {
-            navigator.clipboard.write([new ClipboardItem({ "image/png": blob })])
-              .then(function () { adim.pano = true; bitir(); })
-              .catch(function () { bitir(); });
-            return;
-          } catch (e) { /* ClipboardItem desteklenmiyor — indir yolu */ }
-        }
-        bitir();
+        });
       }, "image/png");
     })
-    .catch(function () { toast("Görsel oluşturulamadı.", "hata"); });
+    .catch(function () { toast("Görsel oluşturulamadı.", "hata"); })
+    .finally(kartPngTemizle);
 }
 
 /* ================================================================
@@ -8811,14 +8790,7 @@ function karneDersRenk(durum) {
 }
 
 /* Dosya adı: Türkçe transliterasyon + yol/istek zararlıları temizlenir (ders kartıyla aynı kural). */
-function karneSlug(s) {
-  return String(s == null ? "" : s)
-    .replace(/ğ/g, "g").replace(/Ğ/g, "g").replace(/ü/g, "u").replace(/Ü/g, "u")
-    .replace(/ş/g, "s").replace(/Ş/g, "s").replace(/ı/g, "i").replace(/İ/g, "i")
-    .replace(/ö/g, "o").replace(/Ö/g, "o").replace(/ç/g, "c").replace(/Ç/g, "c")
-    .replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-+|-+$/g, "")
-    .toLowerCase();
-}
+function karneSlug(s) { return trSlug(s); }
 
 function karneVerisi(ogrId) {
   var id = String(ogrId == null ? "" : ogrId);
