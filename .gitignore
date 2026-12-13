@@ -13,3 +13,9 @@ playwright-report
 /onizleme-*.png
 /e2e-veli-raporu.png
 /artifacts/*.csv
+
+# Eski yedek dosyaları depoda tutulmaz (test-verisi/ hariç).
+*.bak
+*.v3-yedek
+arsiv-yedekler/
+!test-verisi/

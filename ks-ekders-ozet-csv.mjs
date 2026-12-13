@@ -139,7 +139,7 @@ t("csvKayitSatiri(birebir) değişmedi", (() => {
 console.log("7) Kaynak hash korumaları:");
 const appKaynak = readFileSync("app.js", "utf8");
 const blok = (b) => { const i = appKaynak.indexOf(b); let j = appKaynak.indexOf("\nfunction ", i + 10); if (j === -1) j = appKaynak.length; return appKaynak.slice(i, j); };
-const bakKaynak = readFileSync("app.js.ekders-ozet-csv-oncesi.bak", "utf8");
+const bakKaynak = readFileSync("test-verisi/app.js.ekders-ozet-csv-oncesi.snapshot", "utf8");
 const bakBlok = (src, b) => { const i = src.indexOf(b); let j = src.indexOf("\nfunction ", i + 10); if (j === -1) j = src.length; return src.slice(i, j); };
 /* BIREBIR-GORUNUM-ORTAK-YAMASI sonrası gunlukTablo gövdesi meşru olarak değişti
    (ortak birebirHucreHTML yardımcısı). Byte-hash dondurması yerine davranış garantileri:
