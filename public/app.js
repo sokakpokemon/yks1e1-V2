@@ -2309,9 +2309,7 @@ function riskMesajGonder(ogrenciId) {
   var a = waAliciBilgisi(ogrenciId, waAliciTipi);
   if (!a.varMi) { toast(a.etiket + " numarası eksik", "uyari"); return; }
   window.open(waUrl(metin, a.telefon), "_blank");
-  waGunlukEkle({ ogrenciId: ogrenciId, tarih: yerelZamanIso(), taslakTipi: waAktifTaslak, aliciTipi: waAliciTipi, telefon: a.telefon });
-  waGonderilen[waAktifTaslak + ":" + ogrenciId] = 1;
-  waAliciListeTazele();
+  waGonderimKaydet(ogrenciId, a.telefon);
 }
 function riskRadarRozetHTML(n) {
   var renk = RISK_ROZET_SINIF[n.kod] || "bg-slate-100 text-slate-600 border-slate-200";
@@ -7264,6 +7262,13 @@ function waOnizlemeSifirla() {
   if (baslik) baslik.textContent = "";
   metinKutu.textContent = "Önizlemek için bir öğrenci seçin";
 }
+/* ORTAK SON ADIM: günlük yazımı + oturum işareti + liste tazeleme.
+   waGonder ve riskMesajGonder aynı üç adımı buradan kullanır — ikinci kopya yok. */
+function waGonderimKaydet(ogrenciId, telefon) {
+  waGunlukEkle({ ogrenciId: ogrenciId, tarih: yerelZamanIso(), taslakTipi: waAktifTaslak, aliciTipi: waAliciTipi, telefon: telefon }); /* E1: yerel saat — "Son: dün" hatası yok */
+  waGonderilen[waAktifTaslak + ":" + ogrenciId] = 1;
+  waAliciListeTazele();
+}
 function waGonder(ogrenciId) {
   /* D66: gönderim EKRANDA seçili alıcıya gider (elle değiştirilmişse o; yoksa taslak varsayılanı). */
   waAliciTipi = waAliciTipiElle || waTaslakAliciTipi(waAktifTaslak);
@@ -7272,12 +7277,8 @@ function waGonder(ogrenciId) {
   var a = waAliciBilgisi(ogrenciId, waAliciTipi); /* WA-ALICI-YAMASI: seçili alıcı — fallback YOK */
   if (!a.varMi) { toast(a.etiket + " numarası eksik", "uyari"); return; }
   window.open(waUrl(metin, a.telefon), "_blank");
-  /* D69: kalıcı gönderim günlüğü — satırlarda "Son: GG.AA.YYYY" rozeti buradan okunur. */
-  waGunlukEkle({ ogrenciId: ogrenciId, tarih: yerelZamanIso(), taslakTipi: waAktifTaslak, aliciTipi: waAliciTipi, telefon: a.telefon }); /* E1: yerel saat — "Son: dün" hatası yok */
-  /* D64-MODAL: gönderimden sonra pencere KAPANMAZ (yalnız X / Kapat kapatır);
-     satır açık yeşil + ✓ "Gönderildi" olur, böylece kime yazıldığı görsel olarak izlenir. */
-  waGonderilen[waAktifTaslak + ":" + ogrenciId] = 1;
-  waAliciListeTazele();
+  /* D69: kalıcı gönderim günlüğü + D64-MODAL: "Gönderildi" işareti (ortak son adım). */
+  waGonderimKaydet(ogrenciId, a.telefon);
 }
 function waSatir(lid) {
   var l = DB.dersler.find(function (x) { return x.id === lid; });
