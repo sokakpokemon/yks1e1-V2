@@ -4,3 +4,8 @@ dist
 src/convex/_generated
 /freebuff-sites-build/
 /sites-deploy/.wrangler/
+
+# Yerel doğrulama çıktıları: yeniden üretilebilir, depoda tutulmaz.
+/onizleme-*.png
+/e2e-veli-raporu.png
+/artifacts/*.csv
