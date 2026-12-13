@@ -19,3 +19,12 @@ playwright-report
 *.v3-yedek
 arsiv-yedekler/
 !test-verisi/
+
+# Tek seferlik yama/paket/mutasyon betikleri (testlerin okuduğu 3 dosya hariç).
+ks-yama-*.mjs
+ks-paket-*.mjs
+ks-cp-*.mjs
+mutasyon-*.mjs
+!ks-yama-excel-csv.mjs
+!ks-yama-excel-k-import.mjs
+!ks-yama-gunluk-ders-tasi.mjs

@@ -12,7 +12,7 @@
     E) MATEMATİK KAPSAM + SAAT BAŞLIĞI: branş yalnız BAŞLIKTA meşru; kart segmentinde
        YASAK; saat başlıkları tam "n · hh:dd" biçimiyle KART TABLOSU bağlamında doğrulanır.
    MUTASYON KAPISI: her maddenin hedef assertion'ı gerçek app.js çıktısı bozulunca
-   KIRMIZIYA düşer (mutasyon-dongu12.mjs kanıt zinciri; sabit true yok). */
+   KIRMIZIYA düşer (kanıt: koşul sabit true değil). */
 import { readFileSync } from "node:fs";
 
 const html = readFileSync("index.html", "utf8");

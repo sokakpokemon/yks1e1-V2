@@ -191,7 +191,7 @@ t("D47 logo hiza: iki path #f29222 + fk-logo SVG marka kutusunda + görünürlü
 /* ---- D49-LOGO-FOOTER: (1) alt yazı 2px aşağı (ölçek korunur: 7.56 × 0.2647 = 2.00),
    (2) D30 not şeridi cümlelere bölündü. D30 FROZEN kapısı GEVŞETİLMEDİ — 'includes' yerine
    etiket-sökümlü TAM EŞİTLİK (daha sıkı) kullanılır; metin birebir, • ayracı yok.
-   Turuncu çizgilere DOKUNULMADI: ölçüm (bkz. ks-yama-d49-logo-footer.mjs) master×0.2647 = kart eşitliğini
+   Turuncu çizgilere DOKUNULMADI: ölçüm master×0.2647 = kart eşitliğini
    her noktada ≤ 0.17 px farkla doğruladı → kanıtlanmış kusur yok, tasarım tercihi. */
 t("D49 logo ince ayar: alt yazı 2px aşağı (kart margin-top:2px · master 7.56px = 2/0.2647 · ölçek 0.2647 korunur)", (() => {
   if (!existsSync("logo-master/formul-kurs-logo.html")) return false;
