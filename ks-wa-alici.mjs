@@ -110,7 +110,7 @@ t("boş telefonda window.open çağrılmadı", (window._waOpenSayisi || 0) === o
 t("boş telefonda URL üretilmedi (fallback yok)", !window._sonWaUrl || window._sonWaUrl === "");
 /* ogr1 plan → kendi numarası (o.tel) */
 waOnizle(ogr1.id);
-const urlOgr = "https://web.whatsapp.com/send?phone=" + ("90" + T1.replace(/\D/g, "").replace(/^0+/, "")) + "&text=" + encodeURIComponent(ogrenciMesajMetni(ogr1.id));
+const urlOgr = "https://wa.me/" + ("90" + T1.replace(/\D/g, "").replace(/^0+/, "")) + "?text=" + encodeURIComponent(ogrenciMesajMetni(ogr1.id));
 waGonder(ogr1.id);
 t("plan gönderimi öğrencinin KENDİ numarasını kullanır (o.tel)", window._sonWaUrl === urlOgr);
 t("plan gönderiminde window.open 1 kez", (window._waOpenSayisi || 0) === openOnceO2 + 1);
@@ -119,25 +119,25 @@ waTaslakSec("yapildi");
 t("yapildi taslağı → alıcı Veli", waAliciTipiOf() === "veli");
 ogr1.veliTel = "";
 waOnizle(ogr1.id);
-const urlAnne = "https://web.whatsapp.com/send?phone=" + ("90" + A1.replace(/\D/g, "").replace(/^0+/, "")) + "&text=" + encodeURIComponent(ogrenciMesajMetni(ogr1.id));
+const urlAnne = "https://wa.me/" + ("90" + A1.replace(/\D/g, "").replace(/^0+/, "")) + "?text=" + encodeURIComponent(ogrenciMesajMetni(ogr1.id));
 waGonder(ogr1.id);
 t("veli zinciri: veliTel yoksa anneTel kullanılır", window._sonWaUrl === urlAnne, JSON.stringify(window._sonWaUrl && window._sonWaUrl.slice(0, 30)));
 /* anneTel de yok → babaTel */
 ogr1.anneTel = "";
 waOnizle(ogr1.id);
-const urlBaba = "https://web.whatsapp.com/send?phone=" + ("90" + B1.replace(/\D/g, "").replace(/^0+/, "")) + "&text=" + encodeURIComponent(ogrenciMesajMetni(ogr1.id));
+const urlBaba = "https://wa.me/" + ("90" + B1.replace(/\D/g, "").replace(/^0+/, "")) + "?text=" + encodeURIComponent(ogrenciMesajMetni(ogr1.id));
 waGonder(ogr1.id);
 t("veli zinciri: anneTel yoksa babaTel kullanılır", window._sonWaUrl === urlBaba);
 ogr1.anneTel = A1; ogr1.veliTel = A1;
 
 /* 5) encodeURIComponent davranışı korunur */
 console.log("5) waUrl / encodeURIComponent:");
-t("waUrl formatı korunmuş", waUrl("Merhaba dünya", "05551112233") === "https://web.whatsapp.com/send?phone=905551112233&text=" + encodeURIComponent("Merhaba dünya"));
-t("waUrl boş tel → wa.me/?text", waUrl("x", "") === "https://web.whatsapp.com/send?text=" + encodeURIComponent("x"));
+t("waUrl formatı korunmuş", waUrl("Merhaba dünya", "05551112233") === "https://wa.me/905551112233?text=" + encodeURIComponent("Merhaba dünya"));
+t("waUrl boş tel → wa.me/?text", waUrl("x", "") === "https://wa.me/?text=" + encodeURIComponent("x"));
 t("waUrl imzası değişmedi (metin, tel)", /function waUrl\(metin, tel\) \{/.test(appKaynak));
-t("waUrl idempotent: '905321234567' DEĞİŞMEZ (zaten tam uluslararası)", waUrl("m", "905321234567").includes("phone=905321234567&"));
-t("waUrl '+90 532 123 45 67' → '905321234567' (rakam + baştaki 0 yok)", waUrl("m", "+90 532 123 45 67").includes("phone=905321234567&"));
-t("waUrl '0532 123 45 67' → '905321234567' (baştaki 0 atılır + 90 eklenir)", waUrl("m", "0532 123 45 67").includes("phone=905321234567&"));
+t("waUrl idempotent: '905321234567' DEĞİŞMEZ (zaten tam uluslararası)", waUrl("m", "905321234567").includes("https://wa.me/905321234567?text="));
+t("waUrl '+90 532 123 45 67' → '905321234567' (rakam + baştaki 0 yok)", waUrl("m", "+90 532 123 45 67").includes("https://wa.me/905321234567?text="));
+t("waUrl '0532 123 45 67' → '905321234567' (baştaki 0 atılır + 90 eklenir)", waUrl("m", "0532 123 45 67").includes("https://wa.me/905321234567?text="));
 
 /* 6) Önizleme = gönderilecek metin (birebir) + üst bilgi */
 console.log("6) Önizleme birebirliği:");
@@ -327,13 +327,13 @@ waAliciSec("veli");
 t("D66: elle seçim alıcıyı değiştirir (plan taslağında Veli)", waAliciTipiOf() === "veli");
 waOnizle(ogr1.id);
 window._sonWaUrl = "";
-const urlElle = "https://web.whatsapp.com/send?phone=" + ("90" + A1.replace(/\D/g, "").replace(/^0+/, "")) + "&text=" + encodeURIComponent(ogrenciMesajMetni(ogr1.id));
+const urlElle = "https://wa.me/" + ("90" + A1.replace(/\D/g, "").replace(/^0+/, "")) + "?text=" + encodeURIComponent(ogrenciMesajMetni(ogr1.id));
 waGonder(ogr1.id);
 t("D66: gönderim EKRANDAKİ alıcıya gider (elle Veli → veli zinciri)", window._sonWaUrl === urlElle);
 waAliciSec("ogrenci");
 window._sonWaUrl = "";
 waGonder(ogr1.id);
-t("D66: elle Öğrenci seçilince gönderim öğrenci numarasına döner", window._sonWaUrl.includes("phone=90" + T1.replace(/\D/g, "").replace(/^0+/, "")));
+t("D66: elle Öğrenci seçilince gönderim öğrenci numarasına döner", window._sonWaUrl.includes("wa.me/90" + T1.replace(/\D/g, "").replace(/^0+/, "")));
 waTaslakSec("yapildi");
 t("D66: taslak değişince varsayılana dönüş (yapildi → Veli)", waAliciTipiOf() === "veli");
 waAliciSec("ogrenci");

@@ -17,6 +17,9 @@ Mesaj: waGonder → waUrl(metin, a.telefon) → WhatsApp URL (telefon 9053212345
 Mesaj metni: tek nedenli cümle tam beklenen metin
 Mesaj metni: çoklu neden '; ' ile ve sabit sırada (devamsızlık → ödev → net)
 Mesaj metni: risksiz öğrencide mesaj hâlâ ogrenciMesajMetni
+Risk satırı: son mesaj tarihi rozeti waGunluk'tan gelir (Son: GG.AA.YYYY)
+Sınıf filtresi: Tüm sınıflar + sınıf seçenekleri ve seçili sınıfta yalnız o sınıfın satırı
+Sıralama: en çok risk nedeni olan öğrenci üstte (3 neden > 1 neden)
 Toast: riskli varken 'Dikkat: 1 öğrenci risk altında!' bir kez gösterilir
 Toast: ikinci çağrı yeni bildirim üretmez (tek kez)
 Bakış panosu: Risk Radarı kartı renderOzet çıktısında

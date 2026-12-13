@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "postbuild": "node scripts/copy-static.mjs && node scripts/publish-guard.mjs",
     "test": "node test.mjs",
+    "e2e": "playwright test",
     "lint": "eslint .",
     "format": "prettier --write .",
     "preview": "vite preview"
@@ -19,6 +20,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
+    "@playwright/test": "^1.66.0",
     "@types/node": "^24.10.1",
     "eslint": "^9.39.1",
     "eslint-config-prettier": "^10.1.8",

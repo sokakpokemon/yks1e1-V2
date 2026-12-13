@@ -240,7 +240,7 @@ t("waAliciBilgisi(veli) → veliTel boşsa anneTel'e düşer (geriye-uyum)", waA
 t("waAliciBilgisi(anne/baba) geriye-uyumlu korunur", waAliciBilgisi("t3-ogr-2", "anne").telefon === "0533 444 55 66" && waAliciBilgisi("t3-ogr-2", "baba").telefon === "0555-000-11-22");
 const waUrlG = telKaynak.split("function waUrl(metin, tel) {")[1].split("\nfunction ")[0];
 t("waUrl imzası değişmedi (metin, tel)", !!waUrlG && !waUrlG.includes("anneTel") && !waUrlG.includes("veliTel"));
-t("waUrl boş tel → wa.me/?text", waUrl("Merhaba", "") === "https://web.whatsapp.com/send?text=" + encodeURIComponent("Merhaba"));
+t("waUrl boş tel → wa.me/?text", waUrl("Merhaba", "") === "https://wa.me/?text=" + encodeURIComponent("Merhaba"));
 const mesaj = ogrenciMesajMetni("t3-ogr-2");
 t("mesaj metni değişmedi (ogrenciMesajMetni çalışıyor)", typeof mesaj === "string" || mesaj == null);
 const onceURL = globalThis._waSonURL;

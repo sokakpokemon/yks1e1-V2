@@ -5,6 +5,10 @@ src/convex/_generated
 /freebuff-sites-build/
 /sites-deploy/.wrangler/
 
+# Playwright çıktısı
+test-results
+playwright-report
+
 # Yerel doğrulama çıktıları: yeniden üretilebilir, depoda tutulmaz.
 /onizleme-*.png
 /e2e-veli-raporu.png

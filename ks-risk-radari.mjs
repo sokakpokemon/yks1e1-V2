@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 22) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-risk-radari.mjs kosan=" + __kosan + " beklenen=22"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-risk-radari.mjs:" + __kosan + ":22"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 25) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-risk-radari.mjs kosan=" + __kosan + " beklenen=25"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-risk-radari.mjs:" + __kosan + ":25"); } });
 /* ks-risk-radari.mjs — RİSK RADARI süiti.
    Kapsam: üç kural (devamsızlık · ödev · net düşüşü) · 4 haftalık pencere ·
    boş durum kartı · renkli rozetler · Detay/Mesaj butonları · riske özel mesaj
@@ -46,7 +46,7 @@ const t = (name, cond, extra) => { __kosan++; console.log((cond ? "  ✓" : "  �
 console.log("=== ks-risk-radari — Risk Radarı ===");
 
 function ac() {
-  return new Function(scripts + "\nreturn { DB, ui, LS_KEY, riskRadarHesapla, riskRadarHTML, riskRadarToast, renderOzet, aktifDonemId, todayKey, addDaysKey, waUrl, riskMesaji, riskliMesajMetni, riskMesajGonder, ogrenciMesajMetni };\n")();
+  return new Function(scripts + "\nreturn { DB, ui, LS_KEY, riskRadarHesapla, riskRadarHTML, riskRadarToast, renderOzet, aktifDonemId, todayKey, addDaysKey, waUrl, riskMesaji, riskliMesajMetni, riskMesajGonder, ogrenciMesajMetni, riskSinifSec, riskSinifListesi, riskSirali };\n")();
 }
 
 let api;
@@ -154,7 +154,7 @@ t("Aksiyon: 'Detay' ogrenciDetayAc + 'Mesaj' risk mesajı gönderir (doğru id)"
   cokluHTML.includes("ogrenciDetayAc('o2')") && cokluHTML.includes("riskMesajGonder('o2')") && cokluHTML.includes(">Detay<") && cokluHTML.includes(">Mesaj<"));
 const ornekMetin = "Merhaba Buse, yarın 15:30 dersin var.";
 t("Mesaj: waGonder → waUrl(metin, a.telefon) → WhatsApp URL (telefon 905321234567 + metin encode)",
-  api.waUrl(ornekMetin, "0532 123 45 67") === "https://web.whatsapp.com/send?phone=905321234567&text=" + encodeURIComponent(ornekMetin) &&
+  api.waUrl(ornekMetin, "0532 123 45 67") === "https://wa.me/905321234567?text=" + encodeURIComponent(ornekMetin) &&
   /window\.open\(waUrl\(metin, a\.telefon\), "_blank"\)/.test(appSrc));
 
 /* ---- Riske özel mesaj metni (riskMesaji) ---- */
@@ -171,6 +171,26 @@ const aliasMesaj = api.ogrenciMesajMetni("o1");
 t("Mesaj metni: risksiz öğrencide mesaj hâlâ ogrenciMesajMetni",
   !!aliasMesaj && api.riskliMesajMetni("o1") === aliasMesaj && aliasMesaj.indexOf("son 4 haftada") < 0,
   JSON.stringify(String(aliasMesaj).slice(0, 60)));
+
+/* ---- Risk UX: son mesaj rozeti · sınıf filtresi · sıralama ---- */
+const ikiRiskli = [
+  { ogrenciId: "o3", ad: "Cem Demir", sinif: "11-B", nedenler: [{ kod: "devamsizlik", sayi: 2 }] },
+  { ogrenciId: "o2", ad: "Buse Kaya", sinif: "12-A", nedenler: [{ kod: "devamsizlik", sayi: 2 }, { kod: "odev", sayi: 2 }, { kod: "net", fark: 7 }] }
+];
+store["yksOto_waGunluk_v1"] = JSON.stringify([{ ogrenciId: "o2", tarih: bugun }]);
+const uxHTML = api.riskRadarHTML(ikiRiskli);
+t("Risk satırı: son mesaj tarihi rozeti waGunluk'tan gelir (Son: GG.AA.YYYY)",
+  uxHTML.includes("Son: " + bugun.slice(8, 10) + "." + bugun.slice(5, 7) + "." + bugun.slice(0, 4)),
+  bugun);
+api.riskSinifSec("11-B");
+const filtreHTML = api.riskRadarHTML(ikiRiskli);
+t("Sınıf filtresi: Tüm sınıflar + sınıf seçenekleri ve seçili sınıfta yalnız o sınıfın satırı",
+  uxHTML.includes('id="riskSinifFiltre"') && uxHTML.includes('<option value="12-A">') && uxHTML.includes('<option value="11-B">') &&
+  uxHTML.includes('<option value="">Tüm sınıflar</option>') &&
+  filtreHTML.includes('data-risk-ogr="o3"') && !filtreHTML.includes('data-risk-ogr="o2"'));
+api.riskSinifSec("");
+t("Sıralama: en çok risk nedeni olan öğrenci üstte (3 neden > 1 neden)",
+  api.riskRadarHTML(ikiRiskli).indexOf('data-risk-ogr="o2"') < api.riskRadarHTML(ikiRiskli).indexOf('data-risk-ogr="o3"'));
 
 /* ---- Toast ---- */
 toastlar.length = 0;

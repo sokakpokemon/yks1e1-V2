@@ -2310,11 +2310,48 @@ function riskMesajGonder(ogrenciId) {
   if (!a.varMi) { toast(a.etiket + " numarası eksik", "uyari"); return; }
   window.open(waUrl(metin, a.telefon), "_blank");
   waGonderimKaydet(ogrenciId, a.telefon);
+  /* Metin sonrası "Son: GG.AA.YYYY" rozeti hemen görünsün: kart yeniden çizilir. */
+  if (typeof renderOzet === "function") renderOzet();
 }
 function riskRadarRozetHTML(n) {
   var renk = RISK_ROZET_SINIF[n.kod] || "bg-slate-100 text-slate-600 border-slate-200";
   return '<span class="inline-flex items-center rounded-full border px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap ' + renk + '" title="' + esc(n.detay) + '">' + esc(n.etiket) + "</span>";
 }
+/* RİSK-UX: sınıf filtresi + "en çok neden üstte" sıralaması.
+   Filtre yalnız GÖRÜNÜMÜ daraltır; hesaplama (riskRadarHesapla) ve mesaj metni değişmez. */
+var riskSinifFiltresi = "";
+function riskSinifListesi(liste) {
+  var s = [];
+  (Array.isArray(liste) ? liste : []).forEach(function (r) { if (r && r.sinif && s.indexOf(r.sinif) < 0) s.push(r.sinif); });
+  s.sort(function (a, b) { return String(a).localeCompare(String(b), "tr"); });
+  return s;
+}
+function riskSirali(liste) {
+  return (Array.isArray(liste) ? liste : []).slice().sort(function (a, b) {
+    var fark = (b && b.nedenler ? b.nedenler.length : 0) - (a && a.nedenler ? a.nedenler.length : 0);
+    if (fark) return fark;
+    return String(a && a.ad).localeCompare(String(b && b.ad), "tr");
+  });
+}
+function riskSinifSec(deger) {
+  riskSinifFiltresi = String(deger || "");
+  if (typeof yenile === "function") yenile();
+}
+function riskSinifBarHTML(liste) {
+  var siniflar = riskSinifListesi(liste);
+  if (!siniflar.length) return "";
+  return '<div class="flex items-center gap-2 mt-3 flex-wrap">' +
+    '<label for="riskSinifFiltre" class="text-[11px] font-bold text-slate-400">Sınıf</label>' +
+    '<select id="riskSinifFiltre" onchange="riskSinifSec(this.value)" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11.5px] font-semibold text-slate-600">' +
+      '<option value="">Tüm sınıflar</option>' +
+      siniflar.map(function (s) {
+        return '<option value="' + esc(s) + '"' + (riskSinifFiltresi === s ? " selected" : "") + ">" + esc(s) + "</option>";
+      }).join("") +
+    "</select>" +
+    (riskSinifFiltresi ? '<span class="text-[11px] text-slate-400 font-semibold">' + esc(riskSinifFiltresi) + " · yalnız bu sınıf</span>" : "") +
+    "</div>";
+}
+window.riskSinifSec = riskSinifSec;
 function riskRadarHTML(liste) {
   var riskli = Array.isArray(liste) ? liste : [];
   var bas = '<div class="kart p-4 mt-4" id="riskRadarKart">' +
@@ -2331,18 +2368,23 @@ function riskRadarHTML(liste) {
       '<span class="w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-check text-[11px]"></i></span>' +
       '<span class="text-[12.5px] font-semibold text-emerald-700">Harika! Şu an risk altında öğrenci yok.</span></div></div>';
   }
-  var satirlar = riskli.map(function (r) {
+  var sirali = riskSirali(riskli);
+  var gorunen = riskSinifFiltresi ? sirali.filter(function (r) { return r.sinif === riskSinifFiltresi; }) : sirali;
+  var satirlar = gorunen.map(function (r) {
     var rozetler = r.nedenler.map(riskRadarRozetHTML).join("");
     return '<div class="flex items-center justify-between gap-2 flex-wrap rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2.5" data-risk-ogr="' + esc(r.ogrenciId) + '">' +
       '<div class="min-w-0 flex items-center gap-2.5">' + avatar(r.ad, 0) +
-        '<div class="min-w-0"><div class="text-[12.5px] font-bold text-slate-800 truncate">' + esc(r.ad) + "</div>" +
+        '<div class="min-w-0"><div class="text-[12.5px] font-bold text-slate-800 truncate">' + esc(r.ad) + waSonGonderimRozetHTML(r.ogrenciId) + "</div>" +
         '<div class="flex flex-wrap items-center gap-1 mt-1">' + (r.sinif ? '<span class="text-[10.5px] font-bold text-slate-400">' + esc(r.sinif) + "</span>" : "") + rozetler + "</div></div></div>" +
       '<div class="flex items-center gap-1.5 shrink-0">' +
         '<button type="button" onclick="ogrenciDetayAc(\'' + esc(r.ogrenciId) + '\')" class="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:border-teal-300 hover:text-teal-700"><i class="fa-solid fa-eye mr-1"></i>Detay</button>' +
         '<button type="button" onclick="riskMesajGonder(\'' + esc(r.ogrenciId) + '\')" class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100"><i class="fa-brands fa-whatsapp mr-1"></i>Mesaj</button>' +
       "</div></div>";
   }).join("");
-  return bas + '<div class="mt-3 space-y-2">' + satirlar + "</div></div>";
+  return bas + riskSinifBarHTML(riskli) +
+    (gorunen.length
+      ? '<div class="mt-3 space-y-2">' + satirlar + "</div></div>"
+      : '<p class="text-[11.5px] text-slate-400 mt-3">' + esc(riskSinifFiltresi) + " sınıfında riskli öğrenci yok.</p></div>");
 }
 function riskRadarToast() {
   if (riskRadarToast.gosterildi) return;
@@ -7040,9 +7082,10 @@ function waUrl(metin, tel) {
   var no = String(tel || "").replace(/\D/g, "").replace(/^0+/, "");
   if (no) {
     if (no.slice(0, 2) !== "90") no = "90" + no;
-    return "https://web.whatsapp.com/send?phone=" + no + "&text=" + encodeURIComponent(metin);
+    /* D-URL-EVRENSEL: wa.me hem telefonda uygulamayı hem masaüstünde WhatsApp Web'i açar. */
+    return "https://wa.me/" + no + "?text=" + encodeURIComponent(metin);
   }
-  return "https://web.whatsapp.com/send?text=" + encodeURIComponent(metin);
+  return "https://wa.me/?text=" + encodeURIComponent(metin);
 }
 /* D41-TELEFON: alıcı listesi satırı — TEK üretici (waAc bu satırı çağırır).
    telVar=false ise kişi TELEFONSUZ: satırda "Telefon kayıtlı değil" rozeti görünür ve
