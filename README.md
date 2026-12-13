@@ -10,7 +10,8 @@ YKS kurs/etüt merkezleri için **birebir ders takip uygulaması**. Uygulama tam
 - Grup birebir dersleri: ana öğrenci + ek üyeler, katılım durumu.
 - Dönem (periyot) yönetimi: dönem seçici, dönem kopyalama, dönem bazlı raporlar.
 - Sağlık raporu / rapor merkezi: tarih bazlı ders listesi, öğrenci devamsızlığı, çakışma raporu.
-- WhatsApp mesaj önizlemesi ve ders kartı PNG üretimi.
+- WhatsApp mesaj önizlemesi ve ders kartı PNG üretimi. Gönderim bağlantısı evrensel
+  `https://wa.me/` biçimindedir; masaüstünde ve mobilde aynı çalışır.
 - Excel/CSV dışa aktarma (kadro, dersler, istekler, ek dersler, sınıf programı) ve atomik içe
   aktarma: kuru çalıştırma önizlemesi → onay → tek yazım. Hata varsa hiçbir veri değişmez.
 - Otomatik yedek: `localStorage` yanında IndexedDB tabanlı yedek katmanı.
