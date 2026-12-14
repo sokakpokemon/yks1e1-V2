@@ -47,7 +47,7 @@ Tarayıcıda çalışan React, Convex, Radix, router veya ORM **yoktur**.
 | `ks-*.mjs` | Tek tek regresyon süitleri. |
 | `suit-vakalar/` | Süit başına donmuş vaka adı listesi. |
 | `public/`, `isolate/` | Yayın kopyaları; kökle byte-birebir tutulur. |
-| `e2e/` | Playwright duman testi: Risk Radarı satırı çiziliyor mu, "Mesaj" butonu doğru `wa.me` URL'ini açıyor mu. |
+| `e2e/` | Playwright duman testleri: Risk Radarı satırı çiziliyor mu, "Mesaj" butonu telefonda `wa.me`, bilgisayarda WhatsApp Web URL'ini açıyor mu. |
 | `playwright.config.mjs` | E2E ayarı; sayfayı `python3 -m http.server 4173` ile kökten servis eder. |
 | `.github/workflows/test.yml` | CI: her `main` push'unda ve PR'da test + E2E + build. |
 
@@ -94,10 +94,17 @@ Bu yüzden bir vakayı yeniden adlandırırken üç yer birlikte güncellenir: s
 
 ## Tarayıcı duman testi ve CI
 
-- `npm run e2e` gerçek Chromium'da `e2e/risk-radari.spec.mjs` dosyasını koşar. Test, öğrenciyi
-  ve iki devamsızlığı uygulamanın kendi API'siyle ekler, satırın DOM'da göründüğünü doğrular,
-  "Mesaj" butonuna tıklar ve `window.open` çağrısının `https://wa.me/905551112233?text=...`
-  olduğunu ve satırda "Son: " rozetinin düştüğünü kontrol eder.
+- `npm run e2e` gerçek Chromium'da üç test koşar:
+  - `e2e/risk-radari.spec.mjs`: öğrenciyi ve iki devamsızlığı yalnız arayüzden girer, satırın
+    DOM'da göründüğünü doğrular, "Mesaj" butonuna tıklar ve `window.open` çağrısının
+    `https://web.whatsapp.com/send?phone=905551112233&text=...` olduğunu, metnin panoya
+    kopyalandığını ve satırda "Son: " rozetinin düştüğünü kontrol eder.
+  - `e2e/whatsapp-hedef.spec.mjs`: aynı akışı Android tarayıcı taklidinde (telefon) ve
+    masaüstünde koşar; telefonda `https://wa.me/905551112233?text=...` açılır, masaüstünde
+    WhatsApp Web açılır. Hazırlık adımları `e2e/risk-hazirlik.mjs` içindedir.
+
+- Cihaz seçimi test tarafında değiştirilmez: uygulama `waMobilMi()` ile kendi karar verir;
+  test yalnız gerçek tarayıcı ayarını (kullanıcı aracısı, dokunmatik ekran, görünüm) verir.
 - Sayfa derleme gerektirmez; `playwright.config.mjs` kök dizini statik olarak servis eder.
 - `.github/workflows/test.yml` her `main` push'unda ve `main`e açılan PR'da şu sırayı koşar:
   `npm ci` → `npm test` → `npx playwright install --with-deps chromium` → `npm run e2e` →
