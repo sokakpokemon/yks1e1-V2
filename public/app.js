@@ -2332,7 +2332,7 @@ function riskMesajGonder(ogrenciId) {
   if (!metin) { toast("Bu öğrencinin seçili dönemde dersi yok.", "uyari"); return; }
   var a = waAliciBilgisi(ogrenciId, waAliciTipi);
   if (!a.varMi) { toast(a.etiket + " numarası eksik", "uyari"); return; }
-  window.open(waUrl(metin, a.telefon), "_blank");
+  waMesajAc(metin, a.telefon);
   waGonderimKaydet(ogrenciId, a.telefon);
   /* Metin sonrası "Son: GG.AA.YYYY" rozeti hemen görünsün: kart yeniden çizilir. */
   if (typeof renderOzet === "function") renderOzet();
@@ -7079,15 +7079,75 @@ function waSonGonderimRozetTarihHTML(iso) {
   if (!iso) return "";
   return '<span class="ml-2 text-[11px] font-bold text-teal-600 bg-teal-50 border border-teal-100 rounded-full px-1.5 py-0.5 whitespace-nowrap" title="Son gönderim tarihi">Son: ' + fmtTR(String(iso).slice(0, 10)) + "</span>";
 }
-function waUrl(metin, tel) {
+/* WA-HEDEF: telefon numarasını wa.me biçimine çevirir (uluslararası, baştaki 0 yok). */
+function waRakam(tel) {
   var no = String(tel || "").replace(/\D/g, "").replace(/^0+/, "");
-  if (no) {
-    if (no.slice(0, 2) !== "90") no = "90" + no;
-    /* D-URL-EVRENSEL: wa.me hem telefonda uygulamayı hem masaüstünde WhatsApp Web'i açar. */
-    return "https://wa.me/" + no + "?text=" + encodeURIComponent(metin);
-  }
+  if (no && no.slice(0, 2) !== "90") no = "90" + no;
+  return no;
+}
+/* WA-HEDEF: mobilde uygulama, bilgisayarda WhatsApp Web. Karar yalnız burada verilir. */
+function waMobilMi() {
+  try {
+    var nav = (typeof window !== "undefined" && window.navigator) || (typeof navigator !== "undefined" && navigator) || null;
+    var ua = String((nav && nav.userAgent) || "");
+    if (/Android|iPhone|iPad|iPod|Windows Phone|IEMobile|Opera Mini|Mobile/i.test(ua)) return true;
+    if (typeof window !== "undefined" && window.matchMedia && window.matchMedia("(pointer: coarse)").matches) return true;
+    return false;
+  } catch (e) { return false; }
+}
+/* Mobil biçim — sözleşme korunur (waUrl(metin, tel) → wa.me). */
+function waUrl(metin, tel) {
+  var no = waRakam(tel);
+  if (no) return "https://wa.me/" + no + "?text=" + encodeURIComponent(metin);
   return "https://wa.me/?text=" + encodeURIComponent(metin);
 }
+/* Tek üretici: mobilde wa.me, masaüstünde web.whatsapp.com. 3. argüman testlerde cihazı sabitler. */
+function waLink(metin, tel, mobil) {
+  var m = (mobil === true || mobil === false) ? mobil : waMobilMi();
+  if (m) return waUrl(metin, tel);
+  var no = waRakam(tel);
+  return "https://web.whatsapp.com/send" + (no ? "?phone=" + no + "&" : "?") + "text=" + encodeURIComponent(metin);
+}
+/* Pano: WhatsApp Web'de metin hazır olsun diye mesaj kopyalanır. */
+function panoyaKopyala(metin) {
+  var s = String(metin == null ? "" : metin);
+  try {
+    var nav = (typeof window !== "undefined" && window.navigator) || (typeof navigator !== "undefined" && navigator) || null;
+    if (nav && nav.clipboard && nav.clipboard.writeText) return nav.clipboard.writeText(s);
+  } catch (e) {}
+  try {
+    var ta = document.createElement("textarea");
+    ta.value = s; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select(); document.execCommand("copy");
+    document.body.removeChild(ta);
+  } catch (e2) {}
+  return null;
+}
+/* WA-HEDEF: tek açma noktası. Bilgisayarda WhatsApp Web açılır ve metin panoya kopyalanır. */
+function waMesajAc(metin, tel) {
+  var mobil = waMobilMi();
+  var w = window.open(waLink(metin, tel, mobil), "_blank");
+  if (!mobil) {
+    panoyaKopyala(metin);
+    toast("Mesaj panoya kopyalandı. WhatsApp Web'de yapıştırıp gönder.", "bilgi");
+  }
+  return w;
+}
+/* Bağlantı (a[data-wa-metin]) tıklanınca masaüstünde metni panoya kopyalar. */
+try {
+  document.addEventListener("click", function (ev) {
+    if (waMobilMi()) return;
+    var el = ev && ev.target;
+    while (el && el.getAttribute) {
+      if (el.getAttribute("data-wa-metin") != null) {
+        panoyaKopyala(el.getAttribute("data-wa-metin"));
+        toast("Mesaj panoya kopyalandı. WhatsApp Web'de yapıştırıp gönder.", "bilgi");
+        return;
+      }
+      el = el.parentNode;
+    }
+  });
+} catch (eWaBag) {}
 /* D41-TELEFON: alıcı listesi satırı — TEK üretici (waAc bu satırı çağırır).
    telVar=false ise kişi TELEFONSUZ: satırda "Telefon kayıtlı değil" rozeti görünür ve
    Gönder butonu disabled olur (tarayıcı tıklamayı engeller) — yalnız O kişinin gönderimi
@@ -7320,7 +7380,7 @@ function waGonder(ogrenciId) {
   if (!metin) { toast("Bu öğrencinin seçili dönemde dersi yok.", "uyari"); return; }
   var a = waAliciBilgisi(ogrenciId, waAliciTipi); /* WA-ALICI-YAMASI: seçili alıcı — fallback YOK */
   if (!a.varMi) { toast(a.etiket + " numarası eksik", "uyari"); return; }
-  window.open(waUrl(metin, a.telefon), "_blank");
+  waMesajAc(metin, a.telefon);
   /* D69: kalıcı gönderim günlüğü + D64-MODAL: "Gönderildi" işareti (ortak son adım). */
   waGonderimKaydet(ogrenciId, a.telefon);
 }
@@ -8174,7 +8234,7 @@ function veliOzetKartHTML(s) {
   var rakam = veliTelRakam(tel);
   var not = veliNotMetni(o.id, s.aralik && s.aralik.bas);
   var mesaj = veliOzetMesaji(o.id, s.aralik || null, not);
-  var url = "https://wa.me/" + rakam + "?text=" + encodeURIComponent(mesaj);
+  var url = waLink(mesaj, tel);
   var ozet = h.dersler.toplam + " ders · " + h.odevler.toplam + " ödev";
   return '<div class="rounded-xl border border-slate-200 bg-white p-3" data-veli-ogr="' + esc(o.id) + '">' +
     '<div class="flex items-start justify-between gap-2">' +
@@ -8186,7 +8246,7 @@ function veliOzetKartHTML(s) {
       '<div class="flex items-center gap-1.5 shrink-0">' +
         '<button type="button" onclick="__veliOzetKopyala(\'' + esc(o.id) + '\')" title="Mesaj taslağını kopyala" class="rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-600 hover:border-teal-300 hover:text-teal-700 whitespace-nowrap"><i class="fa-regular fa-copy mr-1"></i>Kopyala</button>' +
         (rakam
-          ? '<a href="' + esc(url) + '" data-veli-wa="' + esc(o.id) + '" target="_blank" rel="noopener" class="rounded-full border border-green-200 bg-green-50 px-2.5 py-1.5 text-[11px] font-bold text-green-700 hover:bg-green-100 whitespace-nowrap"><i class="fa-brands fa-whatsapp mr-1"></i>WhatsApp</a>'
+          ? '<a href="' + esc(url) + '" data-wa-metin="' + esc(mesaj) + '" data-veli-wa="' + esc(o.id) + '" target="_blank" rel="noopener" class="rounded-full border border-green-200 bg-green-50 px-2.5 py-1.5 text-[11px] font-bold text-green-700 hover:bg-green-100 whitespace-nowrap"><i class="fa-brands fa-whatsapp mr-1"></i>WhatsApp</a>'
           : '<span class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-slate-400 whitespace-nowrap">Numara yok</span>') +
       '</div>' +
     '</div>' +
@@ -8274,7 +8334,11 @@ window.__veliNot = function (el) {
   if (a && a.setAttribute) {
     var o = DB.ogrenciler.filter(function (x) { return x.id === id; })[0];
     var rakam = veliTelRakam(veliOgrenciTel(o));
-    if (rakam) a.setAttribute("href", "https://wa.me/" + rakam + "?text=" + encodeURIComponent(veliOzetMesaji(id)));
+    if (rakam) {
+      var yeniMesaj = veliOzetMesaji(id);
+      a.setAttribute("href", waLink(yeniMesaj, veliOgrenciTel(o)));
+      a.setAttribute("data-wa-metin", yeniMesaj);
+    }
   }
 };
 window.__veliDigerleriToggle = function (acik) { veliDigerleriAcik = !!acik; };

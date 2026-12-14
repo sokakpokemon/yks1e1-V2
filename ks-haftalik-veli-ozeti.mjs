@@ -140,9 +140,9 @@ const satirlar = api.veliOzetSatirlari(r);
 t("Sıra: haftada kaydı olanlar önce (Ali, Buse), sonra Cem",
   satirlar.map(s => s.ogrenci.id).join(",") === "o1,o2,o3", satirlar.map(s => s.ogrenci.id).join(","));
 const htmlOzet = api.veliOzetHTML(r);
-t("HTML: Kopyala butonu + wa.me bağlantısı (tam mesaj kodlanır)",
+t("HTML: Kopyala butonu + WhatsApp Web bağlantısı (tam mesaj kodlanır)",
   htmlOzet.includes('onclick="__veliOzetKopyala(\'o1\')"') &&
-  htmlOzet.includes("https://wa.me/905321234567?text=" + encodeURIComponent(m1)));
+  htmlOzet.includes("https://web.whatsapp.com/send?phone=905321234567&amp;text=" + encodeURIComponent(m1)));
 t("HTML: veli numarası olmayan öğrencide 'Veli numarası yok' + 'Numara yok'",
   htmlOzet.includes(">Veli numarası yok<") && htmlOzet.includes(">Numara yok<"));
 

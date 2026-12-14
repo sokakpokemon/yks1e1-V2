@@ -29,7 +29,7 @@ function trTarih(iso) {
   return iso.slice(8, 10) + "." + iso.slice(5, 7) + "." + iso.slice(0, 4);
 }
 
-test("Risk Radarı: arayüzden girilen öğrenci için Mesaj butonu doğru wa.me URL'ini açar ve son mesaj rozeti düşer", async ({ page }) => {
+test("Risk Radarı: arayüzden girilen öğrenci için Mesaj butonu doğru WhatsApp URL'ini açar ve son mesaj rozeti düşer", async ({ page }) => {
   /* 1) window.open yakalanır: gerçek sekme açılmaz, URL kaydedilir. */
   await page.addInitScript(() => {
     window.__acilanUrl = [];
@@ -100,10 +100,13 @@ test("Risk Radarı: arayüzden girilen öğrenci için Mesaj butonu doğru wa.me
   /* 7) "Mesaj" butonuna gerçek tıklama. */
   await riskSatir.getByRole("button", { name: /Mesaj/ }).click();
 
-  /* 8) Açılan URL: wa.me + uluslararası numara + riske özel metin. */
+  /* 8) Masaüstünde açılan URL: WhatsApp Web + uluslararası numara + riske özel metin. */
   const urller = await page.evaluate(() => window.__acilanUrl);
   expect(urller.length).toBe(1);
-  expect(urller[0]).toBe("https://wa.me/905551112233?text=" + encodeURIComponent(BEKLENEN_METIN));
+  expect(urller[0]).toBe("https://web.whatsapp.com/send?phone=905551112233&text=" + encodeURIComponent(BEKLENEN_METIN));
+
+  /* 8b) Masaüstünde metin panoya kopyalanır; kullanıcı bildirim görür. */
+  await expect(page.locator("#toastAlan")).toContainText("panoya kopyalandı");
 
   /* 9) Gönderim günlüğü yazıldı: satırda "Son: GG.AA.YYYY" rozeti görünür. */
   await expect(riskSatir).toContainText("Son: ");

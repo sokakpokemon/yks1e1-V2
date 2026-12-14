@@ -13,7 +13,7 @@ Mesaj ödev satırı: 3 ödev verildi: 1 tamamlandı, 1 bekliyor, 1 yapılmadı
 Mesaj deneme satırları: son deneme + son 3 ortalama
 Kaydı olmayan öğrencide üç bölüm de açıkça 'yok' der
 Sıra: haftada kaydı olanlar önce (Ali, Buse), sonra Cem
-HTML: Kopyala butonu + wa.me bağlantısı (tam mesaj kodlanır)
+HTML: Kopyala butonu + WhatsApp Web bağlantısı (tam mesaj kodlanır)
 HTML: veli numarası olmayan öğrencide 'Veli numarası yok' + 'Numara yok'
 Filtre: ana listede yalnız haftada kaydı olanlar; kaydı olmayan Cem 'Diğerleri (1)' altında
 Diğerleri katlanabilir başlar (details açık değil) ve not kutusu her satırda var

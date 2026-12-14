@@ -46,7 +46,7 @@ const t = (name, cond, extra) => { __kosan++; console.log((cond ? "  ✓" : "  �
 console.log("=== ks-risk-radari — Risk Radarı ===");
 
 function ac() {
-  return new Function(scripts + "\nreturn { DB, ui, LS_KEY, riskRadarHesapla, riskRadarHTML, riskRadarToast, renderOzet, aktifDonemId, todayKey, addDaysKey, waUrl, riskMesaji, riskliMesajMetni, riskMesajGonder, ogrenciMesajMetni, riskSinifSec, riskSinifListesi, riskSirali };\n")();
+  return new Function(scripts + "\nreturn { DB, ui, LS_KEY, riskRadarHesapla, riskRadarHTML, riskRadarToast, renderOzet, aktifDonemId, todayKey, addDaysKey, waUrl, waLink, riskMesaji, riskliMesajMetni, riskMesajGonder, ogrenciMesajMetni, riskSinifSec, riskSinifListesi, riskSirali };\n")();
 }
 
 let api;
@@ -153,9 +153,10 @@ t("Üç kural birlikte: aynı öğrencide 3 rozet", !!coklu && coklu.nedenler.le
 t("Aksiyon: 'Detay' ogrenciDetayAc + 'Mesaj' risk mesajı gönderir (doğru id)",
   cokluHTML.includes("ogrenciDetayAc('o2')") && cokluHTML.includes("riskMesajGonder('o2')") && cokluHTML.includes(">Detay<") && cokluHTML.includes(">Mesaj<"));
 const ornekMetin = "Merhaba Buse, yarın 15:30 dersin var.";
-t("Mesaj: waGonder → waUrl(metin, a.telefon) → WhatsApp URL (telefon 905321234567 + metin encode)",
+t("Mesaj: waGonder → waMesajAc → cihaza göre WhatsApp URL (telefon 905321234567 + metin encode)",
   api.waUrl(ornekMetin, "0532 123 45 67") === "https://wa.me/905321234567?text=" + encodeURIComponent(ornekMetin) &&
-  /window\.open\(waUrl\(metin, a\.telefon\), "_blank"\)/.test(appSrc));
+  api.waLink(ornekMetin, "0532 123 45 67", false) === "https://web.whatsapp.com/send?phone=905321234567&text=" + encodeURIComponent(ornekMetin) &&
+  /waMesajAc\(metin, a\.telefon\)/.test(appSrc));
 
 /* ---- Riske özel mesaj metni (riskMesaji) ---- */
 t("Mesaj metni: tek nedenli cümle tam beklenen metin",

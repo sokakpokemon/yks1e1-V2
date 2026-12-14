@@ -137,7 +137,7 @@ t("waKopyalaMesaj ogrenciMesajMetni'ni çağırıyor (kaynak)", /function waKopy
 t("geciciKopyala değişmedi (kaynak)", /function geciciKopyala\(metin, cb\)\s*\{\s*var ta = document\.createElement\("textarea"\);/.test(appKaynak));
 /* WA-ALICI-YAMASI: waGonder artık waAliciBilgisi çözücüsünü kullanır; varsayılan alici="ogrenci" → davranış o.tel ile aynı.
    Eksik telefonda window.open ÇAĞRILMAZ (fallback yok) — bilinçli yeni davranış. */
-t("waGonder window.open(waUrl(...)) davranışı (waAliciBilgisi çözücüsüyle)", /window\.open\(waUrl\(metin, a\.telefon\), "_blank"\)/.test(appKaynak));
+t("waGonder → waMesajAc → cihaza göre WhatsApp URL (waAliciBilgisi çözücüsüyle)", /waMesajAc\(metin, a\.telefon\)/.test(appKaynak) && /if \(m\) return waUrl\(metin, tel\);/.test(appKaynak) && /https:\/\/web\.whatsapp\.com\/send/.test(appKaynak));
 t("waGonder o ? o.tel fallback'i KALDIRILDI (bilinçli)", !waGonderGof().includes("o ? o.tel"));
 
 /* 8) Grup üye satırı ve 👥 kuralı korunur (kaynak kanıtı — ks-grup-gorunum kapsamlı test eder) */

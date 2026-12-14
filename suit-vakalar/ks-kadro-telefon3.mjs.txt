@@ -65,7 +65,7 @@ waAliciBilgisi(anne/baba) geriye-uyumlu korunur
 waUrl imzası değişmedi (metin, tel)
 waUrl boş tel → wa.me/?text
 mesaj metni değişmedi (ogrenciMesajMetni çalışıyor)
-waGonder URL hedefi çözücünün telefonu (waUrl(metin, a.telefon))
+waGonder URL hedefi çözücünün telefonu (waMesajAc(metin, a.telefon))
 ks-kadro-telefon3.mjs test.mjs'te tam 1 kez
 app.js TELEFON3-YAMASI işareti tek (var CSV_SCHEMA_KADRO_V3)
 D61-VELI-TEL: model + iki form + çözücü işaretleri var (>=4 blok)

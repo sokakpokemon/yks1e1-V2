@@ -506,7 +506,7 @@
   </div>
 </div>
 
-<!-- ============ ÖDEV WHATSAPP MODALI (wa.me — API yok) ============ -->
+<!-- ============ ÖDEV WHATSAPP MODALI (telefon: wa.me · masaüstü: WhatsApp Web — API yok) ============ -->
 <div id="odWaModal" role="dialog" aria-modal="true" aria-labelledby="odWaBaslik" aria-hidden="true" tabindex="-1" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onclick="__odWaKapat()"></div>
   <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-lg belir overflow-hidden">
@@ -528,7 +528,7 @@
   </div>
 </div>
 
-<!-- ============ HAFTALIK VELİ ÖZETİ MODALI (pano + wa.me — API yok) ============ -->
+<!-- ============ HAFTALIK VELİ ÖZETİ MODALI (pano + telefon: wa.me · masaüstü: WhatsApp Web — API yok) ============ -->
 <div id="veliHaftaModal" role="dialog" aria-modal="true" aria-labelledby="veliHaftaBaslik" aria-hidden="true" tabindex="-1" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onclick="veliHaftaKapat()"></div>
   <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden belir">
@@ -603,7 +603,7 @@
 <!-- ============ BİLDİRİM ============ -->
 <div id="toastAlan" role="status" aria-live="polite" aria-atomic="true" class="no-print fixed bottom-5 right-5 z-[60] flex flex-col gap-2 items-end"></div>
 
-<script src="app.js?v=05787c4a1c1eb128"></script>
+<script src="app.js?v=c17f9df61b959507"></script>
 
 <script>
 /* ============ TAKİP SEKME DESTEĞİ — SINIF BAZLI YOKLAMA (eklendi — mevcut fonksiyonlara dokunmaz) ============ */
@@ -1251,7 +1251,9 @@
     return t.length >= 10 ? t : "";
   };
 
+  /* Tek üretici app.js'te: mobilde wa.me, masaüstünde WhatsApp Web. */
   window.__odWaUrl = function (tel, mesaj) {
+    if (typeof window.waLink === "function") return window.waLink(mesaj, tel);
     var t = window.__odTelRakam(tel);
     return t ? "https://wa.me/" + t + "?text=" + encodeURIComponent(mesaj) : "https://wa.me/?text=" + encodeURIComponent(mesaj);
   };
@@ -1343,7 +1345,7 @@
         '<div class="text-[11px] font-semibold ' + (tel ? "text-slate-500" : "text-rose-500") + '">' + (tel ? esc(window.__odTelefonGorunum(tel)) : "Veli numarası yok") + '</div></div>' +
         '<button type="button" onclick="window.__odWaKopyala(\'' + odev.id + '\',\'' + ogr.id + '\')" title="Mesajı Kopyala" class="rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-600 hover:border-teal-300 hover:text-teal-700 whitespace-nowrap"><i class="fa-regular fa-copy mr-1"></i>Kopyala</button>' +
         (tel
-          ? '<a href="' + esc(url) + '" target="_blank" rel="noopener" class="rounded-full border border-green-200 bg-green-50 px-3 py-1.5 text-[11px] font-bold text-green-700 hover:bg-green-100 whitespace-nowrap"><i class="fa-brands fa-whatsapp mr-1"></i>Gönder</a>'
+          ? '<a href="' + esc(url) + '" data-wa-metin="' + esc(window.__odWaMesaj(odev, ogr)) + '" target="_blank" rel="noopener" class="rounded-full border border-green-200 bg-green-50 px-3 py-1.5 text-[11px] font-bold text-green-700 hover:bg-green-100 whitespace-nowrap"><i class="fa-brands fa-whatsapp mr-1"></i>Gönder</a>'
           : '<span class="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-bold text-slate-400 whitespace-nowrap">Numara yok</span>') +
         '</div>';
     });
@@ -1353,7 +1355,7 @@
     icerik.innerHTML = '<div class="px-3 pt-2 text-[11px] font-semibold text-slate-400">' + (numarasiz ? numarasiz + " öğrencide veli numarası eksik" : "Tüm öğrencilerde veli numarası dolu") + '</div>' + ozet +
       '<div class="px-3 pb-1 pt-2 text-[11px] font-extrabold text-slate-500 uppercase tracking-wide">Alıcılar · ' + kisiler.length + '</div>' +
       '<div class="px-3 max-h-[42vh] overflow-y-auto">' + html + '</div>' +
-      '<p class="px-3 py-2 text-[10.5px] text-slate-400">Bağlantılar wa.me ile tarayıcıda açılır; mesaj WhatsApp\'ta hazır gelir. Çoklu sekme engelinde Kopyala ile mesajı elle gönderin. Sunucu/API kullanılmaz.</p>';
+      '<p class="px-3 py-2 text-[10.5px] text-slate-400">Telefonda WhatsApp uygulaması, bilgisayarda WhatsApp Web açılır; mesaj panoya da kopyalanır. Çoklu sekme engelinde Kopyala ile mesajı elle gönderin. Sunucu/API kullanılmaz.</p>';
     m.classList.remove("hidden");
     m.setAttribute("aria-hidden", "false");
     if (typeof window.modalAcildi === "function") window.modalAcildi("odWaModal");
@@ -2269,7 +2271,7 @@
   });
 })();
 </script>
-<script src="takip-sistem.js?v=090a3afa30b679c9"></script>
+<script src="takip-sistem.js?v=5d97e4965231ca53"></script>
 <!-- D67-OTOMATIK-YEDEK: D66 sarmalayıcısının EN DIŞINA kurulan IndexedDB yedek katmanı (en son yüklenir) -->
 <script src="depo-indexeddb.js?v=74e2a1d2990d26fd"></script>
 

@@ -552,6 +552,8 @@
                  .replace(/{sinif}/g, (ogr.sinif || ""))
                  .replace(/{ders}/g, (dersAdi || ""));
 
+    /* WA-HEDEF: mobilde uygulama, masaüstünde WhatsApp Web — tek üretici app.js'te. */
+    if (window.waMesajAc) { window.waMesajAc(mesaj, tel); return; }
     var url = "https://wa.me/" + tel + "?text=" + encodeURIComponent(mesaj);
     window.open(url, "_blank");
   };
@@ -867,7 +869,10 @@
         // İlgili durumun kendi taslağı kullanılır (örn. odev.yapmadi / odev.gec)
         var mesaj = (taslaklar[kat] && taslaklar[kat][item.durumKod]) || "";
         mesaj = mesaj.replace(/{ad}/g, ad).replace(/{sinif}/g, ogr.sinif || "").replace(/{ders}/g, item.ders || "");
-        var url = tel.length >= 10 ? "https://wa.me/" + tel + "?text=" + encodeURIComponent(mesaj) : "#";
+        var url = tel.length >= 10
+          ? (window.waLink ? window.waLink(mesaj, tel) : "https://wa.me/" + tel + "?text=" + encodeURIComponent(mesaj))
+          : "#";
+        var waMetinOz = String(mesaj).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
         var durumYazi = (tip === "odevler" && item.ders ? "Ödev (" + item.ders + "): " : "") + item.durumEtiket;
 
         html += '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px;border-bottom:1px solid #f1f5f9;' + (index === liste.length - 1 ? 'border-bottom:none;' : '') + '">' +
@@ -877,7 +882,7 @@
              '<div style="font-size:11px;color:' + (item.olumlu ? "#16a34a" : "#ef4444") + ';margin-top:2px;">' + sinavEsc(durumYazi) + '</div>' +
           '</div>' +
           (tel.length >= 10
-            ? '<a href="' + url + '" target="_blank" style="background:#dcfce7;color:#166534;padding:6px 12px;border-radius:99px;text-decoration:none;font-size:11px;font-weight:700;">WhatsApp ➔</a>'
+            ? '<a href="' + url + '" data-wa-metin="' + waMetinOz + '" target="_blank" style="background:#dcfce7;color:#166534;padding:6px 12px;border-radius:99px;text-decoration:none;font-size:11px;font-weight:700;">WhatsApp ➔</a>'
             : '<span style="font-size:11px;color:#94a3b8;background:#f1f5f9;padding:6px 12px;border-radius:99px;">Numara Yok</span>') +
         '</div>';
     });

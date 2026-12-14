@@ -245,7 +245,7 @@ const onceURL = globalThis._waSonURL;
 globalThis._waSonURL = null;
 waGonder("t3-ogr-2"); /* pencere pencereDersler'e bakar; boş dönemde toast çıkar — URL hedefi yine çözücü kaynaklı */
 globalThis._waSonURL = onceURL;
-t("waGonder URL hedefi çözücünün telefonu (waUrl(metin, a.telefon))", waGonderG.includes("waUrl(metin, a.telefon)"));
+t("waGonder URL hedefi çözücünün telefonu (waMesajAc(metin, a.telefon))", waGonderG.includes("waMesajAc(metin, a.telefon)"));
 
 /* ================= 11) Süit kaydı ================= */
 console.log("11) Süit kaydı:");

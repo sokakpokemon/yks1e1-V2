@@ -28,6 +28,11 @@ waUrl imzası değişmedi (metin, tel)
 waUrl idempotent: '905321234567' DEĞİŞMEZ (zaten tam uluslararası)
 waUrl '+90 532 123 45 67' → '905321234567' (rakam + baştaki 0 yok)
 waUrl '0532 123 45 67' → '905321234567' (baştaki 0 atılır + 90 eklenir)
+waLink mobil: wa.me + numara + encode
+waLink masaüstü: web.whatsapp.com/send?phone=&text=
+waLink masaüstü numarasız: yalnız ?text=
+waMesajAc masaüstü: WhatsApp Web açar + metni panoya kopyalar
+waMesajAc mobil: wa.me açar + panoya yazmaz
 önizleme metni = ogrenciMesajMetni (birebir)
 waOnizle gövdesinde etiket/telefon MESAJA eklenmiyor
 D66: alıcı rozeti açılır liste — ayrı bilgi kutusu YOK
