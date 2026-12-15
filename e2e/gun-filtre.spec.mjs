@@ -1,0 +1,118 @@
+import { test, expect } from "@playwright/test";
+
+/* E2E-GUN-FILTRE: Haftalık Görünüm gün filtresi kullanıcı akışı.
+   Yalnız arayüz: gün pilleri, sayaç, Hafta pili, Dün/Bugün/Yarın kısayolları,
+   toplu işaretleme butonu, aylık görünümden güne geçiş ve mobil yatay şerit.
+   Hazırlık verisi gerekmez: boş haftada da kontroller ve seçim davranışı aynıdır. */
+
+const gunAdlari = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
+
+function isoGun(d) {
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+test.describe("haftalık görünüm gün filtresi", () => {
+  test("çoklu gün seçimi, sayaç, Hafta pili, kısayollar ve toplu işaretleme", async ({ page }) => {
+    await page.goto("/index.html");
+
+    /* Varsayılan: haftalık görünüm, seçim yok, sayaç yok. */
+    await expect(page.getByRole("button", { name: "Haftalık Görünüm" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("[data-gun-kisayol]")).toBeVisible();
+    await expect(page.locator("[data-gun-pil]")).toHaveCount(7);
+    await expect(page.locator("[data-gun-sayac]")).toHaveCount(0);
+
+    /* İki gün seç: ikisi de aktif stil + aria-pressed, sayaç görünür. */
+    const piller = page.locator("[data-gun-pil]");
+    await piller.nth(0).click();
+    await piller.nth(1).click();
+    await expect(piller.nth(0)).toHaveAttribute("aria-pressed", "true");
+    await expect(piller.nth(1)).toHaveAttribute("aria-pressed", "true");
+    await expect(piller.nth(1)).toHaveClass(/bg-teal-500/);
+    await expect(piller.nth(2)).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator("[data-gun-sayac]")).toBeVisible();
+    await expect(page.locator("[data-gun-sayac]")).toContainText(/Seçili: 2 gün · \d+ ders/);
+
+    /* Tekrar tıklama seçimden çıkarır. */
+    await piller.nth(1).click();
+    await expect(piller.nth(1)).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator("[data-gun-sayac]")).toContainText(/Seçili: 1 gün · \d+ ders/);
+
+    /* Hafta pili: tüm 7 günü seçer, tekrar tıklanınca temizler. */
+    await page.locator("[data-hafta-pil]").click();
+    for (let i = 0; i < 7; i++) await expect(piller.nth(i)).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("[data-gun-sayac]")).toContainText(/Seçili: 7 gün · \d+ ders/);
+    await page.locator("[data-hafta-pil]").click();
+    await expect(page.locator("[data-gun-sayac]")).toHaveCount(0);
+    for (let i = 0; i < 7; i++) await expect(piller.nth(i)).toHaveAttribute("aria-pressed", "false");
+
+    /* Bugün kısayolu: bugünün pili seçili, sayaç 1 gün. */
+    const bugun = isoGun(new Date());
+    await page.locator('[data-gun-kisayol-gun="0"]').click();
+    await expect(page.locator(`[data-gun-pil="${bugun}"]`)).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("[data-gun-sayac]")).toContainText(/Seçili: 1 gün · \d+ ders/);
+
+    /* Dün / Yarın kısayolları ilgili günü seçer ve hafta oku senkron kalır. */
+    const dun = new Date(); dun.setDate(dun.getDate() - 1);
+    const yarin = new Date(); yarin.setDate(yarin.getDate() + 1);
+    await page.locator('[data-gun-kisayol-gun="-1"]').click();
+    await expect(page.locator(`[data-gun-pil="${isoGun(dun)}"]`)).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("[data-gun-sayac]")).toContainText(/Seçili: 1 gün/);
+    await page.locator('[data-gun-kisayol-gun="1"]').click();
+    await expect(page.locator(`[data-gun-pil="${isoGun(yarin)}"]`)).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("[data-gun-sayac]")).toContainText(/Seçili: 1 gün/);
+    /* Seçili pil etiketi hedef günün Türkçe kısa adını taşır. */
+    const yarinPil = page.locator(`[data-gun-pil="${isoGun(yarin)}"]`);
+    await expect(yarinPil).toContainText(gunAdlari[yarin.getDay()]);
+
+    /* Seçim varken toplu işaretleme etiketi seçili günlere çalışır. */
+    const toplu = page.locator('[data-toplu-yapildi="1"]');
+    await expect(toplu).toContainText("Seçili Günlerin Tüm Derslerini Yapıldı İşaretle");
+    await toplu.click();
+    await expect(page.locator("#toastAlan")).toContainText(/yapıldı olarak işaretlendi|İşaretlenecek ders yok/);
+
+    /* Seçimi temizle: etiket günlük ifadeye döner. */
+    await page.locator("[data-hafta-pil]").click();
+    await page.locator("[data-hafta-pil]").click();
+    await expect(toplu).toContainText("Günün Tüm Derslerini Yapıldı İşaretle");
+  });
+
+  test("aylık görünümden güne geçiş kısayolları ve pilleri gizler, günü açar", async ({ page }) => {
+    await page.goto("/index.html");
+
+    await page.getByRole("button", { name: "Aylık Görünüm" }).click();
+    await expect(page.locator("[data-ay-takvim]")).toBeVisible();
+    await expect(page.locator("[data-gun-kisayol]")).toHaveCount(0);
+    await expect(page.locator("[data-gun-pilleri]")).toHaveCount(0);
+
+    /* Aylık ızgaradaki ilk gün kutusuna tıkla: gün listesi açılır, kısayol/piller yok. */
+    await page.locator("[data-ay-takvim] button").first().click();
+    await expect(page.getByRole("button", { name: "Haftalık Görünüm" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("[data-gun-kisayol]")).toHaveCount(0);
+    await expect(page.locator("[data-gun-pilleri]")).toHaveCount(0);
+  });
+
+  test("telefonda gün pilleri ve kısayollar tek satırda yatay kaydırılır", async ({ page }) => {
+    await page.goto("/index.html");
+    await page.setViewportSize({ width: 412, height: 915 });
+
+    const stil = await page.evaluate(() => {
+      const oku = (sel) => {
+        const k = document.querySelector(sel);
+        if (!k) return null;
+        const s = getComputedStyle(k);
+        return { wrap: s.flexWrap, overflowX: s.overflowX };
+      };
+      return { piller: oku("[data-gun-pilleri]"), kisayol: oku("[data-gun-kisayol]") };
+    });
+    expect(stil.piller).toEqual({ wrap: "nowrap", overflowX: "auto" });
+    expect(stil.kisayol).toEqual({ wrap: "nowrap", overflowX: "auto" });
+
+    /* Tüm gün pilleri aynı satırda (y farkı yok) ve satır yatayda taşar (kaydırılır). */
+    const yDegerleri = await page.locator("[data-gun-pil]").evaluateAll((dugumler) =>
+      dugumler.map((d) => d.getBoundingClientRect().top)
+    );
+    expect(Math.max(...yDegerleri) - Math.min(...yDegerleri)).toBeLessThanOrEqual(8);
+    const tasma = await page.locator("[data-gun-pilleri]").evaluate((k) => k.scrollWidth > k.clientWidth);
+    expect(tasma).toBe(true);
+  });
+});

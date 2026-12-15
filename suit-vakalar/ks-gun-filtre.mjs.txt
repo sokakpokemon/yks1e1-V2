@@ -1,0 +1,44 @@
+boot hatasız (gün seçim fonksiyonları mevcut)
+seçim yokken sayaç gizli
+ilk gün pili seçildi: gunSecimler [p0] + gunSecim p0
+ikinci gün seçimi eklenir: gunSecimler [p0,p1] + gunSecim null
+seçili gün pilleri aktif stil + aria-pressed (p0, p1)
+seçili olmayan gün pili pasif (p2)
+sayaç metni: Seçili: 2 gün · 4 ders
+tekrar tıklama seçimden çıkarır (seçim boş)
+Hafta pili tüm 7 günü seçer
+tüm günler seçiliyken 7 pil aktif ve hafta pili işaretli
+Hafta pili tekrar tıklanınca seçim temizlenir
+seçili günlerin dersleri tarih sırasıyla tek tabloda (p0 önce, p1 sonra)
+seçili günlerin dışındaki dersler tabloda yok (p2 g5 yok)
+standart tablo yapısı korunur: Tarih sütunu (ekran + PDF = 2 başlık)
+tek gün seçiminde de tarihli standart tablo gösterilir (grid değil)
+seçim yokken öğretmen seçici/çizelge görünür
+seçim varken haftalık öğretmen çizelgesi gizlenir
+Dün/Bugün/Yarın kısayolları haftalık görünümde var
+kısayollar hafta oku ve pillerin üstünde
+aylık görünümde kısayollar ve gün pilleri yok
+Bugün: bu hafta + bugün seçili
+Bugün sonrası hafta oku, pil ve seçim senkron (aktif pil + sayaç)
+aynı hafta içi Dün: hedef gün seçilir, hafta değişmez
+hafta sınırı Dün: Pazar seçilir ve hafta oku önceki haftaya kayar
+sınır geçişinde piller yeni haftayı gösterir ve Pazar seçili
+hafta sınırı Yarın: Pazartesi seçilir ve hafta oku sonraki haftaya kayar
+sınır geçişinde yeni haftanın Pazartesi pili seçili
+seçim varken toplu işaretleme etiketi
+toplu işaretleme: seçili günlerin işaretsiz dersleri yapıldı oldu (g1, g2, g4)
+toplu işaretleme: önceden yapıldı korunur, seçili olmayan günlere dokunulmaz (g3, g5, g6, g7, g-today)
+seçim yokken toplu işaretleme etiketi Günün Tüm Derslerini Yapıldı İşaretle
+seçim yokken toplu işaretleme bugüne çalışır (g-today işaretlendi, g1 dokunulmadı)
+filtre gun: takvim gün seçimi anchor gününü kurar (gunSecimler boş)
+filtre gun: günlük ızgara görünür, standart tarihli tablo yok
+filtre gun: toplu işaretleme anchor gününü işaretler (g4 oldu, g1 ve g-today dokunulmadı)
+aylık görünüm: filtre ay, seçim boş
+aylık görünümden güne tıklama: haftalık gün görünümü + günün dersleri korunur
+gün görünümünden haftalığa dönüş: filtre hafta, seçim boş, hafta pilleri geri geldi
+Tümü filtresi seçimi temizler
+hafta ilerleyince pencere dışı seçim temizlenir
+mobil: gün pilleri flex-nowrap + overflow-x-auto kapsayıcıda
+mobil: gün pilleri shrink-0 + whitespace-nowrap
+mobil: kısayol satırı flex-nowrap + overflow-x-auto ve butonlar shrink-0
+ks-gun-filtre.mjs test.mjs'te tam 1 kez

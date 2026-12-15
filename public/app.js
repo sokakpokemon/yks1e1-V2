@@ -1099,6 +1099,8 @@ var ui = {
   grupAcikOgrId: null /* GRUP GORUNUM: tum uye adlari acik olan ders id'si (badge toggle) */,
   istekUyeArama: "" /* D39-UYE-ARAMA: havuz grup üyesi editörü öğrenci arama sorgusu (açılış/kart değişimi/kapanış/İptal/Kaydet'te TEMİZLENİR) */,
   sayfa: 1 /* DERS-LISTE-SAYFALAMA: ders tablosu geçerli sayfa (1 tabanlı) */,
+  gunSecim: null /* GUN-FILTRE: tek seçili gün (geriye dönük uyum) */,
+  gunSecimler: [] /* GUN-FILTRE: çoklu seçili günler (tarih dizisi) */,
   sayfaBoyut: 20 /* DERS-LISTE-SAYFALAMA: sayfa başına kayıt (9999 = Tümünü Göster) */,
   aramaMetni: "" /* DERS-ARAMA: ders tablosu arama çubuğu sorgusu (öğrenci / öğretmen / konu) */,
   veliSinif: "" /* VELI-SINIF-FILTRESI: haftalık veli özetinde sınıf süzgeci ("" = tüm sınıflar) */,
@@ -1291,6 +1293,31 @@ function pencere() {
   if (f === "ay") { var s2 = a.slice(0, 7) + "-01"; var d = fromKey(s2); if (!d) return { start: null, end: null }; var son = new Date(d.getFullYear(), d.getMonth() + 1, 0); return { start: s2, end: toKey(son) }; }
   if (f === "yil") { return { start: a.slice(0, 4) + "-01-01", end: a.slice(0, 4) + "-12-31" }; }
   return { start: null, end: null };
+}
+/* GUN-FILTRE: etkin seçili günler — gunSecimler (çoklu) esastır; yalnız gunSecim
+   yazılmışsa (eski testler / tek seçim) tek günlük dizi döner. Sıralı, benzersiz. */
+function gunSecimDizisi() {
+  var arr = Array.isArray(ui.gunSecimler) ? ui.gunSecimler : [];
+  var temiz = [];
+  arr.forEach(function (k) { if (k && typeof k === "string" && temiz.indexOf(k) < 0) temiz.push(k); });
+  if (!temiz.length && ui.gunSecim) temiz.push(ui.gunSecim);
+  temiz.sort();
+  return temiz;
+}
+/* GUN-FILTRE: tek yazma kapısı — dizi + tek gün alanı senkron tutulur.
+   Tek gün seçiliyken ui.gunSecim o gündür; çoklu/boşken null olur. */
+function gunSecimYaz(dizi) {
+  var arr = [];
+  (dizi || []).forEach(function (k) { if (k && arr.indexOf(k) < 0) arr.push(k); });
+  arr.sort();
+  ui.gunSecimler = arr;
+  ui.gunSecim = arr.length === 1 ? arr[0] : null;
+}
+function haftaGunleri() {
+  var p = pencere(); var out = [];
+  if (!p.start) return out;
+  for (var i = 0; i < 7; i++) out.push(addDaysKey(p.start, i));
+  return out;
 }
 function gunAdi(key) {
   var d = fromKey(key);
@@ -5632,6 +5659,7 @@ function aylikGunKey(yil, ayIdx, gun) {
 function takvimGorunum(g) {
   var hedef = g === "ay" ? "ay" : "hafta";
   ui.gunSecim = null;
+  ui.gunSecimler = [];
   setFiltre(hedef);
   var bolum = null;
   try { bolum = document.getElementById("derslerBolum"); } catch (e) { bolum = null; }
@@ -5710,6 +5738,7 @@ function takvimGunSec(k) {
   ui.filtre = "gun";
   ui.anchor = k;
   ui.gunSecim = null;
+  ui.gunSecimler = [];
   ui.sayfa = 1;
   renderOzet(); renderAnaliz(); renderDersler();
   var bolum = null;
@@ -5729,7 +5758,7 @@ function setFiltre(f) {
   else if (f === "hafta") ui.anchor = haftaBaslangiciD(ui.anchor);
   else if (f === "ay") ui.anchor = ui.anchor.slice(0, 7) + "-01";
   else ui.anchor = ui.anchor.slice(0, 4) + "-01-01";
-  if (f !== "hafta" && f !== "gun") ui.gunSecim = null;
+  if (f !== "hafta" && f !== "gun") { ui.gunSecim = null; ui.gunSecimler = []; }
   renderOzet(); renderAnaliz(); renderDersler();
 }
 /* CIZELGE-KILIT: haftalık öğretmen çizelgesinin TEK açma/kapama kapısı. Mevcut slot bazlı `kilitli`
@@ -5813,11 +5842,39 @@ function dersArama(v) {
     try { if (typeof el.setSelectionRange === "function") { var n = String(el.value || "").length; el.setSelectionRange(n, n); } } catch (e2) {}
   }
 }
+/* GUN-FILTRE: gün pili = çoklu seçim (tıklama aç/kapa). Boş k ("Hafta" pili) =
+   tüm günler seçili değilse hepsini seçer, hepsi seçiliyse temizler. */
 function gunSec(k) {
-  if (!k || ui.gunSecim === k) ui.gunSecim = null;
-  else ui.gunSecim = k;
+  if (!k) {
+    if (ui.filtre === "hafta") {
+      var hg = haftaGunleri();
+      var mev = gunSecimDizisi();
+      var hepsi = hg.length > 0 && hg.every(function (g) { return mev.indexOf(g) >= 0; });
+      gunSecimYaz(hepsi ? [] : hg);
+    } else {
+      gunSecimYaz([]);
+    }
+  } else {
+    if (ui.filtre === "hafta" && haftaGunleri().indexOf(k) < 0) return;
+    var d = gunSecimDizisi();
+    var i = d.indexOf(k);
+    if (i >= 0) d.splice(i, 1); else d.push(k);
+    gunSecimYaz(d);
+  }
   ui.sayfa = 1;
   renderDersler();
+}
+/* GUN-FILTRE: Dün / Bugün / Yarın kısayolu — hedef günün haftasına kayar ve
+   yalnız o günü seçer (hafta oku + piller + seçim senkron). */
+function gunKisayolGit(yon, bugunParam) {
+  var hedef = addDaysKey(bugunParam || todayKey(), yon || 0);
+  ui.filtre = "hafta";
+  ui.anchor = haftaBaslangiciD(hedef);
+  ui.sayfa = 1;
+  ui.aramaMetni = "";
+  istekDropHedef = null;
+  gunSecimYaz([hedef]);
+  renderOzet(); renderAnaliz(); renderDersler();
 }
 function navGit(yon) {
   if (ui.filtre === "tumu") return;
@@ -5827,7 +5884,8 @@ function navGit(yon) {
   else if (ui.filtre === "hafta") {
     ui.anchor = addDaysKey(a, yon * 7);
     var _wp = pencere();
-    if (ui.gunSecim && (ui.gunSecim < _wp.start || ui.gunSecim > _wp.end)) ui.gunSecim = null;
+    var _gs = gunSecimDizisi().filter(function (g) { return g >= _wp.start && g <= _wp.end; });
+    gunSecimYaz(_gs);
   }
   else if (ui.filtre === "ay") {
     var d = fromKey(a.slice(0, 7) + "-01");
@@ -5843,7 +5901,11 @@ function buguneDon() {
   ui.anchor = todayKey();
   ui.sayfa = 1; /* DERS-LISTE-SAYFALAMA: bugüne dönüş → ilk sayfa */
   istekDropHedef = null;
-  if (ui.gunSecim) { var _w2 = pencere(); if (ui.gunSecim < _w2.start || ui.gunSecim > _w2.end) ui.gunSecim = null; }
+  if (ui.gunSecim || (Array.isArray(ui.gunSecimler) && ui.gunSecimler.length)) {
+    var _w2 = pencere();
+    var _gs2 = gunSecimDizisi().filter(function (g) { return g >= _w2.start && g <= _w2.end; });
+    gunSecimYaz(_gs2);
+  }
   renderOzet(); renderAnaliz(); renderDersler();
 }
 function guncelMi() {
@@ -6249,10 +6311,15 @@ function durumBirlesikTik(id, secim) {
 }
 /* Günün tüm İŞARETLENMEMİŞ derslerini "yapildi" yapar; katilmadi ve iptal KORUNUR, başka güne dokunulmaz. */
 function gununTumunuYapildi() {
-  var gun = ui.gunSecim || todayKey();
+  var hedefler = [];
+  if (ui.filtre === "gun") hedefler = [ui.anchor || todayKey()];
+  else {
+    hedefler = gunSecimDizisi();
+    if (!hedefler.length) hedefler = [todayKey()];
+  }
   var n = 0;
   aktifDonemKayitlari(DB.dersler).forEach(function (l) {
-    if (!l || l.tarih !== gun || l.durum === "iptal") return;
+    if (!l || hedefler.indexOf(l.tarih) < 0 || l.durum === "iptal") return;
     if (katilimDurumu(l) != null) return; /* yalnız İŞARETLENMEMİŞLER — yapildi/katilmadi korunur */
     l.durum = "tamamlandi";
     l.katilimDurumu = "yapildi";
@@ -6318,6 +6385,7 @@ function birebirGununeGit(gun) {
   ui.filtre = "gun";
   ui.anchor = gun || todayKey();
   ui.gunSecim = null;
+  ui.gunSecimler = [];
   ui.sayfa = 1;
   renderOzet();
   renderAnaliz();
@@ -6592,7 +6660,10 @@ function gunlukTablo() {
 
 function renderDersler() {
   /* DERS-ARAMA: arama metni YALNIZ bu tabloyu filtreler (üstteki özet/analiz etkilenmez) */
+  var seciliGunler = ui.filtre === "hafta" ? gunSecimDizisi() : [];
+  var gunFiltreAktif = seciliGunler.length > 0;
   var liste = dersAramaUygula(penceredeDersler());
+  if (gunFiltreAktif) liste = liste.filter(function (l) { return seciliGunler.indexOf(l.tarih) >= 0; });
   var cumle = pencereAdi();
   var ok = GUNLER[dowIdx(todayKey())];
   var p = pencere();
@@ -6616,8 +6687,10 @@ function renderDersler() {
   }
   if (!guncelMi()) oklar += '<button onclick="buguneDon()" class="text-[11px] font-bold text-teal-600 hover:bg-teal-50 border border-teal-200 rounded-full px-3 py-1.5 transition-colors"><i class="fa-solid fa-rotate-left mr-1"></i>Bugüne dön</button>';
 
+  var topluSecimVar = ui.filtre !== "gun" && gunSecimDizisi().length > 0;
+  var topluEtiket = topluSecimVar ? "Seçili Günlerin Tüm Derslerini Yapıldı İşaretle" : "Günün Tüm Derslerini Yapıldı İşaretle";
   var aksiyon =
-    '<button onclick="gununTumunuYapildi()" title="' + esc(fmtTR(ui.gunSecim || todayKey())) + ' günündeki işaretlenmemiş tüm dersleri yapıldı işaretle" class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-[12px] font-bold text-emerald-700 px-3.5 py-2 transition-colors"><i class="fa-solid fa-check-double text-emerald-500"></i><span class="hidden md:inline">Günün Tüm Derslerini Yapıldı İşaretle</span></button>' +
+    '<button onclick="gununTumunuYapildi()" title="' + esc(fmtTR(ui.filtre === "gun" ? (ui.anchor || todayKey()) : todayKey())) + ' · ' + esc(topluEtiket) + '" data-toplu-yapildi="1" class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-[12px] font-bold text-emerald-700 px-3.5 py-2 transition-colors"><i class="fa-solid fa-check-double text-emerald-500"></i><span class="hidden md:inline">' + topluEtiket + '</span></button>' +
     '<button onclick="window.print()" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-bold text-slate-600 px-3.5 py-2 transition-colors"><i class="fa-solid fa-print text-slate-400"></i><span class="hidden md:inline">Yazdır / PDF Al</span></button>' +
     '<button onclick="pngAc()" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-bold text-slate-600 px-3.5 py-2 transition-colors"><i class="fa-solid fa-image text-teal-400"></i><span class="hidden md:inline">Rapor Görseli (PNG)</span></button>' +
     '<button onclick="veliHaftaAc()" class="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-[12px] font-bold text-indigo-700 px-3.5 py-2 transition-colors"><i class="fa-regular fa-calendar-check text-indigo-500"></i><span class="hidden md:inline">Haftalık Veli Özeti</span></button>' +
@@ -6692,7 +6765,8 @@ function renderDersler() {
   var say2 = liste.filter(function (l) { return l.durum === "tamamlandi"; }).length;
   var say3 = liste.filter(function (l) { return l.durum === "iptal"; }).length;
 
-  var tekGun = ui.filtre === "gun" || !!ui.gunSecim;
+  var gunModu = ui.filtre === "gun";
+  var tekGun = gunModu || gunFiltreAktif;
   /* AYLIK-TAKVIM: görünüm değiştirici — haftalık (liste) ↔ aylık (ızgara). */
   var haftaAktif = ui.filtre === "hafta" || ui.filtre === "gun";
   var ayAktif = ui.filtre === "ay";
@@ -6700,18 +6774,28 @@ function renderDersler() {
     '<button type="button" onclick="takvimGorunum(\'hafta\')" aria-pressed="' + (haftaAktif ? "true" : "false") + '" class="px-3 py-1.5 rounded-full text-[11.5px] font-bold transition-colors ' + (haftaAktif ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700") + '"><i class="fa-solid fa-list-ul mr-1"></i>Haftalık Görünüm</button>' +
     '<button type="button" onclick="takvimGorunum(\'ay\')" aria-pressed="' + (ayAktif ? "true" : "false") + '" class="px-3 py-1.5 rounded-full text-[11.5px] font-bold transition-colors ' + (ayAktif ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700") + '"><i class="fa-regular fa-calendar mr-1"></i>Aylık Görünüm</button>' +
   '</div>';
+  var gunKisayol = "";
+  if (ui.filtre === "hafta") {
+    gunKisayol = '<div class="no-print flex flex-nowrap items-center gap-1.5 px-5 pt-3 overflow-x-auto" style="display:flex;flex-wrap:nowrap;align-items:center;overflow-x:auto" data-gun-kisayol="1">' +
+      '<button type="button" onclick="gunKisayolGit(-1)" data-gun-kisayol-gun="-1" class="shrink-0 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-600 hover:border-teal-300 hover:text-teal-600 transition-colors" style="flex-shrink:0;white-space:nowrap"><i class="fa-solid fa-chevron-left mr-1 text-[9px]"></i>Dün</button>' +
+      '<button type="button" onclick="gunKisayolGit(0)" data-gun-kisayol-gun="0" class="shrink-0 whitespace-nowrap rounded-full border border-teal-200 bg-teal-50 px-3 py-1.5 text-[11px] font-bold text-teal-700 hover:bg-teal-100 transition-colors" style="flex-shrink:0;white-space:nowrap">Bugün</button>' +
+      '<button type="button" onclick="gunKisayolGit(1)" data-gun-kisayol-gun="1" class="shrink-0 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-600 hover:border-teal-300 hover:text-teal-600 transition-colors" style="flex-shrink:0;white-space:nowrap">Yarın<i class="fa-solid fa-chevron-right ml-1 text-[9px]"></i></button>' +
+    '</div>';
+  }
   var gunChips = "";
   if (ui.filtre === "hafta" && p.start) {
-    gunChips = '<div class="no-print flex flex-wrap items-center gap-1.5 px-5 pb-3 -mt-1">';
+    gunChips = '<div class="no-print flex flex-nowrap items-center gap-1.5 px-5 pb-3 -mt-1 overflow-x-auto" style="display:flex;flex-wrap:nowrap;align-items:center;overflow-x:auto" data-gun-pilleri="1">';
     for (var cd = 0; cd < 7; cd++) {
       var ck = addDaysKey(p.start, cd);
-      var cAkt = ui.gunSecim === ck;
+      var cAkt = seciliGunler.indexOf(ck) >= 0;
       var cBug = ck === todayKey();
       var cdk = fromKey(ck);
       var cLbl = GUN_KISA[cd] + " " + (cdk ? String(cdk.getDate()) : "—");
-      gunChips += '<button onclick="gunSec(\'' + ck + '\')" title="' + fmtTR(ck) + '" class="rounded-full px-3 py-1.5 text-[11px] font-bold border transition-all ' + (cAkt ? "bg-teal-500 border-teal-500 text-white shadow-sm" : cBug ? "border-teal-300 text-teal-600 hover:bg-teal-50 bg-white" : "border-slate-200 text-slate-500 hover:bg-slate-100 bg-white") + '">' + cLbl + '</button>';
+      gunChips += '<button onclick="gunSec(\'' + ck + '\')" title="' + fmtTR(ck) + '" aria-pressed="' + (cAkt ? "true" : "false") + '" data-gun-pil="' + ck + '" class="shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-bold border transition-all ' + (cAkt ? "bg-teal-500 border-teal-500 text-white shadow-sm" : cBug ? "border-teal-300 text-teal-600 hover:bg-teal-50 bg-white" : "border-slate-200 text-slate-500 hover:bg-slate-100 bg-white") + '" style="flex-shrink:0;white-space:nowrap">' + cLbl + '</button>';
     }
-    gunChips += '<button onclick="gunSec(\'\')" title="Haftalık listeye dön" class="rounded-full px-3 py-1.5 text-[11px] font-bold border border-slate-100 text-slate-400 hover:text-teal-600 hover:border-teal-200 transition-all bg-white ' + (ui.gunSecim ? "" : "opacity-70") + '"><i class="fa-solid fa-list-ul mr-1"></i>Hafta</button>';
+    var tumuSecili = haftaGunleri().length > 0 && haftaGunleri().every(function (g) { return seciliGunler.indexOf(g) >= 0; });
+    gunChips += '<button onclick="gunSec(\'\')" title="Tüm günleri seç / seçimi temizle" aria-pressed="' + (tumuSecili ? "true" : "false") + '" data-hafta-pil="1" class="shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-bold border transition-all ' + (tumuSecili ? "bg-teal-500 border-teal-500 text-white shadow-sm" : "border-slate-100 text-slate-400 hover:text-teal-600 hover:border-teal-200 bg-white " + (seciliGunler.length ? "" : "opacity-70")) + '" style="flex-shrink:0;white-space:nowrap"><i class="fa-solid fa-list-ul mr-1"></i>Hafta</button>';
+    if (seciliGunler.length) gunChips += '<span data-gun-sayac="1" class="shrink-0 whitespace-nowrap rounded-full border border-teal-200 bg-teal-50 px-2.5 py-1 text-[11px] font-bold text-teal-700" style="flex-shrink:0;white-space:nowrap;font-variant-numeric:tabular-nums">Seçili: ' + seciliGunler.length + ' gün · ' + liste.length + ' ders</span>';
     gunChips += '</div>';
   }
 
@@ -6740,12 +6824,13 @@ function renderDersler() {
 
   $("derslerBolum").innerHTML =
     '<div class="kart overflow-hidden">' +
+      (gunKisayol ? gunKisayol : "") +
       '<div class="no-print flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-slate-100">' +
         '<div class="flex items-center gap-2 flex-wrap">' + oklar + gorunumToggle + "</div>" +
         (ogrSecici && !tekGun ? '<div class="flex items-center gap-2 mt-2 flex-wrap">' + ogrSecici + '</div>' : '') +
         '<div class="flex items-center gap-2 flex-wrap">' + aksiyon + "</div>" +
       "</div>" +
-      (tekGun ? "" : '<div class="no-print px-5 pb-4">' + aramaKutu + "</div>") +
+      (gunModu ? "" : '<div class="no-print px-5 pb-4">' + aramaKutu + "</div>") +
       '<div id="yazdir" class="bg-white">' +
         ksRaporHTML() +
         '<div class="print-goster px-6 pt-6 pb-2 flex items-center justify-between">' +
@@ -6757,9 +6842,9 @@ function renderDersler() {
         '<div class="print-goster px-6 py-3"><div class="border-b-2 border-slate-200"></div></div>' +
         (gunChips ? gunChips : "") +
         (ui.filtre === "ay" ? ayTakvimHTML() : "") +
-        (tekGun ? gunlukTablo() : "") +
+        (gunModu ? gunlukTablo() : "") +
         (ui.haftalikOgrtId && !tekGun ? haftalikOgrtTablo() : "") +
-        (tekGun ? "" : 
+        (gunModu ? "" : 
       /* EKRAN TABLOSU: yalnız sayfa dilimi · sticky başlık · print'te gizli (tam liste ayrı basılır) */
       /* MOBIL-SUTUN: min-w-[980px] yalnız md+ ekranda; telefonda tablo daralıp gizlenen sütunlarla birlikte sığar/az kaydırır */
       '<div class="max-h-[70vh] overflow-auto print:hidden">' +
