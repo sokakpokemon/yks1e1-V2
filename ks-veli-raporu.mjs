@@ -148,9 +148,13 @@ t("Aylık rapor: boş ayda deneme yok mesajı ve sıfır katılım",
 
 /* ---- 4) Rapor akışı (seçici + PNG/PDF) ---- */
 api.renderDersler();
-t("Aksiyon çubuğunda 'Aylık Veli Raporu' + PNG penceresinde ay seçici çubuğu",
-  reg["derslerBolum"].innerHTML.includes("ayRaporAc()") && reg["derslerBolum"].innerHTML.includes("Aylık Veli Raporu") &&
-  html.includes('id="ayRaporBar"'));
+const ozetEkran = typeof W.__veliOzetleriEkran === "function" ? W.__veliOzetleriEkran() : "";
+const takipSrc = readFileSync("takip-sistem.js", "utf8");
+t("Veli Özetleri alt sekmesinde 'Aylık Veli Raporu' + PNG penceresinde ay seçici çubuğu",
+  typeof W.__veliOzetleriEkran === "function" && ozetEkran.includes("ayRaporAc()") && ozetEkran.includes("Aylık Veli Raporu") &&
+  !reg["derslerBolum"].innerHTML.includes("ayRaporAc()") && !reg["derslerBolum"].innerHTML.includes("veliHaftaAc()") &&
+  html.includes('data-alt="veli"') && html.includes("Veli Özetleri") &&
+  takipSrc.includes('alt === "veli"') && html.includes('id="ayRaporBar"'));
 api.ui.ayRaporOgr = "o1"; api.ui.ayRaporAy = "2026-12";
 api.ayRaporCiz();
 t("Seçici çubuğu: öğrenci seçimi + ay gezinme + Yazdır/PDF",

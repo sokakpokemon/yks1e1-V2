@@ -168,6 +168,7 @@
       else if (alt === "denemeler" && typeof window.__dsEkran === "function") icerik.innerHTML = window.__dsEkran();
       else if (alt === "kutuphane" && typeof window.__ktEkran === "function") icerik.innerHTML = window.__ktEkran();
       else if (alt === "raporlar" && typeof window.__rpEkran === "function") icerik.innerHTML = window.__rpEkran();
+      else if (alt === "veli" && typeof window.__veliOzetleriEkran === "function") icerik.innerHTML = window.__veliOzetleriEkran();
       else if (alt === "sinav") icerik.innerHTML = window.__sysSinavEkran();
       else if (alt === "analiz") icerik.innerHTML = window.__sysAnalizEkran();
       else if (alt === "gorusmeler") icerik.innerHTML = window.__sysGorusmelerEkran();

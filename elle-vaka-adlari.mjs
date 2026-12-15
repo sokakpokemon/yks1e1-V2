@@ -3050,7 +3050,7 @@ export const elleVakaAdlari = {
       "Aylık rapor: yalnız o ayki deneme netleri",
       "Aylık rapor: son 3 ortalama ve değişim satırı",
       "Aylık rapor: boş ayda deneme yok mesajı ve sıfır katılım",
-      "Aksiyon çubuğunda 'Aylık Veli Raporu' + PNG penceresinde ay seçici çubuğu",
+      "Veli Özetleri alt sekmesinde 'Aylık Veli Raporu' + PNG penceresinde ay seçici çubuğu",
       "Seçici çubuğu: öğrenci seçimi + ay gezinme + Yazdır/PDF",
       "Önceki ay: rapor Kasım 2026'ya geçer ve yeniden çizilir",
       "PDF: ayrı yazdırma penceresi açılır ve print çağrılır",
@@ -3085,6 +3085,7 @@ export const elleVakaAdlari = {
       "Modal açılır (içerik dolar) ve kapanır",
       "Escape: MODAL_IDLERI'de ve kapatma dalı bağlı",
       "Gönderim yok: yeni blokta fetch / XMLHttpRequest kullanılmaz",
+      "Veli Özetleri alt sekmesinde 'Haftalık Veli Özeti' kartı; Ders Planla aksiyon çubuğunda yok",
       "Ayna kopyalar: haftalık özet üç app.js + üç index.html kopyasında",
       "ks-haftalik-veli-ozeti.mjs test.mjs'te tam 1 kez"
    ],

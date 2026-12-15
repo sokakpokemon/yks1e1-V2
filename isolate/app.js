@@ -6747,8 +6747,6 @@ function renderDersler() {
     '<button onclick="gununTumunuYapildi()" title="' + esc(fmtTR(ui.filtre === "gun" ? (ui.anchor || todayKey()) : todayKey())) + ' · ' + esc(topluEtiket) + '" data-toplu-yapildi="1" class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-[12px] font-bold text-emerald-700 px-3.5 py-2 transition-colors"><i class="fa-solid fa-check-double text-emerald-500"></i><span class="hidden md:inline">' + topluEtiket + '</span></button>' +
     '<button onclick="window.print()" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-bold text-slate-600 px-3.5 py-2 transition-colors"><i class="fa-solid fa-print text-slate-400"></i><span class="hidden md:inline">Yazdır / PDF Al</span></button>' +
     '<button onclick="pngAc()" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-bold text-slate-600 px-3.5 py-2 transition-colors"><i class="fa-solid fa-image text-teal-400"></i><span class="hidden md:inline">Rapor Görseli (PNG)</span></button>' +
-    '<button onclick="veliHaftaAc()" class="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-[12px] font-bold text-indigo-700 px-3.5 py-2 transition-colors"><i class="fa-regular fa-calendar-check text-indigo-500"></i><span class="hidden md:inline">Haftalık Veli Özeti</span></button>' +
-    '<button onclick="ayRaporAc()" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-bold text-slate-600 px-3.5 py-2 transition-colors"><i class="fa-regular fa-calendar-days text-indigo-400"></i><span class="hidden md:inline">Aylık Veli Raporu</span></button>' +
     '<button onclick="waAc()" class="inline-flex items-center gap-1.5 rounded-full bg-green-500 hover:bg-green-600 text-white text-[12px] font-bold px-3.5 py-2 shadow-sm transition-colors"><i class="fa-brands fa-whatsapp"></i><span class="hidden md:inline">WhatsApp Bilgilendirmesi</span></button>' +
     '<button onclick="kopyala()" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-bold text-slate-600 px-3.5 py-2 transition-colors"><i class="fa-regular fa-copy text-slate-400"></i><span class="hidden md:inline">Listeyi Kopyala</span></button>';
 
@@ -9802,6 +9800,29 @@ window.__karneAc = function (ogrId) {
         "</div></div>" +
       rpSekmeler() +
       '<div id="rpBolum">' + icerik + "</div>" +
+      "</div>";
+  };
+
+  /* VELI-OZETLERI: Takip › Veli Özetleri alt sekmesi — Haftalık Veli Özeti ve Aylık Veli Raporu
+     kartları burada durur; butonlar mevcut modal fonksiyonlarını aynen çağırır. */
+  window.__veliOzetleriEkran = function () {
+    return '<div id="veliOzetleriKok">' +
+      '<div class="rounded-2xl border border-slate-200 bg-white p-4 md:p-5 mb-3">' +
+        '<div class="flex items-start gap-3">' +
+          '<span class="w-10 h-10 rounded-2xl bg-indigo-500 text-white flex items-center justify-center shrink-0 shadow-sm"><i class="fa-solid fa-envelope-open-text text-[16px]"></i></span>' +
+          '<div><h3 class="text-[15px] font-extrabold text-slate-900 leading-tight">Veli Özetleri</h3>' +
+          '<p class="text-[11.5px] text-slate-500 mt-0.5">Haftalık ve aylık özetleri veliye hazır mesaj veya rapor olarak üretin.</p></div>' +
+        "</div></div>" +
+      '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">' +
+        '<button type="button" data-veli-ozet="haftalik" onclick="veliHaftaAc()" class="text-left rounded-2xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 p-5 transition-colors">' +
+          '<span class="inline-flex items-center gap-2 text-[14px] font-extrabold text-indigo-700"><i class="fa-regular fa-calendar-check"></i>Haftalık Veli Özeti</span>' +
+          '<p class="mt-2 text-[12px] text-slate-600 leading-relaxed">Bu haftanın ders, ödev ve deneme özetini veliye hazır mesaj olarak üretir.</p>' +
+        '</button>' +
+        '<button type="button" data-veli-ozet="aylik" onclick="ayRaporAc()" class="text-left rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 p-5 transition-colors">' +
+          '<span class="inline-flex items-center gap-2 text-[14px] font-extrabold text-slate-800"><i class="fa-regular fa-calendar-days text-indigo-400"></i>Aylık Veli Raporu</span>' +
+          '<p class="mt-2 text-[12px] text-slate-600 leading-relaxed">Bu ayın ders katılımı ve deneme netlerini görsel rapor (PNG / PDF) olarak hazırlar.</p>' +
+        '</button>' +
+      '</div>' +
       "</div>";
   };
 

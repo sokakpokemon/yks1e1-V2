@@ -25,5 +25,6 @@ Kopyala: pano tam mesaj taslağını alır
 Modal açılır (içerik dolar) ve kapanır
 Escape: MODAL_IDLERI'de ve kapatma dalı bağlı
 Gönderim yok: yeni blokta fetch / XMLHttpRequest kullanılmaz
+Veli Özetleri alt sekmesinde 'Haftalık Veli Özeti' kartı; Ders Planla aksiyon çubuğunda yok
 Ayna kopyalar: haftalık özet üç app.js + üç index.html kopyasında
 ks-haftalik-veli-ozeti.mjs test.mjs'te tam 1 kez

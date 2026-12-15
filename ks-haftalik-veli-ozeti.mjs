@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 29) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-haftalik-veli-ozeti.mjs kosan=" + __kosan + " beklenen=25"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-haftalik-veli-ozeti.mjs:" + __kosan + ":29"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 30) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-haftalik-veli-ozeti.mjs kosan=" + __kosan + " beklenen=30"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-haftalik-veli-ozeti.mjs:" + __kosan + ":30"); } });
 /* ks-haftalik-veli-ozeti.mjs — HAFTALIK-VELI-OZETI regresyon süiti.
    Kapsam: Pazartesi–Pazar aralığı · ders katılımı sayımı · ödev sayımı (veriliş/teslim) ·
    deneme son net + son 3 ortalama · WhatsApp mesaj taslağı · öğrenci sırası ·
@@ -193,6 +193,16 @@ t("Gönderim yok: yeni blokta fetch / XMLHttpRequest kullanılmaz",
     const blok = appSrc.slice(bas, son);
     return bas > 0 && son > bas && !/fetch\s*\(|XMLHttpRequest/.test(blok);
   })());
+
+/* ---- 9b) Veli Özetleri alt sekmesi (yeni buton konumu) ---- */
+const ozetEkran = typeof W.__veliOzetleriEkran === "function" ? W.__veliOzetleriEkran() : "";
+const aksiyonBas = appSrc.indexOf("var aksiyon =");
+const aksiyonBlok = appSrc.slice(aksiyonBas, appSrc.indexOf("waAc()", aksiyonBas));
+const takipSrc = readFileSync("takip-sistem.js", "utf8");
+t("Veli Özetleri alt sekmesinde 'Haftalık Veli Özeti' kartı; Ders Planla aksiyon çubuğunda yok",
+  typeof W.__veliOzetleriEkran === "function" && ozetEkran.includes("veliHaftaAc()") && ozetEkran.includes("Haftalık Veli Özeti") &&
+  aksiyonBas > 0 && !aksiyonBlok.includes("veliHaftaAc()") && !aksiyonBlok.includes("ayRaporAc()") &&
+  html.includes('data-alt="veli"') && html.includes("Veli Özetleri") && takipSrc.includes('alt === "veli"'));
 
 /* ---- 10) Aynalar + süit kaydı ---- */
 const appKopya = ["app.js", "public/app.js", "isolate/app.js"].map(p => readFileSync(p, "utf8"));

@@ -261,6 +261,16 @@
       outline: 2px solid #14b8a6;
       outline-offset: 2px;
     }
+    #takipSecimleri {
+      flex-wrap: wrap;
+      max-width: 100%;
+    }
+    @media (max-width: 640px) {
+      #takipSecimleri .takip-alt-btn {
+        padding: 8px 12px !important;
+        font-size: 12px !important;
+      }
+    }
     .takip-icerik {
       min-height: 100px;
     }
@@ -339,6 +349,7 @@
       <button type="button" id="takip-kutuphanе" class="takip-alt-btn" data-alt="kutuphane">Kütüphane</button>
       <button type="button" id="takip-denemeler" class="takip-alt-btn" data-alt="denemeler">📈 Deneme Sınavı</button>
       <button type="button" id="takip-raporlar" class="takip-alt-btn" data-alt="raporlar">📊 Rapor Merkezi</button>
+      <button type="button" id="takip-veli" class="takip-alt-btn" data-alt="veli">✉️ Veli Özetleri</button>
     </div>
     <div id="takipIcerik" class="takip-icerik"></div>
   </section>
@@ -603,7 +614,7 @@
 <!-- ============ BİLDİRİM ============ -->
 <div id="toastAlan" role="status" aria-live="polite" aria-atomic="true" class="no-print fixed bottom-5 right-5 z-[60] flex flex-col gap-2 items-end"></div>
 
-<script src="app.js?v=e0b74199d5b4dfee"></script>
+<script src="app.js?v=608cbe75fdecad52"></script>
 
 <script>
 /* ============ TAKİP SEKME DESTEĞİ — SINIF BAZLI YOKLAMA (eklendi — mevcut fonksiyonlara dokunmaz) ============ */
@@ -2269,7 +2280,7 @@
   });
 })();
 </script>
-<script src="takip-sistem.js?v=2322bf923afb7e0d"></script>
+<script src="takip-sistem.js?v=105a64c18c89c6d5"></script>
 <!-- D67-OTOMATIK-YEDEK: D66 sarmalayıcısının EN DIŞINA kurulan IndexedDB yedek katmanı (en son yüklenir) -->
 <script src="depo-indexeddb.js?v=74e2a1d2990d26fd"></script>
 
