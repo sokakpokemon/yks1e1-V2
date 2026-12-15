@@ -96,7 +96,7 @@
   .print-goster { display:none; }
   @media print {
     body { background:#fff !important; }
-    .no-print, #pngModal, #onayModal, #waModal, #odWaModal, #ogrenciDetayModal, #veliHaftaModal, #komutPaletiModal, #toastAlan { display:none !important; }
+    .no-print, #pngModal, #onayModal, #waModal, #odWaModal, #ogrenciDetayModal, #veliHaftaModal, #komutPaletiModal, #topluAyModal, #toastAlan { display:none !important; }
     body * { visibility:hidden; }
     #yazdir, #yazdir * { visibility:visible; }
     #yazdir { position:absolute; left:0; top:0; width:100%; border:none; box-shadow:none; border-radius:0; }
@@ -611,10 +611,39 @@
   </div>
 </div>
 
+<!-- ============ TOPLU 'YAPILDI' AY SEÇİCİ + ÖNİZLEME MODALI ============ -->
+<div id="topluAyModal" role="dialog" aria-modal="true" aria-labelledby="topluAyBaslik" aria-hidden="true" tabindex="-1" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onclick="topluAyKapat()"></div>
+  <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden belir">
+    <div class="flex items-center justify-between gap-2 px-5 py-4 border-b border-slate-100 shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-9 h-9 rounded-full bg-teal-500 text-white flex items-center justify-center shrink-0"><i class="fa-regular fa-calendar-check"></i></span>
+        <div class="min-w-0">
+          <h3 id="topluAyBaslik" class="font-bold text-slate-900 text-[14px] leading-tight">Ay Seç — Toplu 'Yapıldı' İşaretle</h3>
+          <p class="text-[11px] text-slate-400 truncate">Çoklu ay seçin · yalnız Planlandı dersler işaretlenir</p>
+        </div>
+      </div>
+      <button type="button" data-otomatik-odak onclick="topluAyKapat()" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-400 shrink-0"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="topluAyIcerik" class="p-4 overflow-y-auto flex-1 min-h-0"></div>
+    <div class="mx-4 mb-3 rounded-xl border border-slate-100 bg-slate-50/80 px-3.5 py-3 shrink-0">
+      <div class="text-[10.5px] font-extrabold uppercase tracking-wide text-slate-400 mb-1.5"><i class="fa-regular fa-eye mr-1"></i>Önizleme</div>
+      <div id="topluAyOnizleme" class="max-h-32 overflow-y-auto"></div>
+    </div>
+    <div class="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-2 px-5 py-3 border-t border-slate-100 shrink-0">
+      <span class="hidden sm:inline text-[11px] text-slate-400 font-semibold"><i class="fa-solid fa-circle-info mr-1"></i>Onaydan sonra Geri Al ile eski duruma dönülebilir.</span>
+      <div class="flex items-center justify-end gap-2 shrink-0">
+        <button type="button" onclick="topluAyKapat()" class="rounded-full px-4 py-2 text-[12.5px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors whitespace-nowrap">Vazgeç</button>
+        <button type="button" id="topluAyOnayBtn" data-toplu-ay-onay="0" onclick="topluAyOnayla()" disabled class="rounded-full px-5 py-2 text-[13px] font-bold text-white shadow-sm transition-colors whitespace-nowrap bg-slate-300 cursor-not-allowed">Onayla ve İşaretle</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ============ BİLDİRİM ============ -->
 <div id="toastAlan" role="status" aria-live="polite" aria-atomic="true" class="no-print fixed bottom-5 right-5 z-[60] flex flex-col gap-2 items-end"></div>
 
-<script src="app.js?v=b4293237301011e9"></script>
+<script src="app.js?v=49d9ab78556c9959"></script>
 
 <script>
 /* ============ TAKİP SEKME DESTEĞİ — SINIF BAZLI YOKLAMA (eklendi — mevcut fonksiyonlara dokunmaz) ============ */

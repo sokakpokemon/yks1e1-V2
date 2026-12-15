@@ -74,7 +74,8 @@ export const manifest = {
   "ks-komut-paleti.mjs": 27, /* KOMUT-PALETI: Ctrl/Cmd+K · bulanık modal · öğrenci/öğretmen/ders/ödev araması · boş aramada son 3 işlem · yönlendirme · Escape · üç kopya · süit kaydı */
   "ks-tema-sinif-filtre.mjs": 32, /* TEMA-SINIF-FILTRE: karanlık tema · sınıf filtresi (liste + devamsızlık) · öğretmen notu kalıcılığı · ok tuşu seçimi · kısayol ipucu · grafik tema renkleri · veli özeti/aylık rapor sınıf filtresi · üç kopya · süit kaydı */
   "ks-risk-radari.mjs": 25, /* RISK-RADARI: 3 kural (devamsızlık · ödev · net düşüşü) · 4 haftalık pencere · boş durum · rozetler · Detay/Mesaj (+ wa.me URL üretimi) · riske özel mesaj metni (3) · son mesaj rozeti · sınıf filtresi · neden sayısına göre sıralama · tek kez toast · kart yerleşimi */
-  "ks-gun-filtre.mjs": 56 /* GUN-FILTRE: çoklu gün seçimi · sayaç · Hafta pili · Dün/Bugün/Yarın sınır geçişi · toplu işaretleme · tek günde tarihli tablo · öğretmen gizleme · aylık→gün · mobil şerit */
+  "ks-gun-filtre.mjs": 56, /* GUN-FILTRE: çoklu gün seçimi · sayaç · Hafta pili · Dün/Bugün/Yarın sınır geçişi · toplu işaretleme · tek günde tarihli tablo · öğretmen gizleme · aylık→gün · mobil şerit */
+  "ks-toplu-yapildi.mjs": 47 /* TOPLU-YAPILDI: kapsam menüsü · koruma kuralı · toast + Geri Al · ay çoklu seçim/kısayollar · ay önizleme sayıları */
 };
 
 /* Süit içi yardımcı: kosan sayacını manifest ile KENDİ sunar.

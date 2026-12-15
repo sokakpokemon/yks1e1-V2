@@ -64,16 +64,63 @@ test.describe("haftalık görünüm gün filtresi", () => {
     const yarinPil = page.locator(`[data-gun-pil="${isoGun(yarin)}"]`);
     await expect(yarinPil).toContainText(gunAdlari[yarin.getDay()]);
 
-    /* Seçim varken toplu işaretleme etiketi seçili günlere çalışır. */
+    /* Seçim varken toplu işaretleme butonu kapsam menüsünü açar; "Seçili günler" seçili günlere çalışır. */
     const toplu = page.locator('[data-toplu-yapildi="1"]');
     await expect(toplu).toContainText("Seçili Günlerin Tüm Derslerini Yapıldı İşaretle");
     await toplu.click();
-    await expect(page.locator("#toastAlan")).toContainText(/yapıldı olarak işaretlendi|İşaretlenecek ders yok/);
+    await expect(page.locator('[data-toplu-menu="1"]')).toBeVisible();
+    await page.locator('[data-toplu-kapsam="secili"]').click();
+    await expect(page.locator("#toastAlan")).toContainText(/Seçili günler \d+ ders 'Yapıldı' işaretlendi|Seçili günler için işaretlenecek ders yok/);
 
     /* Seçimi temizle: etiket günlük ifadeye döner. */
     await page.locator("[data-hafta-pil]").click();
     await page.locator("[data-hafta-pil]").click();
     await expect(toplu).toContainText("Günün Tüm Derslerini Yapıldı İşaretle");
+  });
+
+  test("kapsam menüsü: Bu hafta işaretle → toast → Geri Al → dersler eski duruma döner", async ({ page }) => {
+    await page.goto("/index.html");
+
+    /* Haftalık kapsamdaki derslerin işlem öncesi durumları (aktif dönem). */
+    const durumlar = () => page.evaluate(() => {
+      const gun = todayKey();
+      const bas = addDaysKey(gun, -dowIdx(gun));
+      const son = addDaysKey(bas, 6);
+      const hedef = (typeof aktifDonemId === "function") ? aktifDonemId() : DB.aktifDonemId;
+      return (DB.dersler || []).filter((l) => l && (l.donemId || "donem-2026-2027") === hedef && l.tarih >= bas && l.tarih <= son)
+        .map((l) => ({ id: l.id, durum: l.durum, katilimDurumu: l.katilimDurumu, varMi: Object.prototype.hasOwnProperty.call(l, "katilimDurumu") }))
+        .sort((a, b) => a.id < b.id ? -1 : 1);
+    });
+    const once = await durumlar();
+    expect(once.length).toBeGreaterThan(0);
+
+    /* Kapsam menüsünü aç → Bu hafta (Pzt–Paz): onay modalı yok, işlem hemen uygulanır. */
+    await page.locator('[data-toplu-yapildi="1"]').click();
+    await expect(page.locator('[data-toplu-menu="1"]')).toBeVisible();
+    await page.locator('[data-toplu-kapsam="buhafta"]').click();
+    /* Onay/önizleme modalı açılmadı (aria-hidden=true kalır); işlem hemen uygulandı. */
+    await expect(page.locator("#onayModal")).toHaveAttribute("aria-hidden", "true");
+    await expect(page.locator("#topluAyModal")).toHaveAttribute("aria-hidden", "true");
+
+    /* Toast + Geri Al düğmesi görünür. */
+    const toast = page.locator("#toastAlan");
+    await expect(toast).toContainText(/Bu hafta \d+ ders 'Yapıldı' işaretlendi/);
+    await expect(toast.locator('[data-toast-geri-al="1"]')).toBeVisible();
+
+    /* Planlandı dersler Yapıldı oldu; Gelmedi/iptal korundu. */
+    const sonra = await durumlar();
+    const eskiPlan = once.filter((x) => x.durum !== "iptal" && x.katilimDurumu !== "katilmadi" && x.durum !== "tamamlandi" && x.katilimDurumu !== "yapildi");
+    expect(eskiPlan.length).toBeGreaterThan(0);
+    for (const e of eskiPlan) {
+      const s = sonra.find((x) => x.id === e.id);
+      expect(s.durum).toBe("tamamlandi");
+      expect(s.katilimDurumu).toBe("yapildi");
+    }
+
+    /* Geri Al: tüm dersler işlem öncesi duruma döner. */
+    await toast.locator('[data-toast-geri-al="1"]').click();
+    await expect(toast).toContainText(/Bu hafta işlemi geri alındı/);
+    expect(await durumlar()).toEqual(once);
   });
 
   test("gün seç → Tablo değiştirici → günlük ızgara tablo görünür, Liste'ye dönüş", async ({ page }) => {

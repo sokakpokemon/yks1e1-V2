@@ -1106,7 +1106,8 @@ var ui = {
   aramaMetni: "" /* DERS-ARAMA: ders tablosu arama çubuğu sorgusu (öğrenci / öğretmen / konu) */,
   veliSinif: "" /* VELI-SINIF-FILTRESI: haftalık veli özetinde sınıf süzgeci ("" = tüm sınıflar) */,
   ayRaporSinif: "" /* AYLIK-VELI-SINIF: aylık veli raporunda öğrenci listesini süzen sınıf */,
-  cizelgeKilitli: true /* CIZELGE-KILIT: haftalık öğretmen çizelgesi KİLİTLİ (varsayılan) — düzenleme yalnız kilit açıkken */
+  cizelgeKilitli: true, /* CIZELGE-KILIT: haftalık öğretmen çizelgesi KİLİTLİ (varsayılan) — düzenleme yalnız kilit açıkken */
+  topluMenuAcik: false /* TOPLU-YAPILDI: kapsam menüsü açık mı (renderDersler ile çizilir) */
 };
 /* CIZELGE-KILIT: kilit tercihi kalıcıdır (yksOto_cizelgeKilitli_v1). Kayıt yoksa varsayılan KİLİTLİ kalır;
    yalnız açıkça "0" yazılmışsa kilit açılır. Okuma try/catch içinde: localStorage'sız ortamda (test/SSR) varsayılan korunur. */
@@ -1379,8 +1380,9 @@ function dersAramaUygula(liste) {
 function aktif(liste) { return liste.filter(function (l) { return l.durum !== "iptal"; }); }
 
 // ---------- Bildirim / onay ----------
-function toast(msg, tip) {
+function toast(msg, tip, opts) {
   var alan = $("toastAlan"); if (!alan) return;
+  opts = opts || {};
   /* TOAST-TEKIL: aynı anda tek bildirim — yenisi gelince eskisi temizlenir (üst üste birikme YOK). */
   try {
     var eskiler = alan.querySelectorAll ? alan.querySelectorAll(".toast") : [];
@@ -1391,11 +1393,16 @@ function toast(msg, tip) {
   var renk = tip === "hata" ? "bg-rose-500" : (tip === "uyari" ? "bg-amber-500" : "bg-slate-900");
   var ikon = tip === "hata" ? "fa-triangle-exclamation" : (tip === "uyari" ? "fa-circle-exclamation" : "fa-circle-check");
   var t = document.createElement("div");
-  t.className = "toast flex items-center gap-2.5 text-white text-[13px] font-semibold rounded-full pl-3.5 pr-5 py-2.5 shadow-lg max-w-xs " + renk;
-  t.innerHTML = '<i class="fa-solid ' + ikon + '"></i><span>' + esc(msg) + "</span>";
+  var geriAlBtn = opts.geriAl ? '<button type="button" data-toast-geri-al="1" onclick="topluGeriAl()" class="ml-1 rounded-full bg-white/15 hover:bg-white/25 px-2.5 py-1 text-[12px] font-extrabold text-white whitespace-nowrap transition-colors">Geri Al</button>' : "";
+  t.className = "toast flex items-center gap-2.5 text-white text-[13px] font-semibold rounded-full pl-3.5 " + (opts.geriAl ? "pr-2" : "pr-5") + " py-2.5 shadow-lg max-w-xs " + renk;
+  t.innerHTML = '<i class="fa-solid ' + ikon + '"></i><span>' + esc(msg) + "</span>" + geriAlBtn;
   alan.appendChild(t);
-  /* TOAST-SURE: bildirim 3 saniye sonra kendiliğinden kaybolur. */
-  setTimeout(function () { t.style.transition = "opacity .3s"; t.style.opacity = "0"; setTimeout(function () { if (t.remove) t.remove(); }, 300); }, 2700);
+  /* TOAST-SURE: normal bildirim 3 saniye; Geri Al'lı bildirim 12 saniye görünür kalır. */
+  if (opts.geriAl) {
+    setTimeout(function () { t.style.transition = "opacity .3s"; t.style.opacity = "0"; setTimeout(function () { if (t.remove) t.remove(); }, 300); }, 12000);
+  } else {
+    setTimeout(function () { t.style.transition = "opacity .3s"; t.style.opacity = "0"; setTimeout(function () { if (t.remove) t.remove(); }, 300); }, 2700);
+  }
 }
 function onayAc(opts, cb) {
   onayCb = cb;
@@ -1424,7 +1431,7 @@ function onayOnayla() { var cb = onayCb; onayKapat(); if (cb) cb(); }
    - Tab / Shift+Tab odak modalın içinde döner.
    - Escape: onay ve PNG penceresi kapanır; WhatsApp penceresi KAPANMAZ (D64 kuralı). */
 var __modalSonOdak = {};
-var MODAL_IDLERI = ["onayModal", "waModal", "pngModal", "ogrenciDetayModal", "odWaModal", "veliHaftaModal", "komutPaletiModal"];
+var MODAL_IDLERI = ["onayModal", "waModal", "pngModal", "ogrenciDetayModal", "odWaModal", "veliHaftaModal", "komutPaletiModal", "topluAyModal"];
 function modalOdakElemanlari(el) {
   if (!el || !el.querySelectorAll) return [];
   var sec = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
@@ -1463,6 +1470,7 @@ function modalEscapeKapat(id) {
   if (id === "odWaModal") { if (typeof window.__odWaKapat === "function") window.__odWaKapat(); return; }
   if (id === "veliHaftaModal") { if (typeof veliHaftaKapat === "function") veliHaftaKapat(); return; }
   if (id === "komutPaletiModal") { if (typeof komutPaletiKapat === "function") komutPaletiKapat(); return; }
+  if (id === "topluAyModal") { if (typeof topluAyKapat === "function") topluAyKapat(); return; }
 }
 if (typeof document !== "undefined" && document.addEventListener) {
   document.addEventListener("keydown", function (e) {
@@ -6354,24 +6362,288 @@ function durumBirlesikTik(id, secim) {
   toast(secim === "yapildi" ? "Ders yapıldı olarak işaretlendi ✓" : secim === "gelmedi" ? "Öğrenci gelmedi olarak işaretlendi." : "Ders planlandı olarak işaretlendi.");
   yenile(); /* saveDB + liste/kart tazeleme tek kapıdan */
 }
-/* Günün tüm İŞARETLENMEMİŞ derslerini "yapildi" yapar; katilmadi ve iptal KORUNUR, başka güne dokunulmaz. */
-function gununTumunuYapildi() {
-  var hedefler = [];
-  if (ui.filtre === "gun") hedefler = [ui.anchor || todayKey()];
-  else {
-    hedefler = gunSecimDizisi();
-    if (!hedefler.length) hedefler = [todayKey()];
+/* ===== TOPLU-YAPILDI: kapsam menüsü · koruma kuralı · toast + Geri Al · ay seçici =====
+   Kapsam türleri: "gun" (gün listesi) | "ay" (YYYY-MM listesi).
+   Koruma kuralı: YALNIZ durumBirlesik(l) === "planlandi" → Yapıldı. Yapıldı, Öğrenci Gelmedi
+   ve eski iptal kayıtları ASLA ezilmez. Gün kapsamı aktif dönemle sınırlıdır; ay kapsamı
+   seçilen aylardaki tüm dönem kayıtlarını bulur (aktif dönem dışı ayda ders varsa işaretlenir). */
+var topluGeriAlState = null; /* { kayitlar: [{ id, ref, durumVardi, durum, katilimVardi, katilimDurumu }], etiket } */
+var topluSonToast = null;     /* { mesaj, geriAl } — son toplu işlem bildirimi (test/erişim) */
+var topluAySecim = [];        /* ay seçici: seçili YYYY-MM anahtarları (sıralı, benzersiz) */
+function ayKeyGecerli(a) {
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(String(a == null ? "" : a));
+}
+function ayEtiket(a) {
+  var s = String(a == null ? "" : a);
+  if (!ayKeyGecerli(s)) return s;
+  return AYLAR[Number(s.slice(5, 7)) - 1] + " " + s.slice(0, 4);
+}
+function ayEkle(a, n) {
+  var s = String(a == null ? "" : a);
+  if (!ayKeyGecerli(s)) return "";
+  var d = new Date(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1 + (Number(n) || 0), 1, 12, 0, 0);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+}
+function ayAralik(ilk, son) {
+  var out = [];
+  if (!ayKeyGecerli(ilk) || !ayKeyGecerli(son) || ilk > son) return out;
+  var a = ilk, guvenlik = 0;
+  while (a <= son && guvenlik < 240) { out.push(a); a = ayEkle(a, 1); guvenlik++; }
+  return out;
+}
+/* Tüm arşivdeki ders ayları + son 12 ay (boş aylar da seçilebilir; uyarı önizlemede çıkar). */
+function topluAylarTum() {
+  var set = {};
+  (Array.isArray(DB.dersler) ? DB.dersler : []).forEach(function (l) {
+    if (l && typeof l === "object" && tarihKeyGecerli(l.tarih)) set[String(l.tarih).slice(0, 7)] = 1;
+  });
+  var bugunAy = todayKey().slice(0, 7);
+  for (var i = 0; i < 12; i++) set[ayEkle(bugunAy, -i)] = 1;
+  return Object.keys(set).sort();
+}
+/* Aktif dönemde ders bulunan aylar (Tüm dönem kısayolu). */
+function topluAktifDonemAylari() {
+  var set = {};
+  aktifDonemKayitlari(Array.isArray(DB.dersler) ? DB.dersler : []).forEach(function (l) {
+    if (l && typeof l === "object" && tarihKeyGecerli(l.tarih)) set[String(l.tarih).slice(0, 7)] = 1;
+  });
+  return Object.keys(set).sort();
+}
+/* Son 3 ay: içinde bulunulan ay + önceki 2 ay. */
+function topluSon3Ay() {
+  var b = todayKey().slice(0, 7);
+  return [ayEkle(b, -2), ayEkle(b, -1), b];
+}
+/* Tüm dönem: aktif dönemin ders bulunan tüm ayları. */
+function topluTumDonemAylar() {
+  return topluAktifDonemAylari();
+}
+/* Bu dönem: aktif dönemin ilk ders ayından bugünün ayına kadar (gelecek aylar hariç). */
+function topluBuDonemAylar() {
+  var bugunAy = todayKey().slice(0, 7);
+  var aktif = topluAktifDonemAylari().filter(function (a) { return a <= bugunAy; });
+  return aktif.length ? ayAralik(aktif[0], bugunAy) : [];
+}
+function topluBugunKapsam() {
+  return { tip: "gun", gunler: [todayKey()], etiket: "Bugün" };
+}
+/* Seçili günler: mevcut çoklu seçim; seçim yoksa bugün. Gün filtresinde anchor günü. */
+function topluSeciliKapsam() {
+  var secili = ui.filtre === "gun" ? [] : gunSecimDizisi();
+  var gunler;
+  var etiket = "Bugün";
+  if (ui.filtre === "gun") { gunler = [ui.anchor || todayKey()]; etiket = "Seçili günler"; }
+  else if (secili.length) { gunler = secili.slice(); etiket = "Seçili günler"; }
+  else { gunler = [todayKey()]; }
+  return { tip: "gun", gunler: gunler, etiket: etiket };
+}
+function topluHaftaKapsam(offset) {
+  var ofs = Number(offset) || 0;
+  var bas = addDaysKey(haftaBaslangiciD(todayKey()), ofs * 7);
+  var gunler = [];
+  for (var i = 0; i < 7; i++) gunler.push(addDaysKey(bas, i));
+  return { tip: "gun", gunler: gunler, etiket: ofs === 0 ? "Bu hafta" : "Geçen hafta", baslangic: bas };
+}
+function topluAyKapsam(aylar, etiket) {
+  var temiz = [];
+  (aylar || []).forEach(function (a) { if (ayKeyGecerli(a) && temiz.indexOf(a) < 0) temiz.push(a); });
+  temiz.sort();
+  return { tip: "ay", aylar: temiz, etiket: etiket || (temiz.length === 1 ? ayEtiket(temiz[0]) : "Seçilen aylar") };
+}
+function topluKapsamKayitlari(kapsam) {
+  var dersler = Array.isArray(DB.dersler) ? DB.dersler : [];
+  if (!kapsam) return [];
+  if (kapsam.tip === "ay") {
+    var aylar = kapsam.aylar || [];
+    return dersler.filter(function (l) {
+      return l && typeof l === "object" && tarihKeyGecerli(l.tarih) && aylar.indexOf(String(l.tarih).slice(0, 7)) >= 0;
+    });
   }
-  var n = 0;
-  aktifDonemKayitlari(DB.dersler).forEach(function (l) {
-    if (!l || hedefler.indexOf(l.tarih) < 0 || l.durum === "iptal") return;
-    if (katilimDurumu(l) != null) return; /* yalnız İŞARETLENMEMİŞLER — yapildi/katilmadi korunur */
+  var gunler = kapsam.gunler || [];
+  return aktifDonemKayitlari(dersler).filter(function (l) {
+    return l && typeof l === "object" && l.tarih && gunler.indexOf(l.tarih) >= 0;
+  });
+}
+function topluKapsamSayim(kapsam) {
+  var kayitlar = topluKapsamKayitlari(kapsam);
+  var say = { toplam: kayitlar.length, isaretlenecek: 0, zaten: 0, korunacak: 0 };
+  kayitlar.forEach(function (l) {
+    var d = durumBirlesik(l);
+    if (d === "planlandi") say.isaretlenecek++;
+    else if (d === "yapildi") say.zaten++;
+    else say.korunacak++;
+  });
+  return say;
+}
+/* Ay bazında önizleme sayıları: X işaretlenecek · Y zaten işaretli · Z korunacak (Gelmedi/iptal). */
+function topluAySayimlari(aylar) {
+  var sonuc = { toplam: { toplam: 0, isaretlenecek: 0, zaten: 0, korunacak: 0 }, aylar: {} };
+  (aylar || []).forEach(function (a) {
+    if (!ayKeyGecerli(a)) return;
+    sonuc.aylar[a] = { toplam: 0, isaretlenecek: 0, zaten: 0, korunacak: 0 };
+  });
+  (Array.isArray(DB.dersler) ? DB.dersler : []).forEach(function (l) {
+    if (!l || typeof l !== "object" || !tarihKeyGecerli(l.tarih)) return;
+    var a = String(l.tarih).slice(0, 7);
+    if (!sonuc.aylar[a]) return;
+    var d = durumBirlesik(l);
+    var k = d === "planlandi" ? "isaretlenecek" : d === "yapildi" ? "zaten" : "korunacak";
+    sonuc.aylar[a].toplam++; sonuc.aylar[a][k]++;
+    sonuc.toplam.toplam++; sonuc.toplam[k]++;
+  });
+  return sonuc;
+}
+function topluToastGoster(mesaj, geriAlVar, tip) {
+  topluSonToast = { mesaj: mesaj, geriAl: !!geriAlVar };
+  toast(mesaj, tip || (geriAlVar ? undefined : "uyari"), geriAlVar ? { geriAl: true } : null);
+}
+/* Tek uygulama kapısı: yalnız Planlandı → Yapıldı; diğer durumlara dokunmaz. */
+function topluKapsamUygula(kapsam) {
+  var hedef = topluKapsamKayitlari(kapsam);
+  var degisen = [];
+  hedef.forEach(function (l) {
+    if (durumBirlesik(l) !== "planlandi") return;
+    degisen.push({
+      id: l.id, ref: l,
+      durumVardi: Object.prototype.hasOwnProperty.call(l, "durum"), durum: l.durum,
+      katilimVardi: Object.prototype.hasOwnProperty.call(l, "katilimDurumu"), katilimDurumu: l.katilimDurumu
+    });
     l.durum = "tamamlandi";
     l.katilimDurumu = "yapildi";
+  });
+  ui.topluMenuAcik = false;
+  if (!degisen.length) {
+    topluGeriAlState = null;
+    renderDersler();
+    topluToastGoster((kapsam && kapsam.etiket ? kapsam.etiket + " için " : "") + "işaretlenecek ders yok.", false, "uyari");
+    return 0;
+  }
+  topluGeriAlState = { kayitlar: degisen, etiket: (kapsam && kapsam.etiket) || "Toplu işlem", zaman: Date.now() };
+  var mesaj = topluGeriAlState.etiket + " " + degisen.length + " ders 'Yapıldı' işaretlendi";
+  yenile();
+  topluToastGoster(mesaj, true);
+  return degisen.length;
+}
+function topluGeriAl() {
+  var st = topluGeriAlState;
+  if (!st || !Array.isArray(st.kayitlar) || !st.kayitlar.length) {
+    topluToastGoster("Geri alınacak işlem yok.", false, "uyari");
+    return false;
+  }
+  var n = 0;
+  st.kayitlar.forEach(function (k) {
+    var l = (k.ref && DB.dersler.indexOf(k.ref) >= 0) ? k.ref : (DB.dersler || []).find(function (x) { return x && x.id === k.id; });
+    if (!l) return;
+    if (k.durumVardi) l.durum = k.durum; else delete l.durum;
+    if (k.katilimVardi) l.katilimDurumu = k.katilimDurumu; else delete l.katilimDurumu;
     n++;
   });
-  toast(n ? n + " ders yapıldı olarak işaretlendi ✓" : "İşaretlenecek ders yok.", n ? undefined : "uyari");
+  topluGeriAlState = null;
   yenile();
+  topluToastGoster(st.etiket + " işlemi geri alındı (" + n + " ders eski durumuna döndü).", false);
+  return true;
+}
+function topluMenuAc() {
+  ui.topluMenuAcik = !ui.topluMenuAcik;
+  renderDersler();
+}
+/* Kapsam seçimi: ay dışındaki tüm kapsamlar onay modalı AÇMADAN hemen uygulanır. */
+function topluKapsamSec(kapsamAdi) {
+  if (kapsamAdi === "ay") { topluAyAc(); return; }
+  var kapsam = null;
+  if (kapsamAdi === "bugun") kapsam = topluBugunKapsam();
+  else if (kapsamAdi === "secili") kapsam = topluSeciliKapsam();
+  else if (kapsamAdi === "buhafta") kapsam = topluHaftaKapsam(0);
+  else if (kapsamAdi === "gecenhafta") kapsam = topluHaftaKapsam(-1);
+  else if (kapsamAdi === "buay") kapsam = topluAyKapsam([todayKey().slice(0, 7)], "Bu ay");
+  if (!kapsam) return null;
+  return topluKapsamUygula(kapsam);
+}
+/* Eski çağrı sözleşmesi: seçili günler varsa onlara, yoksa bugüne (gun filtresinde anchor günü). */
+function gununTumunuYapildi() {
+  return topluKapsamUygula(topluSeciliKapsam());
+}
+function topluAyAc() {
+  ui.topluMenuAcik = false;
+  topluAySecim = [];
+  renderDersler();
+  topluAyCiz();
+  var m = $("topluAyModal");
+  if (m) m.classList.remove("hidden");
+  modalAcildi("topluAyModal");
+}
+function topluAyKapat() {
+  modalKapandi("topluAyModal");
+  var m = $("topluAyModal");
+  if (m) m.classList.add("hidden");
+}
+function topluAySec(ay) {
+  if (!ayKeyGecerli(ay)) return;
+  var i = topluAySecim.indexOf(ay);
+  if (i >= 0) topluAySecim.splice(i, 1); else topluAySecim.push(ay);
+  topluAySecim.sort();
+  topluAyCiz();
+}
+function topluAyKisayol(tip) {
+  if (tip === "son3") topluAySecim = topluSon3Ay();
+  else if (tip === "tum") topluAySecim = topluTumDonemAylar();
+  else if (tip === "bu") topluAySecim = topluBuDonemAylar();
+  else return;
+  topluAySecim = topluAySecim.filter(function (a, i, arr) { return ayKeyGecerli(a) && arr.indexOf(a) === i; }).sort();
+  topluAyCiz();
+}
+function topluAyCiz() {
+  var tumAylar = topluAylarTum().slice().sort().reverse(); /* yeni → eski */
+  var html = '<div class="flex flex-wrap items-center gap-1.5 mb-3" data-toplu-ay-kisayollar="1">' +
+    '<span class="text-[11px] font-extrabold text-slate-400 uppercase tracking-wide mr-1">Hızlı seçim</span>' +
+    '<button type="button" data-toplu-ay-kisayol="son3" onclick="topluAyKisayol(\'son3\')" class="rounded-full border border-teal-200 bg-teal-50 hover:bg-teal-100 text-teal-700 px-3 py-1.5 text-[11.5px] font-bold transition-colors">Son 3 ay</button>' +
+    '<button type="button" data-toplu-ay-kisayol="tum" onclick="topluAyKisayol(\'tum\')" class="rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 px-3 py-1.5 text-[11.5px] font-bold transition-colors">Tüm dönem</button>' +
+    '<button type="button" data-toplu-ay-kisayol="bu" onclick="topluAyKisayol(\'bu\')" class="rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 px-3 py-1.5 text-[11.5px] font-bold transition-colors">Bu dönem</button>' +
+  '</div>' +
+  '<div class="grid grid-cols-2 sm:grid-cols-3 gap-2" data-toplu-aylar="1">';
+  tumAylar.forEach(function (a) {
+    var sec = topluAySecim.indexOf(a) >= 0;
+    html += '<button type="button" data-toplu-ay="' + a + '" aria-pressed="' + (sec ? "true" : "false") + '" onclick="topluAySec(\'' + a + '\')" class="rounded-xl border px-3 py-2 text-[12px] font-bold transition-colors text-center ' + (sec ? "border-teal-500 bg-teal-500 text-white shadow-sm" : "border-slate-200 bg-white text-slate-600 hover:border-teal-300 hover:text-teal-700") + '">' + esc(ayEtiket(a)) + '</button>';
+  });
+  html += '</div>';
+  var icEl = $("topluAyIcerik");
+  if (icEl) icEl.innerHTML = html;
+
+  var sayim = topluAySayimlari(topluAySecim);
+  var oniz = "";
+  if (!topluAySecim.length) {
+    oniz = '<p data-toplu-ay-bos="1" class="text-[12px] text-slate-400 font-semibold">Ay seçin — seçilen ayların özeti burada görünür.</p>';
+  } else if (!sayim.toplam.toplam) {
+    oniz = '<p data-toplu-ay-bos="1" class="text-[12px] font-bold text-amber-600"><i class="fa-solid fa-circle-exclamation mr-1"></i>Bu aylarda ders bulunamadı.</p>';
+  } else {
+    oniz = '<div class="space-y-1">';
+    topluAySecim.forEach(function (a) {
+      var s = sayim.aylar[a] || { toplam: 0, isaretlenecek: 0, zaten: 0, korunacak: 0 };
+      oniz += '<div data-toplu-ay-onizleme="' + a + '" class="text-[12px] text-slate-600">' + esc(ayEtiket(a)) + ': ' + s.isaretlenecek + ' ders işaretlenecek · ' + s.zaten + ' zaten işaretli atlanacak · ' + s.korunacak + ' korunacak (Gelmedi/iptal)</div>';
+    });
+    oniz += '<div data-toplu-ay-toplam="1" class="text-[12.5px] font-extrabold text-slate-800 pt-1 border-t border-slate-100">Toplam: ' + sayim.toplam.isaretlenecek + ' ders işaretlenecek · ' + sayim.toplam.zaten + ' zaten işaretli atlanacak · ' + sayim.toplam.korunacak + ' korunacak (Gelmedi/iptal)</div>';
+    oniz += '</div>';
+  }
+  var onEl = $("topluAyOnizleme");
+  if (onEl) onEl.innerHTML = oniz;
+  var btn = $("topluAyOnayBtn");
+  if (btn) {
+    var pasif = !topluAySecim.length || sayim.toplam.isaretlenecek < 1;
+    btn.disabled = pasif;
+    btn.textContent = "Onayla ve İşaretle";
+    btn.className = "rounded-full px-5 py-2 text-[13px] font-bold text-white shadow-sm transition-colors " + (pasif ? "bg-slate-300 cursor-not-allowed" : "bg-teal-500 hover:bg-teal-600");
+    btn.setAttribute("data-toplu-ay-onay", pasif ? "0" : "1");
+  }
+}
+function topluAyOnayla() {
+  if (!topluAySecim.length) { topluToastGoster("Ay seçin.", false, "uyari"); return false; }
+  var sayim = topluAySayimlari(topluAySecim);
+  if (!sayim.toplam.toplam) { topluToastGoster("Bu aylarda ders bulunamadı.", false, "uyari"); return false; }
+  if (sayim.toplam.isaretlenecek < 1) { topluToastGoster("Seçilen aylarda işaretlenecek ders yok.", false, "uyari"); return false; }
+  var aylar = topluAySecim.slice();
+  var kapsam = topluAyKapsam(aylar, aylar.length === 1 ? ayEtiket(aylar[0]) : "Seçilen aylar");
+  topluAyKapat();
+  return topluKapsamUygula(kapsam) > 0;
 }
 function katilimOzetVerisi(gun) {
   gun = gun || todayKey();
@@ -6744,8 +7016,23 @@ function renderDersler() {
 
   var topluSecimVar = ui.filtre !== "gun" && gunSecimDizisi().length > 0;
   var topluEtiket = topluSecimVar ? "Seçili Günlerin Tüm Derslerini Yapıldı İşaretle" : "Günün Tüm Derslerini Yapıldı İşaretle";
+  var topluMenuHTML = "";
+  if (ui.topluMenuAcik) {
+    topluMenuHTML = '<div data-toplu-menu="1" role="menu" aria-label="Toplu işaretleme kapsamı" class="no-print px-5 py-3 border-b border-slate-100 bg-emerald-50/50">' +
+      '<div class="flex flex-wrap items-center gap-1.5">' +
+        '<span class="text-[11px] font-extrabold text-emerald-700 uppercase tracking-wide mr-1"><i class="fa-solid fa-layer-group mr-1"></i>Kapsam</span>' +
+        '<button type="button" role="menuitem" data-toplu-kapsam="bugun" onclick="topluKapsamSec(\'bugun\')" class="rounded-full border border-emerald-200 bg-white hover:bg-emerald-100 text-emerald-700 px-3 py-1.5 text-[11.5px] font-bold transition-colors">Bugün</button>' +
+        '<button type="button" role="menuitem" data-toplu-kapsam="secili" onclick="topluKapsamSec(\'secili\')" class="rounded-full border border-emerald-200 bg-white hover:bg-emerald-100 text-emerald-700 px-3 py-1.5 text-[11.5px] font-bold transition-colors">Seçili günler' + (topluSecimVar ? ' <span class="ml-1 text-[10px] font-extrabold text-emerald-500">(' + gunSecimDizisi().length + ')</span>' : '') + '</button>' +
+        '<button type="button" role="menuitem" data-toplu-kapsam="buhafta" onclick="topluKapsamSec(\'buhafta\')" class="rounded-full border border-emerald-200 bg-white hover:bg-emerald-100 text-emerald-700 px-3 py-1.5 text-[11.5px] font-bold transition-colors">Bu hafta (Pzt–Paz)</button>' +
+        '<button type="button" role="menuitem" data-toplu-kapsam="gecenhafta" onclick="topluKapsamSec(\'gecenhafta\')" class="rounded-full border border-emerald-200 bg-white hover:bg-emerald-100 text-emerald-700 px-3 py-1.5 text-[11.5px] font-bold transition-colors">Geçen hafta</button>' +
+        '<button type="button" role="menuitem" data-toplu-kapsam="buay" onclick="topluKapsamSec(\'buay\')" class="rounded-full border border-emerald-200 bg-white hover:bg-emerald-100 text-emerald-700 px-3 py-1.5 text-[11.5px] font-bold transition-colors">Bu ay</button>' +
+        '<button type="button" role="menuitem" data-toplu-kapsam="ay" onclick="topluKapsamSec(\'ay\')" class="rounded-full border border-teal-300 bg-teal-50 hover:bg-teal-100 text-teal-700 px-3 py-1.5 text-[11.5px] font-bold transition-colors"><i class="fa-regular fa-calendar mr-1"></i>Ay seç…</button>' +
+      '</div>' +
+      '<p class="text-[10.5px] text-emerald-700/70 font-semibold mt-1.5 mb-0">Yalnız Planlandı dersler Yapıldı olur; Öğrenci Gelmedi ve iptal kayıtları korunur.</p>' +
+    '</div>';
+  }
   var aksiyon =
-    '<button onclick="gununTumunuYapildi()" title="' + esc(fmtTR(ui.filtre === "gun" ? (ui.anchor || todayKey()) : todayKey())) + ' · ' + esc(topluEtiket) + '" data-toplu-yapildi="1" class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-[12px] font-bold text-emerald-700 px-3.5 py-2 transition-colors"><i class="fa-solid fa-check-double text-emerald-500"></i><span class="hidden md:inline">' + topluEtiket + '</span></button>' +
+    '<button type="button" onclick="topluMenuAc()" aria-haspopup="menu" aria-expanded="' + (ui.topluMenuAcik ? "true" : "false") + '" title="' + esc(fmtTR(ui.filtre === "gun" ? (ui.anchor || todayKey()) : todayKey())) + ' · Toplu işaretleme kapsamını seç" data-toplu-yapildi="1" class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-[12px] font-bold text-emerald-700 px-3.5 py-2 transition-colors"><i class="fa-solid fa-check-double text-emerald-500"></i><span class="hidden md:inline">' + topluEtiket + '</span><i class="fa-solid fa-chevron-down text-[9px] opacity-70"></i></button>' +
     '<button onclick="window.print()" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-bold text-slate-600 px-3.5 py-2 transition-colors"><i class="fa-solid fa-print text-slate-400"></i><span class="hidden md:inline">Yazdır / PDF Al</span></button>' +
     '<button onclick="pngAc()" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[12px] font-bold text-slate-600 px-3.5 py-2 transition-colors"><i class="fa-solid fa-image text-teal-400"></i><span class="hidden md:inline">Rapor Görseli (PNG)</span></button>' +
     '<button onclick="waAc()" class="inline-flex items-center gap-1.5 rounded-full bg-green-500 hover:bg-green-600 text-white text-[12px] font-bold px-3.5 py-2 shadow-sm transition-colors"><i class="fa-brands fa-whatsapp"></i><span class="hidden md:inline">WhatsApp Bilgilendirmesi</span></button>' +
@@ -6900,6 +7187,7 @@ function renderDersler() {
         (ogrSecici && !tekGun ? '<div class="flex items-center gap-2 mt-2 flex-wrap">' + ogrSecici + '</div>' : '') +
         '<div class="flex items-center gap-2 flex-wrap">' + aksiyon + "</div>" +
       "</div>" +
+      topluMenuHTML +
       (gunModu ? "" : '<div class="no-print px-5 pb-4">' + aramaKutu + "</div>") +
       '<div id="yazdir" class="bg-white">' +
         ksRaporHTML() +
