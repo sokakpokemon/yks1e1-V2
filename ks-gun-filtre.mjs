@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 52) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-gun-filtre.mjs kosan=" + __kosan + " beklenen=52"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-gun-filtre.mjs:" + __kosan + ":52"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 56) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-gun-filtre.mjs kosan=" + __kosan + " beklenen=56"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-gun-filtre.mjs:" + __kosan + ":56"); } });
 /* ks-gun-filtre.mjs — HAFTALIK GÖRÜNÜM GÜN FİLTRESİ regresyon süiti.
    Kapsam: çoklu gün seçimi (piller aç/kapa) · sayaç · Hafta pili (tümü / temizle) ·
    Dün/Bugün/Yarın kısayolları ve hafta sınırı geçişi · toplu işaretleme (seçili günler /
@@ -46,11 +46,11 @@ console.log("=== ks-gun-filtre — Haftalık Görünüm gün filtresi ===");
 
 let api;
 try {
-  api = new Function(scripts + "\nreturn { DB, ui, todayKey, addDaysKey, haftaBaslangiciD, gunSec, gunKisayolGit, gunSecimDizisi, gunGorunumSec, gununTumunuYapildi, renderDersler, setFiltre, takvimGunSec, takvimGorunum, navGit, fmtTR, aktifDonemId }; \n")();
+  api = new Function(scripts + "\nreturn { DB, ui, todayKey, addDaysKey, haftaBaslangiciD, gunSec, gunKisayolGit, gunSecimDizisi, gunGorunumSec, gununTumunuYapildi, renderDersler, setFiltre, takvimGunSec, takvimGorunum, navGit, fmtTR, aktifDonemId, gunlukTablo, haftalikOgrtTablo }; \n")();
 } catch (e) {
   console.log("  ✗ boot hatasız → " + e.message); fail = 1; process.exit(1);
 }
-const { DB, ui, todayKey, addDaysKey, haftaBaslangiciD, gunSec, gunKisayolGit, gunSecimDizisi, gunGorunumSec, gununTumunuYapildi, renderDersler, setFiltre, takvimGunSec, takvimGorunum, navGit, fmtTR, aktifDonemId } = api;
+const { DB, ui, todayKey, addDaysKey, haftaBaslangiciD, gunSec, gunKisayolGit, gunSecimDizisi, gunGorunumSec, gununTumunuYapildi, renderDersler, setFiltre, takvimGunSec, takvimGorunum, navGit, fmtTR, aktifDonemId, gunlukTablo, haftalikOgrtTablo } = api;
 const D = aktifDonemId();
 const BUGUN = todayKey();
 const P0 = haftaBaslangiciD("2030-01-07"); /* uzak gelecekte sabit bir hafta (Pzt) */
@@ -251,7 +251,30 @@ t("mobil: kısayol satırı flex-nowrap + overflow-x-auto ve butonlar shrink-0",
   (bolumHTML().match(/<button[^>]*data-gun-kisayol-gun="[^"]+"[^>]*>/g) || []).length === 3 &&
   (bolumHTML().match(/<button[^>]*data-gun-kisayol-gun="[^"]+"[^>]*>/g) || []).every(s => s.includes("shrink-0") && s.includes("whitespace-nowrap")));
 
-/* ---- 12) Süit kaydı ---- */
+/* ---- 12) Kapalı öğretmen satırlarının gizlenmesi ---- */
+var TUM_KODLAR = ["1","2","3","4","5","6","7","8","9","10","11"];
+var kapaliOgr = DB.ogretmenler.find(function (t) { return t.ad === "FATMA KURT"; });
+var bosOgr = DB.ogretmenler.find(function (t) { return t.ad === "BELGİN ÇOLAK"; });
+var dersliOgr = DB.ogretmenler[0];
+DB.ekDersler = [];
+DB.ogretmenler.forEach(function (t) {
+  t.avail = { sinif: {}, musait: TUM_KODLAR.map(function (no) { return "2-" + no; }) }; /* Çarşamba tüm slotlar Kapalı */
+});
+bosOgr.avail = { sinif: {}, musait: TUM_KODLAR.filter(function (no) { return no !== "1"; }).map(function (no) { return "2-" + no; }) }; /* slot 1 açık → Boş */
+DB.dersler = [dersYap("k-2", P2, "09:40", { ogretmenId: dersliOgr.id, ogretmenAd: dersliOgr.ad })];
+var gunKapaliHTML = gunlukTablo(P2);
+t("tüm slotları kapalı öğretmen satırı günlük ızgarada çizilmez", !gunKapaliHTML.includes("FATMA KURT") && gunKapaliHTML.includes(dersliOgr.ad));
+t("'Boş' etiketli müsait öğretmen satırı çizilir", gunKapaliHTML.includes("BELGİN ÇOLAK") && gunKapaliHTML.includes(">Boş</span>"));
+DB.dersler = [];
+DB.ogretmenler.forEach(function (t) { t.avail = { sinif: {}, musait: TUM_KODLAR.map(function (no) { return "2-" + no; }) }; });
+var gunBosHTML = gunlukTablo(P2);
+t("tüm öğretmenler kapalıysa günlük ızgarada boş durum mesajı çıkar", gunBosHTML.includes("Bu gün için aktif öğretmen yok") && !gunBosHTML.includes("<table"));
+ui.filtre = "hafta"; ui.anchor = P0; ui.haftalikOgrtId = kapaliOgr.id;
+var haftaKapaliHTML = haftalikOgrtTablo();
+t("haftalık öğretmen çizelgesinde tüm slotları kapalı gün satırı çizilmez", !haftaKapaliHTML.includes(">Çarşamba<") && haftaKapaliHTML.includes(">Pazartesi<"));
+ui.haftalikOgrtId = null;
+
+/* ---- 13) Süit kaydı ---- */
 const tm = readFileSync("test.mjs", "utf8");
 t("ks-gun-filtre.mjs test.mjs'te tam 1 kez", (tm.match(/ks-gun-filtre\.mjs/g) || []).length === 1);
 

@@ -3231,6 +3231,10 @@ export const elleVakaAdlari = {
       "mobil: gün pilleri flex-nowrap + overflow-x-auto kapsayıcıda",
       "mobil: gün pilleri shrink-0 + whitespace-nowrap",
       "mobil: kısayol satırı flex-nowrap + overflow-x-auto ve butonlar shrink-0",
+      "tüm slotları kapalı öğretmen satırı günlük ızgarada çizilmez",
+      "'Boş' etiketli müsait öğretmen satırı çizilir",
+      "tüm öğretmenler kapalıysa günlük ızgarada boş durum mesajı çıkar",
+      "haftalık öğretmen çizelgesinde tüm slotları kapalı gün satırı çizilmez",
       "ks-gun-filtre.mjs test.mjs'te tam 1 kez"
    ]
 };

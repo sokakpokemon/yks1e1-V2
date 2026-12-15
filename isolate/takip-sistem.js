@@ -5782,6 +5782,27 @@ window.__sysAnalizAra = function() {
         '<span class="text-[11px] text-slate-300 select-none">+</span></td>';
     }
 
+    /* KAPALI-OGRT-GIZLE: o gün Mola dışındaki TÜM slotları Kapalı (Pazar dahil) ve dersi/sınıf dersi yoksa true. */
+    function tumSlotKapaliMi(t, gi, tarih) {
+      var av = (t && t.avail) || {};
+      var sinif = (av.sinif && typeof av.sinif === "object" && !Array.isArray(av.sinif)) ? av.sinif : {};
+      var musait = Array.isArray(av.musait) ? av.musait : [];
+      var kodlar = Array.isArray(window.KISA_KOD) ? window.KISA_KOD : [];
+      var hepsiKapali = kodlar.length > 0 && kodlar.every(function (s) {
+        var key = gi + "-" + s.no;
+        if (Object.prototype.hasOwnProperty.call(sinif, key)) return false;
+        return gi === 6 || musait.indexOf(key) >= 0;
+      });
+      if (!hepsiKapali) return false;
+      var db2 = window.DB || {};
+      var dersVar = (Array.isArray(db2.dersler) ? db2.dersler : []).some(function (l) {
+        return l.tarih === tarih && l.durum !== "iptal" && (l.ogretmenId === t.id || (l.ogretmenAd || "") === t.ad);
+      }) || (Array.isArray(db2.ekDersler) ? db2.ekDersler : []).some(function (l) {
+        return l.tarih === tarih && l.durum !== "iptal" && (l.ogretmenId === t.id || (l.ogretmenAd || "") === t.ad);
+      });
+      return !dersVar;
+    }
+
     function bosGunTabloHTML(hedefTarih) {
       var db = window.DB;
       var u = window.ui;
@@ -5792,7 +5813,15 @@ window.__sysAnalizAra = function() {
 
       var ogretmenler = db.ogretmenler.filter(function (t) { return t && t.ad; });
       ogretmenler.sort(function (a, b) { return String(a.ad).localeCompare(String(b.ad), "tr"); });
+      /* KAPALI-OGRT-GIZLE: tüm slotları Kapalı ve dersi olmayan öğretmen satırı çizilmez. */
+      ogretmenler = ogretmenler.filter(function (t) { return !tumSlotKapaliMi(t, gi, tarih); });
       var slotlar = slotListesi();
+
+      if (!ogretmenler.length) {
+        return '<div class="rounded-2xl border border-slate-200 overflow-hidden mb-4 bg-white">' +
+          '<div class="text-center py-3 border-b-2 border-slate-200 bg-slate-50"><h3 class="text-[16px] font-black text-slate-800 tracking-wide uppercase">' + escY(gunKisa(tarih)) + '</h3></div>' +
+          '<div class="py-12 text-center"><p class="text-[13px] font-semibold text-slate-500">Bu gün için aktif öğretmen yok</p><p class="text-[11.5px] text-slate-400 mt-1">Tüm öğretmenlerin saatleri Kapalı.</p></div></div>';
+      }
 
       var html = '<div class="rounded-2xl border border-slate-200 overflow-hidden mb-4 bg-white">' +
         '<div class="text-center py-3 border-b-2 border-slate-200 bg-slate-50">' +

@@ -101,6 +101,29 @@ test.describe("haftalık görünüm gün filtresi", () => {
     await expect(page.locator('[data-gun-izgara="1"]')).toHaveCount(0);
   });
 
+  test("gün seç → Tablo → tüm slotları kapalı öğretmenin adı DOM'da yok", async ({ page }) => {
+    await page.goto("/index.html");
+
+    /* İlk gün (Pazartesi) seçilecek: FATMA KURT'un o günkü derslerini kaldır,
+       tüm saat slotlarını Kapalı yap ve Sınıf Dersi kayıtlarını temizle. */
+    const gun = await page.locator("[data-gun-pil]").nth(0).getAttribute("data-gun-pil");
+    await page.evaluate((gunKey) => {
+      DB.dersler = DB.dersler.filter((l) => !(l.ogretmenAd === "FATMA KURT" && l.tarih === gunKey));
+      DB.ekDersler = (DB.ekDersler || []).filter((l) => !(l.ogretmenAd === "FATMA KURT" && l.tarih === gunKey));
+      const t = DB.ogretmenler.find((x) => x.ad === "FATMA KURT");
+      t.avail = { sinif: {}, musait: KISA_KOD.map((s) => dowIdx(gunKey) + "-" + s.no) };
+      saveDB();
+      renderDersler();
+    }, gun);
+
+    await page.locator("[data-gun-pil]").nth(0).click();
+    await page.locator('[data-gun-gorunum-btn="tablo"]').click();
+    const izgara = page.locator('[data-gun-izgara="1"]');
+    await expect(izgara).toBeVisible();
+    await expect(izgara.locator("table").first()).toBeVisible();
+    await expect(izgara).not.toContainText("FATMA KURT");
+  });
+
   test("aylık görünümden güne geçiş kısayolları ve pilleri gizler, günü açar", async ({ page }) => {
     await page.goto("/index.html");
 

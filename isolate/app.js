@@ -5944,6 +5944,24 @@ function sinifChipHTML(sinifAd) {
     '<div class="text-[8px] font-bold text-rose-700 leading-tight truncate whitespace-nowrap">' + esc((sinifAd || "Sınıf").substring(0, 14)) + '</div></div>';
 }
 
+/* KAPALI-OGRT-GIZLE: bir öğretmenin o gün Mola dışındaki TÜM saat slotları Kapalı
+   (avail.musait'te) ve Sınıf Dersi yoksa true döner.
+   Ders var/yok kontrolü çağırandadır (dersi olan öğretmen her zaman görünür). */
+function ogrtTumSlotlariKapaliGun(t, di) {
+  if (!t || !KISA_KOD.length) return false;
+  var av = t.avail || {};
+  var musait = Array.isArray(av.musait) ? av.musait : [];
+  var sinif = (av.sinif && typeof av.sinif === "object") ? av.sinif : {};
+  return KISA_KOD.every(function (slot) {
+    var key = di + "-" + slot.no;
+    if (Object.prototype.hasOwnProperty.call(sinif, key)) return false; /* Sınıf Dersi → Kapalı değil */
+    return musait.indexOf(key) >= 0;
+  });
+}
+function ogrtTumSlotlariKapaliMi(t, gunKey) {
+  return ogrtTumSlotlariKapaliGun(t, dowIdx(gunKey));
+}
+
 function haftalikOgrtTablo() {
   var ogrtId = ui.haftalikOgrtId;
   if (!ogrtId) return "";
@@ -6003,6 +6021,16 @@ function haftalikOgrtTablo() {
     var gunAd = gunAdlari[g];
     var isPazar = g === 6;
     var bg = g % 2 === 0 ? "bg-white" : "bg-slate-50/50";
+
+    /* KAPALI-OGRT-GIZLE: o gün Mola dışı tüm slotlar Kapalı ve ders/ek ders/sınıf dersi yoksa gün satırı çizilmez. */
+    var gunAktifH = false; /* KAPALI-OGRT-GIZLE */
+    for (var hi0 = 0; hi0 < HAFTA_SLOTLARI.length; hi0++) { /* KAPALI-OGRT-GIZLE */
+      var slotH0 = HAFTA_SLOTLARI[hi0]; /* KAPALI-OGRT-GIZLE */
+      if (slotH0.mola) continue; /* KAPALI-OGRT-GIZLE */
+      var key0 = g + "-" + slotH0.no; /* KAPALI-OGRT-GIZLE */
+      if (dersMap[key0] || ekMap[key0] || (avail.sinif && Object.prototype.hasOwnProperty.call(avail.sinif, key0))) { gunAktifH = true; break; } /* KAPALI-OGRT-GIZLE */
+    } /* KAPALI-OGRT-GIZLE */
+    if (!gunAktifH && ogrtTumSlotlariKapaliGun(t, g)) continue; /* KAPALI-OGRT-GIZLE */
 
     satirlar += '<tr class="border-b border-slate-100 ' + bg + '">';
     satirlar += '<td class="px-3 py-2 border-r border-slate-100 text-[11.5px] font-bold text-slate-600 whitespace-nowrap" style="min-width:100px">' + gunAd + '</td>';
@@ -6501,6 +6529,7 @@ function gunlukTablo() {
     DB.ogretmenler.forEach(function (t) {
       if (!t || !t.id) return;
       if (ogrtIdMap[t.ad] === t.id || Object.keys(ogrtIdMap).some(function (k) { return ogrtIdMap[k] === t.id; })) return; /* o gün dersi VAR — eklenmez */
+      if (ogrtTumSlotlariKapaliMi(t, gunKey)) return; /* KAPALI-OGRT-GIZLE: tüm slotlar Kapalı — satır çizilmez */
       var uygunVar = false;
       KISA_KOD.forEach(function (slot) {
         if (uygunVar) return;
@@ -6515,6 +6544,13 @@ function gunlukTablo() {
     });
   }
   if (!ogrtSirasi.length) {
+    /* KAPALI-OGRT-GIZLE: tüm öğretmenlerin o gün Mola dışı tüm slotları Kapalıysa boş durum mesajı. */
+    var aktifOgrtVar = DB.ogretmenler.some(function (t) { return t && t.ad && !ogrtTumSlotlariKapaliMi(t, gunKey); });
+    if (!aktifOgrtVar) {
+      return '<div class="rounded-2xl border border-slate-100 overflow-hidden mb-4 bg-white">' +
+        '<div class="text-center py-3 border-b border-slate-100 bg-slate-50"><h3 class="text-[15px] font-black text-slate-800 uppercase tracking-wide">' + gunAdi + '</h3></div>' +
+        '<div class="py-12 text-center"><p class="text-[13px] font-semibold text-slate-500">Bu gün için aktif öğretmen yok</p><p class="text-[11.5px] text-slate-400 mt-1">Tüm öğretmenlerin saatleri Kapalı.</p></div></div>';
+    }
     return '<div class="rounded-2xl border border-slate-100 overflow-hidden mb-4 bg-white">' +
       '<div class="text-center py-3 border-b border-slate-100 bg-slate-50"><h3 class="text-[15px] font-black text-slate-800 uppercase tracking-wide">' + gunAdi + '</h3></div>' +
       '<div class="py-12 text-center"><div class="text-3xl mb-2">\u{1F5D3}\uFE0F</div><p class="text-[13px] font-semibold text-slate-500">' + gunAdi + ' günü birebir ders yok</p><p class="text-[11.5px] text-slate-400 mt-1">Bu güne ders planlanmamış.</p></div></div>';

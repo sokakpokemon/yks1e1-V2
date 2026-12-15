@@ -75,5 +75,5 @@ export const elleManifest = {
   "ks-komut-paleti.mjs": 27, /* KOMUT-PALETI: elle sayım (kısayol · modal · dört arama türü · son 3 işlem · sıra/markup · dört yönlendirme · Escape · üç kopya · süit kaydı) */
   "ks-tema-sinif-filtre.mjs": 32, /* TEMA-SINIF-FILTRE: elle sayım (tema 6 · sınıf filtresi 6 · klavye 6 · not kalıcılığı 3 · ipucu 3 · grafik 4 · veli/aylık sınıf 3 · üç kopya 1) */
   "ks-risk-radari.mjs": 25, /* RISK-RADARI: elle sayım (boş durum 3 · devamsızlık 3 · ödev 3 · net 3 · çoklu+aksiyon 2 · Mesaj URL 1 · risk mesajı 3 · son mesaj rozeti 1 · sınıf filtresi 1 · sıralama 1 · toast 2 · kart 1) */
-  "ks-gun-filtre.mjs": 52 /* GUN-FILTRE: elle sayım (boot 1 · varsayılan 1 · çoklu seçim 6 · Hafta pili 3 · tablo 4 · görünüm değiştirici 8 · öğretmen 2 · kısayol görünürlük 3 · Dün/Bugün/Yarın 7 · toplu işaretleme 8 · aylık→gün 3 · filtre 2 · mobil 3 · süit 1 = 52) */
+  "ks-gun-filtre.mjs": 56 /* GUN-FILTRE: elle sayım (boot 1 · varsayılan 1 · çoklu seçim 6 · Hafta pili 3 · tablo 4 · görünüm değiştirici 8 · öğretmen 2 · kısayol görünürlük 3 · Dün/Bugün/Yarın 7 · toplu işaretleme 8 · aylık→gün 3 · filtre 2 · mobil 3 · süit 1 = 52) */
 };
