@@ -1697,7 +1697,7 @@ var kartlar =
   if (sirali.length === 0) {
     donutIcerik = '<div class="flex flex-col items-center justify-center text-center py-8"><div class="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center text-slate-300 text-2xl mb-3"><i class="fa-solid fa-chart-pie"></i></div><p class="text-[12px] text-slate-400 font-medium">Bu dönemde ders yok.<br>İlk dersinizi planlayın.</p></div>';
   } else {
-    var lej = '<div class="flex-1 min-w-0 space-y-2">';
+    var lej = '<div class="flex-1 min-w-0 w-full space-y-2">';
     sirali.forEach(function (d) {
       var D = DERS[d.id];
       lej += '<div class="flex items-center justify-between gap-2 text-[12px] py-1 border-b border-slate-50 last:border-0">' +
@@ -1706,7 +1706,8 @@ var kartlar =
         '<span class="text-slate-400 font-medium whitespace-nowrap" style="font-variant-numeric:tabular-nums">' + d.adet + ' saat</span></div>';
     });
     lej += "</div>";
-    donutIcerik = '<div class="flex items-center gap-5">' +
+    /* MOBIL-DONUT: 320px'te donut ve lejant yan yana sığmaz; sm altında alt alta dizilir */
+    donutIcerik = '<div class="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-5 w-full min-w-0">' +
       '<div class="relative w-40 h-40 shrink-0 mx-auto"><canvas id="donutCanvas" class="w-full h-full"></canvas>' +
       '<div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none"><div class="text-[26px] font-extrabold text-slate-900 leading-none" style="font-variant-numeric:tabular-nums">' + toplam + "</div>" +
       '<div class="text-[11px] text-slate-400 font-semibold mt-1">toplam ders</div></div></div>' + lej + "</div>";
@@ -1723,9 +1724,9 @@ var kartlar =
     '<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-4">' +
       '<div class="xl:col-span-8 min-w-0">' +
         '<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">' + kartlar + "</div>" + riskPanosu + "</div>" +
-      '<div class="kart p-5 xl:col-span-4 flex flex-col"><div class="flex items-start justify-between gap-3 flex-wrap"><div><h3 class="text-[13px] font-bold text-slate-900">En Çok Birebir Ders Yazılan Dersler</h3><p class="text-[11px] text-slate-400 font-medium mt-0.5">' + donemAdi() + " dağılımı</p></div>" +
+      '<div class="kart p-5 xl:col-span-4 flex flex-col min-w-0"><div class="flex items-start justify-between gap-3 flex-wrap"><div><h3 class="text-[13px] font-bold text-slate-900">En Çok Birebir Ders Yazılan Dersler</h3><p class="text-[11px] text-slate-400 font-medium mt-0.5">' + donemAdi() + " dağılımı</p></div>" +
         '<span class="text-[11px] font-bold text-teal-600 bg-teal-50 border border-teal-100 rounded-full px-2.5 py-1 whitespace-nowrap"><i class="fa-regular fa-clock mr-1"></i>' + pencereAdi() + "</span></div>" +
-        '<div class="mt-4 flex-1 flex items-center">' + donutIcerik + "</div></div>" +
+        '<div class="mt-4 flex-1 flex items-center w-full min-w-0">' + donutIcerik + "</div></div>" +
     "</div>";
   drawDonut(sirali);
 }
