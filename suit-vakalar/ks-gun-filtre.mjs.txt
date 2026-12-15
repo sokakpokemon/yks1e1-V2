@@ -13,6 +13,14 @@ seçili günlerin dersleri tarih sırasıyla tek tabloda (p0 önce, p1 sonra)
 seçili günlerin dışındaki dersler tabloda yok (p2 g5 yok)
 standart tablo yapısı korunur: Tarih sütunu (ekran + PDF = 2 başlık)
 tek gün seçiminde de tarihli standart tablo gösterilir (grid değil)
+haftalık görünümde Liste | Tablo değiştirici var, varsayılan Liste seçili
+Tablo seçimi: günlük ızgara görünür, ekran listesi gizli
+Tablo seçimi localStorage'a kaydedilir (yksOto_gunGorunum_v1=tablo)
+çoklu seçimde Tablo: her gün için ayrı ızgara (2 ızgara)
+Liste seçimi: tarihli liste tablosu geri gelir, ızgara gizlenir
+Liste seçimi localStorage'a kaydedilir (yksOto_gunGorunum_v1=liste)
+filtre gun: Tablo tercihi açıkken bile günlük ızgara görünür, değiştirici yok
+aylık görünümde gün görünüm değiştirici yok
 seçim yokken öğretmen seçici/çizelge görünür
 seçim varken haftalık öğretmen çizelgesi gizlenir
 Dün/Bugün/Yarın kısayolları haftalık görünümde var

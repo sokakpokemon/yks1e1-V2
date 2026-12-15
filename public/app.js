@@ -1101,6 +1101,7 @@ var ui = {
   sayfa: 1 /* DERS-LISTE-SAYFALAMA: ders tablosu geçerli sayfa (1 tabanlı) */,
   gunSecim: null /* GUN-FILTRE: tek seçili gün (geriye dönük uyum) */,
   gunSecimler: [] /* GUN-FILTRE: çoklu seçili günler (tarih dizisi) */,
+  gunGorunum: "liste" /* GUN-GORUNUM: haftalık gün görünümü — "liste" (tarihli tablo) | "tablo" (öğretmen × saat ızgarası) */,
   sayfaBoyut: 20 /* DERS-LISTE-SAYFALAMA: sayfa başına kayıt (9999 = Tümünü Göster) */,
   aramaMetni: "" /* DERS-ARAMA: ders tablosu arama çubuğu sorgusu (öğrenci / öğretmen / konu) */,
   veliSinif: "" /* VELI-SINIF-FILTRESI: haftalık veli özetinde sınıf süzgeci ("" = tüm sınıflar) */,
@@ -1113,6 +1114,14 @@ var ui = {
   try {
     var _ckHam = localStorage.getItem("yksOto_cizelgeKilitli_v1");
     if (_ckHam !== null && _ckHam !== "") ui.cizelgeKilitli = _ckHam !== "0";
+  } catch (e) {}
+})();
+/* GUN-GORUNUM: Liste | Tablo tercihi kalıcıdır (yksOto_gunGorunum_v1). Kayıt yoksa varsayılan Liste'dir;
+   yalnız açıkça "tablo" yazılmışsa ızgara (öğretmen × saat) görünümü açılır. */
+var GUN_GORUNUM_KEY = "yksOto_gunGorunum_v1";
+(function () {
+  try {
+    if (localStorage.getItem(GUN_GORUNUM_KEY) === "tablo") ui.gunGorunum = "tablo";
   } catch (e) {}
 })();
 
@@ -1312,6 +1321,13 @@ function gunSecimYaz(dizi) {
   arr.sort();
   ui.gunSecimler = arr;
   ui.gunSecim = arr.length === 1 ? arr[0] : null;
+}
+/* GUN-GORUNUM: Liste | Tablo değiştiricinin tek yazma kapısı — tercih localStorage'da kalıcıdır. */
+function gunGorunumSec(g) {
+  ui.gunGorunum = g === "tablo" ? "tablo" : "liste";
+  try { localStorage.setItem(GUN_GORUNUM_KEY, ui.gunGorunum); } catch (e) {}
+  ui.sayfa = 1;
+  renderDersler();
 }
 function haftaGunleri() {
   var p = pencere(); var out = [];
@@ -6435,7 +6451,9 @@ function birebirHucreHTML(ders, ogrenci, ogrenciAd, sinif, durumRenk) {
 }
 
 function gunlukTablo() {
-  var gunKey = ui.gunSecim || ui.anchor;
+  /* GUN-GORUNUM: isteğe bağlı gün anahtarı (arguments[0]) — çoklu gün Tablo görünümünde
+     her gün kendi ızgarasını çizer; parametre yoksa eski davranış (gunSecim || anchor) korunur. */
+  var gunKey = arguments[0] || ui.gunSecim || ui.anchor;
   var gun = new Date(gunKey + "T12:00:00");
   var gunAdlari = ["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"];
   var gunAdi = gunAdlari[gun.getDay()];
@@ -6767,6 +6785,23 @@ function renderDersler() {
 
   var gunModu = ui.filtre === "gun";
   var tekGun = gunModu || gunFiltreAktif;
+  /* GUN-GORUNUM: haftalık görünümde Liste (tarihli tablo) ↔ Tablo (öğretmen × saat ızgarası).
+     filtre === "gun" (aylık takvimden gün) bu değiştiriciden bağımsızdır: her zaman ızgardır. */
+  var gunTabloModu = ui.filtre === "hafta" && ui.gunGorunum === "tablo";
+  var listeGorunur = !gunModu && !gunTabloModu;
+  var gunGorunumToggle = "";
+  if (ui.filtre === "hafta") {
+    var tabloAktif = ui.gunGorunum === "tablo";
+    gunGorunumToggle = '<div class="no-print inline-flex rounded-full bg-slate-100 p-0.5" role="group" aria-label="Gün görünümü" data-gun-gorunum="1" style="display:inline-flex;align-items:center;flex-wrap:nowrap">' +
+      '<button type="button" onclick="gunGorunumSec(\'liste\')" data-gun-gorunum-btn="liste" aria-pressed="' + (!tabloAktif ? "true" : "false") + '" class="shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[11.5px] font-bold transition-colors ' + (!tabloAktif ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700") + '" style="flex-shrink:0;white-space:nowrap"><i class="fa-solid fa-list-ul mr-1"></i>Liste</button>' +
+      '<button type="button" onclick="gunGorunumSec(\'tablo\')" data-gun-gorunum-btn="tablo" aria-pressed="' + (tabloAktif ? "true" : "false") + '" class="shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[11.5px] font-bold transition-colors ' + (tabloAktif ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700") + '" style="flex-shrink:0;white-space:nowrap"><i class="fa-solid fa-table-cells mr-1"></i>Tablo</button>' +
+    '</div>';
+  }
+  var gunTabloHTML = "";
+  if (gunTabloModu) {
+    var tabloGunleri = seciliGunler.length ? seciliGunler : haftaGunleri();
+    gunTabloHTML = '<div data-gun-izgara="1">' + tabloGunleri.map(function (g) { return gunlukTablo(g); }).join("") + '</div>';
+  }
   /* AYLIK-TAKVIM: görünüm değiştirici — haftalık (liste) ↔ aylık (ızgara). */
   var haftaAktif = ui.filtre === "hafta" || ui.filtre === "gun";
   var ayAktif = ui.filtre === "ay";
@@ -6841,18 +6876,21 @@ function renderDersler() {
         "</div>" +
         '<div class="print-goster px-6 py-3"><div class="border-b-2 border-slate-200"></div></div>' +
         (gunChips ? gunChips : "") +
+        (gunGorunumToggle ? '<div class="no-print flex items-center gap-2 px-5 pb-3" data-gun-gorunum-bar="1">' + gunGorunumToggle + '</div>' : "") +
         (ui.filtre === "ay" ? ayTakvimHTML() : "") +
-        (gunModu ? gunlukTablo() : "") +
+        (gunModu ? gunlukTablo() : gunTabloHTML) +
         (ui.haftalikOgrtId && !tekGun ? haftalikOgrtTablo() : "") +
         (gunModu ? "" : 
+      (listeGorunur ?
       /* EKRAN TABLOSU: yalnız sayfa dilimi · sticky başlık · print'te gizli (tam liste ayrı basılır) */
       /* MOBIL-SUTUN: min-w-[980px] yalnız md+ ekranda; telefonda tablo daralıp gizlenen sütunlarla birlikte sığar/az kaydırır */
-      '<div class="max-h-[70vh] overflow-auto print:hidden">' +
+      '<div class="max-h-[70vh] overflow-auto print:hidden" data-gun-liste="1">' +
           '<table class="w-full text-left border-collapse md:min-w-[980px]">' +
             tabloBaslikHTML(false) +
             "<tbody>" + satirlar + "</tbody>" +
           "</table>" +
-        "</div>" +
+        "</div>"
+      : "") +
         /* PDF / YAZDIRMA TABLOSU: tüm filtrelenmiş liste (sayfadan bağımsız), ekranda gizli */
         '<div class="hidden print:block">' +
           '<table class="w-full text-left border-collapse">' +
@@ -6860,8 +6898,8 @@ function renderDersler() {
             "<tbody>" + pdfSatirlar + "</tbody>" +
           "</table>" +
         "</div>" +
-        /* SAYFALAMA + SAYFA BOYUTU ÇUBUĞU (print'te gizli) */
-        '<div class="no-print flex flex-wrap items-center justify-between gap-4 px-5 py-4 border-t border-slate-100 bg-white">' +
+        /* SAYFALAMA + SAYFA BOYUTU ÇUBUĞU (print'te gizli; Tablo modunda gizli) */
+        (listeGorunur ? '<div class="no-print flex flex-wrap items-center justify-between gap-4 px-5 py-4 border-t border-slate-100 bg-white">' +
           '<div class="flex items-center gap-3">' +
             '<span class="text-[11px] font-semibold text-slate-400">' + kayitYazi + '</span>' +
             '<select onchange="ui.sayfaBoyut=parseInt(this.value); ui.sayfa=1; renderDersler();" class="text-[11px] font-bold text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 outline-none">' +
@@ -6876,7 +6914,8 @@ function renderDersler() {
             '<span class="text-[12px] font-bold px-3 text-slate-700">' + ui.sayfa + ' / ' + toplamSayfa + '</span>' +
             '<button onclick="sayfaGit(1)" ' + (ui.sayfa === toplamSayfa ? "disabled" : "") + ' class="w-8 h-8 flex items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-30 transition"><i class="fa-solid fa-chevron-right text-xs"></i></button>' +
           '</div>' +
-        '</div>' +
+        '</div>'
+      : "") +
         '<div class="flex flex-wrap items-center gap-2 px-5 py-3 border-t border-slate-100 text-[11px] text-slate-400 font-semibold">' +
           '<span class="no-print"><i class="fa-regular fa-calendar mr-1"></i>' + cumle + " · " + aralikYazi + "</span>" +
           '<span class="hidden print:inline">📅 ' + cumle + " · " + aralikYazi + "</span>" +

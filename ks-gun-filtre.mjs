@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 44) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-gun-filtre.mjs kosan=" + __kosan + " beklenen=44"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-gun-filtre.mjs:" + __kosan + ":44"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 52) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-gun-filtre.mjs kosan=" + __kosan + " beklenen=52"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-gun-filtre.mjs:" + __kosan + ":52"); } });
 /* ks-gun-filtre.mjs — HAFTALIK GÖRÜNÜM GÜN FİLTRESİ regresyon süiti.
    Kapsam: çoklu gün seçimi (piller aç/kapa) · sayaç · Hafta pili (tümü / temizle) ·
    Dün/Bugün/Yarın kısayolları ve hafta sınırı geçişi · toplu işaretleme (seçili günler /
@@ -46,11 +46,11 @@ console.log("=== ks-gun-filtre — Haftalık Görünüm gün filtresi ===");
 
 let api;
 try {
-  api = new Function(scripts + "\nreturn { DB, ui, todayKey, addDaysKey, haftaBaslangiciD, gunSec, gunKisayolGit, gunSecimDizisi, gununTumunuYapildi, renderDersler, setFiltre, takvimGunSec, takvimGorunum, navGit, fmtTR, aktifDonemId }; \n")();
+  api = new Function(scripts + "\nreturn { DB, ui, todayKey, addDaysKey, haftaBaslangiciD, gunSec, gunKisayolGit, gunSecimDizisi, gunGorunumSec, gununTumunuYapildi, renderDersler, setFiltre, takvimGunSec, takvimGorunum, navGit, fmtTR, aktifDonemId }; \n")();
 } catch (e) {
   console.log("  ✗ boot hatasız → " + e.message); fail = 1; process.exit(1);
 }
-const { DB, ui, todayKey, addDaysKey, haftaBaslangiciD, gunSec, gunKisayolGit, gunSecimDizisi, gununTumunuYapildi, renderDersler, setFiltre, takvimGunSec, takvimGorunum, navGit, fmtTR, aktifDonemId } = api;
+const { DB, ui, todayKey, addDaysKey, haftaBaslangiciD, gunSec, gunKisayolGit, gunSecimDizisi, gunGorunumSec, gununTumunuYapildi, renderDersler, setFiltre, takvimGunSec, takvimGorunum, navGit, fmtTR, aktifDonemId } = api;
 const D = aktifDonemId();
 const BUGUN = todayKey();
 const P0 = haftaBaslangiciD("2030-01-07"); /* uzak gelecekte sabit bir hafta (Pzt) */
@@ -128,6 +128,37 @@ gunSec(P1);
 t("tek gün seçiminde de tarihli standart tablo gösterilir (grid değil)",
   (bolumHTML().match(/>Tarih<\/th>/g) || []).length === 2 && bolumHTML().includes("waSatir('g1')") && !bolumHTML().includes("waSatir('g4')"));
 gunSec(P0); /* temizle */
+
+/* ---- 5b) Liste | Tablo görünüm değiştirici ---- */
+gunSec(P0); gunSec(P1);
+var listeBtn = (bolumHTML().match(/<button[^>]*data-gun-gorunum-btn="liste"[^>]*>/) || [""])[0];
+var tabloBtn = (bolumHTML().match(/<button[^>]*data-gun-gorunum-btn="tablo"[^>]*>/) || [""])[0];
+t("haftalık görünümde Liste | Tablo değiştirici var, varsayılan Liste seçili",
+  bolumHTML().includes('data-gun-gorunum="1"') && ui.gunGorunum === "liste" &&
+  listeBtn.includes('aria-pressed="true"') && tabloBtn.includes('aria-pressed="false"'));
+gunGorunumSec("tablo");
+t("Tablo seçimi: günlük ızgara görünür, ekran listesi gizli",
+  ui.gunGorunum === "tablo" && bolumHTML().includes('data-gun-izgara="1"') &&
+  !bolumHTML().includes('data-gun-liste="1"') && bolumHTML().includes('data-cizelge-baslik="1"'));
+t("Tablo seçimi localStorage'a kaydedilir (yksOto_gunGorunum_v1=tablo)",
+  store["yksOto_gunGorunum_v1"] === "tablo");
+t("çoklu seçimde Tablo: her gün için ayrı ızgara (2 ızgara)",
+  (bolumHTML().match(/data-cizelge-baslik="1"/g) || []).length === 2 &&
+  bolumHTML().includes(">Pazartesi</h3>") && bolumHTML().includes(">Salı</h3>"));
+gunGorunumSec("liste");
+t("Liste seçimi: tarihli liste tablosu geri gelir, ızgara gizlenir",
+  ui.gunGorunum === "liste" && bolumHTML().includes('data-gun-liste="1"') &&
+  !bolumHTML().includes('data-gun-izgara="1"') && (bolumHTML().match(/>Tarih<\/th>/g) || []).length === 2);
+t("Liste seçimi localStorage'a kaydedilir (yksOto_gunGorunum_v1=liste)",
+  store["yksOto_gunGorunum_v1"] === "liste");
+gunGorunumSec("tablo");
+takvimGunSec(P1);
+t("filtre gun: Tablo tercihi açıkken bile günlük ızgara görünür, değiştirici yok",
+  ui.filtre === "gun" && bolumHTML().includes('data-cizelge-baslik="1"') && !bolumHTML().includes('data-gun-gorunum="1"'));
+takvimGorunum("ay");
+t("aylık görünümde gün görünüm değiştirici yok",
+  ui.filtre === "ay" && !bolumHTML().includes('data-gun-gorunum="1"'));
+temizleHafta(); gunGorunumSec("liste");
 
 /* ---- 6) Öğretmen çizelgesi seçim varken gizli ---- */
 ui.haftalikOgrtId = DB.ogretmenler[0].id;

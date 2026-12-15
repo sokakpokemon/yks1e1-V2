@@ -76,6 +76,31 @@ test.describe("haftalık görünüm gün filtresi", () => {
     await expect(toplu).toContainText("Günün Tüm Derslerini Yapıldı İşaretle");
   });
 
+  test("gün seç → Tablo değiştirici → günlük ızgara tablo görünür, Liste'ye dönüş", async ({ page }) => {
+    await page.goto("/index.html");
+
+    /* Bir gün seç: haftalık görünümde Liste | Tablo değiştirici görünür, varsayılan Liste. */
+    await page.locator("[data-gun-pil]").nth(0).click();
+    const degistirici = page.locator('[data-gun-gorunum="1"]');
+    await expect(degistirici).toBeVisible();
+    await expect(page.locator('[data-gun-gorunum-btn="liste"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('[data-gun-gorunum-btn="tablo"]')).toHaveAttribute("aria-pressed", "false");
+
+    /* Tablo: seçili günün öğretmen × saat ızgarası görünür, ekran listesi gizlenir. */
+    await page.locator('[data-gun-gorunum-btn="tablo"]').click();
+    await expect(page.locator('[data-gun-gorunum-btn="tablo"]')).toHaveAttribute("aria-pressed", "true");
+    const izgara = page.locator('[data-gun-izgara="1"]');
+    await expect(izgara).toBeVisible();
+    await expect(izgara.locator("table").first()).toBeVisible();
+    await expect(page.locator('[data-gun-liste="1"]')).toHaveCount(0);
+
+    /* Liste'ye dönüş: tarihli liste tablosu geri gelir, ızgara kapanır. */
+    await page.locator('[data-gun-gorunum-btn="liste"]').click();
+    await expect(page.locator('[data-gun-gorunum-btn="liste"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('[data-gun-liste="1"]')).toBeVisible();
+    await expect(page.locator('[data-gun-izgara="1"]')).toHaveCount(0);
+  });
+
   test("aylık görünümden güne geçiş kısayolları ve pilleri gizler, günü açar", async ({ page }) => {
     await page.goto("/index.html");
 

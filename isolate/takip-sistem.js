@@ -5782,10 +5782,10 @@ window.__sysAnalizAra = function() {
         '<span class="text-[11px] text-slate-300 select-none">+</span></td>';
     }
 
-    function bosGunTabloHTML() {
+    function bosGunTabloHTML(hedefTarih) {
       var db = window.DB;
       var u = window.ui;
-      var tarih = u ? String(u.gunSecim || u.anchor || "") : "";
+      var tarih = String(hedefTarih || (u ? (u.gunSecim || u.anchor || "") : ""));
       if (!db || !Array.isArray(db.ogretmenler) || !tarih) return "";
       var gi = gunIndeksi(tarih);
       if (gi < 0) return "";
@@ -5885,7 +5885,7 @@ window.__sysAnalizAra = function() {
       /* Yalnız empty state çıktısında devreye gir: tablo İÇERMEYEN + boş gün metnini taşıyan HTML.
          Dolu gün HTML'i (<table> var) AYNEN korunur; ders konusu metni yanlış eşleşme üretmez. */
       if (typeof cikti !== "string" || cikti.indexOf("<table") >= 0 || cikti.indexOf("Bu güne ders planlanmamış") < 0) return cikti;
-      var tablo = bosGunTabloHTML();
+      var tablo = bosGunTabloHTML(arguments[0]);
       return tablo || cikti; /* öğretmen/tarih çözülemezse eski davranış korunur */
     };
     window.gunlukTablo.__bosGunSarmal = true;
