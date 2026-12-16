@@ -89,7 +89,7 @@ function boot(store) {
   globalThis.tailwind = {};
   global.Chart = function () { this.destroy = () => {}; };
   const kaynak = [appKaynak, "\n;\n", ekKaynak, "\n;\n", inlineBloklar].join("");
-  const api = new Function(kaynak + "\n  return { DB, ui, renderYonetim, yenile, saveDB, aktifDonemId, sec, yeniDonemOlustur, sablonKopyaUygula, sinifProgAktif };\n")();
+  const api = new Function(kaynak + "\n  return { DB, ui, renderYonetim, yenile, saveDB, aktifDonemId, sec, yeniDonemOlustur, sablonKopyaUygula, sablonKopyaOnayTazele, sinifProgAktif };\n")();
   return { api, REGISTRY: env.REGISTRY, BODY: env.BODY, store: env.store, flush: (ms) => new Promise((r) => setTimeout(r, ms || 0)) };
 }
 const IDS = ["donem-ui-host", "donem-secici", "yeni-donem-btn", "sablon-kopya-ui", "sablon-kopyala-btn"];
@@ -100,6 +100,11 @@ function olc(BODY) {
 }
 const ozet = (o) => "(" + IDS.map((id) => id + "=" + o[id]).join(" ") + ")";
 const besli1 = (o) => IDS.every((id) => o[id] === 1);
+const sifir1 = (o) => IDS.every((id) => o[id] === 0);
+function seciliSecenek(b, id) {
+  const m = (b.REGISTRY["yonetimBolum"].innerHTML || "").match(new RegExp('<select id="' + id + '"[\\s\\S]*?<option value="([^"]+)" selected'));
+  return m ? m[1] : null;
+}
 const secimDegeri = (REGISTRY, id) => {
   const el = REGISTRY[id];
   if (!el) return null;
@@ -142,14 +147,16 @@ const secimDegeri = (REGISTRY, id) => {
     const b = boot({});
     t("boot hatasız", !!b.api && !!b.api.DB);
     await b.flush(5);
+    b.api.sec("ayar"); await b.flush(5);
     const o = olc(b.BODY);
-    t("ilk boot sonrası beşli 1,1,1,1,1", besli1(o), ozet(o));
+    t("ilk boot sonrası Ayarlar'da beşli 1,1,1,1,1", besli1(o), ozet(o));
   }
 
   /* 5) ≥3 render sonrası yine 1,1,1,1,1 */
   {
     const b = boot({});
     await b.flush(5);
+    b.api.sec("ayar"); await b.flush(5);
     b.api.renderYonetim(); b.api.renderYonetim(); b.api.renderYonetim();
     await b.flush(5);
     const o = olc(b.BODY);
@@ -162,32 +169,33 @@ const secimDegeri = (REGISTRY, id) => {
     await b.flush(5);
     b.api.sec("ogretmen"); await b.flush(5);
     let o = olc(b.BODY);
-    t("Öğretmen sekmesi sonrası beşli 1", besli1(o), ozet(o));
+    t("Öğretmen sekmesinde dönem kartı yok (0)", sifir1(o), ozet(o));
     b.api.sec("ogrenci"); await b.flush(5);
     o = olc(b.BODY);
-    t("Öğrenci & Sınıf sekmesi sonrası beşli 1", besli1(o), ozet(o));
+    t("Öğrenci & Sınıf sekmesinde dönem kartı yok (0)", sifir1(o), ozet(o));
     b.api.sec("ekders"); await b.flush(5);
     o = olc(b.BODY);
-    t("Ek Ders sekmesi sonrası beşli 1", besli1(o), ozet(o));
+    t("Ek Ders sekmesinde dönem kartı yok (0)", sifir1(o), ozet(o));
     b.api.sec("ayar"); await b.flush(5);
     o = olc(b.BODY);
     t("Ayarlar & Yedekleme sekmesi sonrası beşli 1", besli1(o), ozet(o));
     b.api.sec("ogretmen"); await b.flush(5);
     o = olc(b.BODY);
-    t("geri dönüş (Öğretmen) sonrası beşli 1", besli1(o), ozet(o));
+    t("geri dönüş (Öğretmen) sonrasında dönem kartı yok (0)", sifir1(o), ozet(o));
   }
 
   /* 7) yb.innerHTML override'ı host'u SİLEMEZ (kardeşlik kanıtı) */
   {
     const b = boot({});
     await b.flush(5);
+    b.api.sec("ayar"); await b.flush(5);
     const host = b.REGISTRY["donem-ui-host"];
     const yb = b.REGISTRY["yonetimBolum"];
-    t("host yb'nin KARDEŞİ ( parentNode === yb.parentNode )", host && yb && host.parentNode === yb.parentNode);
+    t("host yb'nin İÇİNDE ( parentNode === yb )", !!host && !!yb && host.parentNode === yb);
     b.api.renderYonetim();
     await b.flush(5);
-    t("override sonrası host DOM'da kalıyor", b.REGISTRY["donem-ui-host"] === host);
     const o = olc(b.BODY);
+    t("renderYonetim sonrası host kart içinde yeniden kurulur (1)", o["donem-ui-host"] === 1, ozet(o));
     t("override sonrası beşli hâlâ 1", besli1(o), ozet(o));
   }
 
@@ -195,25 +203,25 @@ const secimDegeri = (REGISTRY, id) => {
   {
     const b = boot({});
     await b.flush(5);
-    b.api.sec("ekders"); await b.flush(5);
+    b.api.sec("ayar"); await b.flush(5);
     const o = olc(b.BODY);
-    t("duplicate id YOK (tümü tam 1)", besli1(o), ozet(o));
+    t("duplicate id YOK (Ayarlar'da tümü tam 1)", besli1(o), ozet(o));
   }
 
   /* 9) Dönem seçimi sekme geçişlerinde korunur */
   {
     const b = boot({});
     await b.flush(5);
+    b.api.sec("ayar"); await b.flush(5);
     b.api.yeniDonemOlustur(); await b.flush(5);
     const hedef = b.api.DB.aktifDonemId;
-    const secici = b.REGISTRY["donem-secici"];
-    if (secici) secici.value = hedef;
-    const deger1 = secimDegeri(b.REGISTRY, "donem-secici");
+    const deger1 = seciliSecenek(b, "donem-secici");
     b.api.sec("ogretmen"); await b.flush(5);
     b.api.sec("ekders"); await b.flush(5);
-    const deger2 = secimDegeri(b.REGISTRY, "donem-secici");
-    t("dönem seçimi sekme geçişlerinde korunur", deger1 === deger2, deger1 + " → " + deger2);
-    t("DB.aktifDonemId hâlâ seçilen dönem", b.api.DB.aktifDonemId === deger2, b.api.DB.aktifDonemId);
+    b.api.sec("ayar"); await b.flush(5);
+    const deger2 = seciliSecenek(b, "donem-secici");
+    t("dönem seçimi sekme geçişlerinde korunur", !!deger1 && deger1 === deger2, deger1 + " → " + deger2);
+    t("DB.aktifDonemId hâlâ seçilen dönem", b.api.DB.aktifDonemId === deger2 && b.api.DB.aktifDonemId === hedef, b.api.DB.aktifDonemId);
     t("DB.sinifProgDonemId ile uyumlu", b.api.DB.sinifProgDonemId === b.api.DB.aktifDonemId, b.api.DB.sinifProgDonemId);
     b.api.sec("ogretmen"); await b.flush(5);
   }
@@ -222,18 +230,18 @@ const secimDegeri = (REGISTRY, id) => {
   {
     const b = boot({});
     await b.flush(5);
+    b.api.sec("ayar"); await b.flush(5);
     b.api.yeniDonemOlustur(); await b.flush(5); /* ikinci dönem → şablon selectleri dolu */
     const kEl = b.REGISTRY["sablon-kaynak-donem"];
     const hEl = b.REGISTRY["sablon-hedef-donem"];
     /* gerçek DOM'da select.value = selected option'ın value'su; mock'ta seçimi açıkça atarız */
-    if (kEl && hEl) { kEl.value = b.api.DB.donemler[0].id; hEl.value = b.api.DB.donemler[b.api.DB.donemler.length - 1].id; }
-    const k1 = kEl ? kEl.value : null, h1 = hEl ? hEl.value : null;
+    if (kEl && hEl) { kEl.value = b.api.DB.donemler[0].id; hEl.value = b.api.DB.donemler[b.api.DB.donemler.length - 1].id; b.api.sablonKopyaOnayTazele(); }
+    const k1 = seciliSecenek(b, "sablon-kaynak-donem"), h1 = seciliSecenek(b, "sablon-hedef-donem");
     t("şablon selectleri gerçek dönem id'leri taşıyor", !!k1 && !!h1 && k1 !== h1, "k=" + k1 + " h=" + h1);
-    b.api.sec("ayar"); await b.flush(5);
     b.api.sec("ogrenci"); await b.flush(5);
-    const k2 = b.REGISTRY["sablon-kaynak-donem"] ? b.REGISTRY["sablon-kaynak-donem"].value : null;
-    const h2 = b.REGISTRY["sablon-hedef-donem"] ? b.REGISTRY["sablon-hedef-donem"].value : null;
-    t("şablon kaynak/hedef seçimleri sekme geçişinde korunur", k1 === k2 && h1 === h2, "k=" + k1 + "→" + k2 + " h=" + h1 + "→" + h2);
+    b.api.sec("ayar"); await b.flush(5);
+    const k2 = seciliSecenek(b, "sablon-kaynak-donem"), h2 = seciliSecenek(b, "sablon-hedef-donem");
+    t("şablon kaynak/hedef seçimleri sekme geçişinde korunur", !!k1 && k1 === k2 && h1 === h2, "k=" + k1 + "→" + k2 + " h=" + h1 + "→" + h2);
   }
 
   /* 11) Şablon kopyalama onay akışına bağlı (dolu hedef RED, LS değişmez) */
@@ -256,6 +264,7 @@ const secimDegeri = (REGISTRY, id) => {
   {
     const b = boot({});
     await b.flush(5);
+    b.api.sec("ayar"); await b.flush(5);
     b.api.yeniDonemOlustur(); await b.flush(5);
     const adet = b.api.DB.donemler.length;
     b.api.yeniDonemOlustur(); b.api.yeniDonemOlustur(); await b.flush(5);
@@ -291,7 +300,7 @@ const secimDegeri = (REGISTRY, id) => {
   {
     const b = boot({});
     await b.flush(5);
-    b.api.sec("ayar"); b.api.sec("ogretmen"); await b.flush(5);
+    b.api.sec("ayar"); await b.flush(5);
     const o = olc(b.BODY);
     t("tek #donem-ui-host (ikinci kalıcı host yok)", o["donem-ui-host"] === 1, ozet(o));
   }

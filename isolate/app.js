@@ -494,8 +494,18 @@ function aktifDonemKayitlari(dizi) {
 function sablonKopyaUIHTML(secimler) {
   secimler = secimler || {};
   var donemler = (DB && Array.isArray(DB.donemler)) ? DB.donemler : [];
-  var hedef = secimler.hedef || aktifDonemId();
-  var kaynak = secimler.kaynak || "";
+  /* SABLON-SECIM-KORUMA: seçimler önce açık argümandan, sonra mevcut DOM select'lerinden,
+     sonra ui durumundan okunur → sekme/alt sekme geçişinde seçim kaybolmaz. */
+  var domK = null, domH = null;
+  try {
+    var _dk = document.getElementById("sablon-kaynak-donem"), _dh = document.getElementById("sablon-hedef-donem");
+    if (_dk && _dk.value) domK = _dk.value;
+    if (_dh && _dh.value) domH = _dh.value;
+  } catch (eSkD) {}
+  var uiK = (typeof ui !== "undefined" && ui && ui.sablonKaynak) ? ui.sablonKaynak : "";
+  var uiH = (typeof ui !== "undefined" && ui && ui.sablonHedef) ? ui.sablonHedef : "";
+  var hedef = secimler.hedef || domH || uiH || aktifDonemId();
+  var kaynak = secimler.kaynak || domK || uiK || "";
   if (!donemler.some(function (d) { return d && d.id === hedef; })) hedef = donemler.length ? donemler[0].id : "";
   var kandidate = donemler.filter(function (d) { return d && d.id !== hedef; });
   if (!kaynak || !kandidate.some(function (d) { return d.id === kaynak; })) kaynak = kandidate.length ? kandidate[0].id : "";
@@ -504,7 +514,7 @@ function sablonKopyaUIHTML(secimler) {
       return '<option value="' + esc(d.id) + '"' + (d.id === seciliId ? " selected" : "") + ">" + esc(d.ad || d.id) + "</option>";
     }).join("");
   };
-  return '<div id="sablon-kopya-ui" class="no-print rounded-2xl border border-slate-100 bg-slate-50/70 px-3 py-2.5 mb-2">' +
+  return '<div id="sablon-kopya-ui" class="no-print">' +
     '<div class="flex flex-wrap items-center gap-2">' +
       '<span class="text-[11px] font-extrabold text-slate-400 uppercase tracking-wide whitespace-nowrap"><i class="fa-regular fa-clone mr-1"></i>Programı Sablondan Kopyala</span>' +
       '<select id="sablon-kaynak-donem" onchange="sablonKopyaOnayTazele()" class="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[12px] font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-400/40">' + opt(kaynak) + "</select>" +
@@ -523,6 +533,7 @@ function sablonKopyaOnayTazele() {
     var uyariEl = document.getElementById("sablon-kopya-uyari");
     if (!kEl || !hEl || !uyariEl) return;
     var k = kEl.value, h = hEl.value;
+    if (typeof ui !== "undefined" && ui) { ui.sablonKaynak = k || ""; ui.sablonHedef = h || ""; }
     var msg = "";
     if (!k || !h || k === h) msg = "Kaynak ve hedef dönem farklı olmalı.";
     else if (!sablonKopyaProgramBosMu(DB.sinifProgDonemler ? DB.sinifProgDonemler[h] : null)) msg = "Hedef dönem dolu — mevcut program korunur, ezme yok. Kopyalama için boş bir dönem seçin.";
@@ -557,10 +568,46 @@ function donemSecKutusuHTML() {
   /* DONEM-SECICI-UI-YAMASI: kart-içi seçici sabit kimlikli (select #donem-secici, buton #yeni-donem-btn;
      eski id'ler data-id uyumluluk takma adı). Kart İÇİ bu markup ek-ders.js override'ı selse bile
      donemHostOnar() kartın ÜSTÜNDEKİ kalıcı #donem-ui-host'u TEK kez geri getirir. */
-  return '<div id="donemSeciciKutu" class="no-print flex flex-wrap items-center gap-2 rounded-2xl border border-slate-100 bg-slate-50/70 px-3 py-2">' +
-    '<span class="text-[11px] font-extrabold text-slate-400 uppercase tracking-wide whitespace-nowrap"><i class="fa-solid fa-layer-group mr-1"></i>Dönem</span>' +
+  return '<div id="donemSeciciKutu" class="no-print flex flex-wrap items-center gap-2">' +
+    '<span class="text-[11px] font-extrabold text-slate-400 uppercase tracking-wide whitespace-nowrap"><i class="fa-solid fa-layer-group mr-1"></i>Aktif Dönem</span>' +
     '<select id="donem-secici" data-id="donemSecici" onchange="donemSec(this.value)" class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12.5px] font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-400/40 max-w-full">' + ops + "</select>" + yeniBtn +
     "</div>";
+}
+/* DONEM-YONETIMI-TASIMA: dönem seçici + yeni dönem + programı şablondan kopyalama
+   tek kart olarak Yönetim → Ayarlar alt sekmesinde (ayarTab) durur. Üst çubuktaki
+   dönem rozeti bu karta götürür. */
+function donemYonetimiKartHTML() {
+  return '<div id="donemYonetimiKart" class="lg:col-span-3 rounded-2xl border border-slate-100 p-5">' +
+    '<div class="flex items-center gap-3 mb-4">' +
+      '<span class="w-11 h-11 rounded-2xl bg-teal-100 text-teal-600 flex items-center justify-center text-lg shrink-0"><i class="fa-solid fa-layer-group"></i></span>' +
+      '<div class="min-w-0"><h4 class="text-[14px] font-bold text-slate-900">Dönem Yönetimi</h4>' +
+      '<p class="text-[12px] text-slate-500 mt-0.5">Aktif dönemi değiştirin, yeni dönem oluşturun veya sınıf programını şablondan kopyalayın.</p></div>' +
+    "</div>" +
+    '<div id="donem-ui-host" class="no-print">' +
+      donemSecKutusuHTML() +
+      '<div class="h-px bg-slate-100 my-3"></div>' +
+      sablonKopyaUIHTML({ hedef: aktifDonemId() }) +
+    "</div></div>";
+}
+function aktifDonemAdi() {
+  var hedef = aktifDonemId();
+  var liste = (typeof DB !== "undefined" && DB && Array.isArray(DB.donemler)) ? DB.donemler : [];
+  var d = liste.filter(function (x) { return x && x.id === hedef; })[0];
+  if (d && d.ad) return d.ad;
+  return DONEM_ILK_AD;
+}
+function renderDonemRozet() {
+  try {
+    var el = document.getElementById("donemRozetYazi");
+    if (el) el.textContent = aktifDonemAdi();
+  } catch (e) {}
+}
+function donemRozeteGit() {
+  sec("ayar");
+  try {
+    var k = document.getElementById("donemYonetimiKart");
+    if (k && typeof k.scrollIntoView === "function") k.scrollIntoView({ behavior: "smooth", block: "center" });
+  } catch (e) {}
 }
 /* Dönem değişimi: DB.aktifDonemId güncellenir, aktif işaretleri hizalanır, saveDB + yenile.
    Geçersiz id gelirse sessizce yoksayılır (fallback: mevcut aktif dönem aynen kalır). */
@@ -1089,6 +1136,7 @@ function seedDB() {
 // ---------- Arayüz durumu ----------
 var ui = {
   filtre: "hafta", anchor: todayKey(), sekme: "ogretmen",
+  sablonKaynak: "", sablonHedef: "" /* SABLON-SECIM-KORUMA: sekme geçişinde seçim hatırlanır */,
   editId: null, aktifIstekId: null, ogrId: null, sinifAd: null, analizAcik: false, istekFiltre: "",
   ogrArama: "" /* OGRETMEN-ARAMA: Öğretmen Tanımlama listesi arama sorgusu (ad/soyad) */,
   seciliDurum: null, seciliOgrId: null,
@@ -1517,6 +1565,7 @@ function yenile() {
   renderDersler();
   renderFormDestek();
   donemHostOnarZincir();
+  renderDonemRozet(); /* rozet aktif dönem adını gösterir */
   gunSeritTazele(); /* şerit dolu/boş noktaları ders değişiminde tazelenir */
   renderBirebirKatilimOzet(); /* D70-KATILIM: Takip kartı ders/katılım değişiminde anında tazelenir */
 }
@@ -1529,63 +1578,23 @@ function yenile() {
    Kart-içi seçici DOM'da VARSA host'u kaldırır → çift kayıt/duplicate imkânsız.
    Options'lar her yenileme akışında (donemSec/sec/yeniDonemOlustur → yenile) tazelenir. */
 function donemHostOnar() {
+  /* DONEM-YONETIMI-TASIMA: dönem kartı artık yalnız Ayarlar alt sekmesinde,
+     yonetimBolum.innerHTML içinde üretilir. Eski kardeş #donem-ui-host kalıntısı
+     varsa (kart yonetimBolum'da değilse) DOM'dan çıkarılır; yeni host kurulmaz. */
   var yb = null;
   try { yb = (typeof document !== "undefined") ? document.getElementById("yonetimBolum") : null; } catch (e0) { yb = null; }
   if (!yb) return;
-  var kartIciSecici = false;
-  try { kartIciSecici = !!(yb.innerHTML && yb.innerHTML.indexOf('id="donemSeciciKutu"') !== -1); } catch (e1) { kartIciSecici = false; }
   var host = null;
   try { host = document.getElementById("donem-ui-host"); } catch (e2) { host = null; }
-  if (kartIciSecici) {
-    /* çift kayıt önleme: host varsa DOM'dan çıkar (id kayıt defterinden düşer) */
-    if (host) { try { host.remove(); } catch (e3) {} }
-    return;
-  }
-  if (host) { donemHostTazele(host); return; } /* zaten kurulu — no-op + seçenekleri tazele */
-  try { if (typeof console !== "undefined" && console.info) console.info("[DONEM-DOM-DÜZELTMESİ] kalıcı dönem kontrolü kuruldu (#donem-ui-host)."); } catch (eK) {}
-  var kutu = null;
-  try { kutu = (typeof donemSecKutusuHTML === "function") ? donemSecKutusuHTML() : null; } catch (e4) { kutu = null; }
-  if (!kutu) return;
-  var yeni = null;
-  try { yeni = document.createElement("div"); } catch (e5) { yeni = null; }
-  if (!yeni) return;
-  yeni.id = "donem-ui-host";
-  yeni.className = "no-print mb-3";
-  yeni.innerHTML = kutu;
-  /* SABLON-KOPYA-YAMASI: "Programı Sablondan Kopyala" kartı host İÇİNE (donemSeciciKutu kardeşi) */
-  try { yeni.insertAdjacentHTML("beforeend", sablonKopyaUIHTML({ hedef: aktifDonemId() })); } catch (eSk) {}
-  try { (yb.parentNode || document.body).insertBefore(yeni, yb); } catch (e6) { try { document.body.appendChild(yeni); } catch (e7) {} }
+  if (!host) return;
+  var kartIci = false;
+  try { kartIci = !!(yb.innerHTML && yb.innerHTML.indexOf('id="donem-ui-host"') !== -1); } catch (e1) { kartIci = false; }
+  if (!kartIci) { try { host.remove(); } catch (e3) {} return; }
+  donemHostTazele(host);
 }
-/* Tazelik kuralı: host kuruluysa seçenekleri her yenilemede donemSecKutusuHTML()'den
-   tazele — yeniDonemOlustur() sonrası yeni dönem seçicide anında görünür. */
+/* Tazelik kuralı: kart yeniden çizildiğinde seçimler DOM/ui'den okunarak korunur;
+   burada yalnız uyarı satırı tazelenir. */
 function donemHostTazele(host) {
-  /* SABLON-KOPYA-YAMASI: tazelemede şablon-kopya kartının seçimleri DOM'dan okunup KORUNUR (override'da seçim kaybı yok) */
-  var sablonSecim = null;
-  try {
-    var kEl = document.getElementById("sablon-kaynak-donem"), hEl = document.getElementById("sablon-hedef-donem");
-    if (kEl && hEl && kEl.value && hEl.value) sablonSecim = { kaynak: kEl.value, hedef: hEl.value };
-  } catch (eSk0) { sablonSecim = null; }
-  try { var taze = (typeof donemSecKutusuHTML === "function") ? donemSecKutusuHTML() : null; if (taze) host.innerHTML = taze; } catch (e8) {}
-  try {
-    var sk = document.getElementById("sablon-kopya-ui");
-    if (!sk) {
-      if (typeof sablonKopyaUIHTML === "function") {
-        host.insertAdjacentHTML("beforeend", sablonKopyaUIHTML(sablonSecim || { hedef: aktifDonemId() }));
-      }
-    }
-  } catch (eSk1) {}
-  if (sablonSecim) {
-    try {
-      var k2 = document.getElementById("sablon-kaynak-donem"), h2 = document.getElementById("sablon-hedef-donem");
-      /* Veri güdümlü seçim koruma: seçenek id'leri yalnız markup'taki value="id" özniteliklerinden okunur (ada göre tahmin YOK) */
-      var secenekIds = function (el) { return String((el && el.innerHTML) || "").match(/value="([^"]+)"/g) || []; };
-      if (k2 && h2) {
-        var idler = { k: secenekIds(k2), h: secenekIds(h2) };
-        if (idler.k.indexOf('value="' + sablonSecim.kaynak + '"') !== -1) k2.value = sablonSecim.kaynak;
-        if (idler.h.indexOf('value="' + sablonSecim.hedef + '"') !== -1) h2.value = sablonSecim.hedef;
-      }
-    } catch (eSk2) {}
-  }
   try { sablonKopyaOnayTazele(); } catch (eSk3) {}
 }
 /* Zincirleme onarım: microtask (aynı tikte sonradan yazan render'dan SONRA koşar) —
@@ -1630,13 +1639,14 @@ function donemOzDenetim() {
       try { if (document.querySelectorAll) { var n = document.querySelectorAll('[id="' + id + '"]').length; if (n) return n; } } catch (e1) {}
       try { return document.getElementById(id) ? 1 : 0; } catch (e2) { return 0; }
     };
+    if (typeof ui !== "undefined" && ui && ui.sekme !== "ayar") return; /* kart yalnız Ayarlar alt sekmesinde */
     var h = sayac("donem-ui-host"), s = sayac("donem-secici"), b = sayac("yeni-donem-btn");
     var yb = null;
     try { yb = document.getElementById("yonetimBolum"); } catch (e3) { yb = null; }
     var kartIci = false;
     try { kartIci = !!(yb && yb.innerHTML && yb.innerHTML.indexOf('id="donemSeciciKutu"') !== -1); } catch (e4) { kartIci = false; }
     if ((h < 1 && !kartIci) || s < 1 || b < 1) {
-      console.error("[DONEM-DOM-SELF-CHECK] Dönem kontrolü DOM'da EKSİK: host=" + h + " secici=" + s + " buton=" + b + " kartIciSecici=" + kartIci + " — donemOnarimPlanla observer'ı ve donemHostOnar() onarımını bekliyor.");
+      console.error("[DONEM-DOM-SELF-CHECK] Dönem kontrolü DOM'da EKSİK: host=" + h + " secici=" + s + " buton=" + b + " kartIciSecici=" + kartIci + " — Ayarlar alt sekmesindeki Dönem Yönetimi kartı kontrol edilmeli.");
       return;
     }
     var ak = "";
@@ -1896,7 +1906,7 @@ function renderYonetim() {
   /* DONEM-SECICI-V2: dönem seçici yönetim kartının İÇİNE, başa gömülür — innerHTML her render'da
      yeniden yazılırken seçici de AYNI TEK kutu olarak yeniden üretilir: duplicate imkânsız,
      insertAdjacentHTML YOK (eski DOM enjeksiyon sayaçları bozulmaz), kutu asla kaybolmaz. */
-  $("yonetimBolum").innerHTML = '<div class="kart p-5">' + donemSecKutusuHTML() + '<div class="flex flex-wrap items-center justify-between gap-3 mb-5">' +
+  $("yonetimBolum").innerHTML = '<div class="kart p-5"><div class="flex flex-wrap items-center justify-between gap-3 mb-5">' +
     '<h2 class="text-[15px] font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-sliders text-slate-300"></i> Veri Yönetimi ve Program Tanımlama</h2>' + pills + "</div>" + icerik + "</div>";
 }
 
@@ -4298,6 +4308,7 @@ function ayarTab() {
     if (_sy) { var _sd = new Date(_sy); if (!isNaN(_sd.getTime())) sonYedek = _sd.toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" }); }
   } catch (e) {}
   return '<div class="grid grid-cols-1 lg:grid-cols-3 gap-4">' +
+    donemYonetimiKartHTML() +
     '<div class="lg:col-span-1 rounded-2xl border border-slate-100 p-5">' +
       '<div class="w-11 h-11 rounded-2xl bg-teal-100 text-teal-600 flex items-center justify-center text-lg mb-3"><i class="fa-solid fa-database"></i></div>' +
       '<h4 class="text-[14px] font-bold text-slate-900">Arşiv Güvenliği</h4>' +

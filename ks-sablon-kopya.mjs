@@ -323,6 +323,7 @@ function sablonOlc(BODY) {
   return { host: say("donem-ui-host"), secici: say("donem-secici"), btn: say("yeni-donem-btn"), sk: say("sablon-kopya-ui"), skb: say("sablon-kopyala-btn") };
 }
 const skOk = (o) => o.host === 1 && o.secici === 1 && o.btn === 1 && o.sk === 1 && o.skb === 1;
+const skSifir = (o) => o.host === 0 && o.secici === 0 && o.btn === 0 && o.sk === 0 && o.skb === 0;
 const skOzet = (o) => "(host=" + o.host + " secici=" + o.secici + " btn=" + o.btn + " sablon=" + o.sk + " sablonBtn=" + o.skb + ")";
 
 (async () => {
@@ -337,8 +338,9 @@ const skOzet = (o) => "(host=" + o.host + " secici=" + o.secici + " btn=" + o.bt
     const b = domBoot({});
     t("gerçek DOM boot hatasız", !!b.api && !!b.api.DB);
     await b.flush(5);
+    b.api.sec("ayar"); await b.flush(5);
     let o = sablonOlc(b.BODY);
-    t("ilk boot sonrası 1,1,1,1,1", skOk(o), skOzet(o));
+    t("ilk boot sonrası Ayarlar'da 1,1,1,1,1", skOk(o), skOzet(o));
     b.api.renderYonetim(); b.api.renderYonetim(); b.api.renderYonetim();
     await b.flush(5);
     o = sablonOlc(b.BODY);
@@ -346,32 +348,40 @@ const skOzet = (o) => "(host=" + o.host + " secici=" + o.secici + " btn=" + o.bt
     for (const s of ["ogretmen", "ogrenci", "ekders", "ayar"]) {
       b.api.sec(s); await b.flush(5);
       o = sablonOlc(b.BODY);
-      t("alt sekme (" + s + ") sonrası 1,1,1,1,1", skOk(o), skOzet(o));
+      const ayarMi = s === "ayar";
+      t("alt sekme (" + s + ") sonrası " + (ayarMi ? "1,1,1,1,1" : "dönem kartı yok (0)"), ayarMi ? skOk(o) : skSifir(o), skOzet(o));
     }
     b.api.sec("ogretmen"); await b.flush(5);
     o = sablonOlc(b.BODY);
-    t("geri dönüş (Öğretmen) sonrası 1,1,1,1,1", skOk(o), skOzet(o));
+    t("geri dönüş (Öğretmen) sonrası dönem kartı yok (0)", skSifir(o), skOzet(o));
   }
   /* 12.3) alt sekme geçişinde şablon seçimleri kaybolmaz (tek kopya + seçim korunur) */
   {
     const b = domBoot({});
     await b.flush(5);
+    b.api.sec("ayar"); await b.flush(5);
+    b.api.yeniDonemOlustur(); await b.flush(5); /* DONEM_C seçenek olarak eklenir */
+    b.api.donemSec(DONEM_A); await b.flush(5);
     const kEl = b.REGISTRY["sablon-kaynak-donem"];
     const hEl = b.REGISTRY["sablon-hedef-donem"];
     const hedefOncesi = hEl ? hEl.value : "";
     let o;
     /* seçimleri yapay olarak değiştir (kaynak → C), sekme geçişi, sonra kontrol */
-    if (kEl && hEl) { kEl.value = DONEM_C; hEl.value = DONEM_A; }
+    if (kEl && hEl) { kEl.value = DONEM_C; hEl.value = DONEM_A; b.api.sablonKopyaOnayTazele(); }
     b.api.sec("ekders"); await b.flush(5);
-    const k2 = b.REGISTRY["sablon-kaynak-donem"], h2 = b.REGISTRY["sablon-hedef-donem"];
+    b.api.sec("ayar"); await b.flush(5);
+    const ybHtml = (b.REGISTRY["yonetimBolum"] && b.REGISTRY["yonetimBolum"].innerHTML) || "";
+    const seciliOp = (id) => { const m = ybHtml.match(new RegExp('<select id="' + id + '"[\\s\\S]*?<option value="([^"]+)" selected')); return m ? m[1] : null; };
+    const k2 = seciliOp("sablon-kaynak-donem"), h2 = seciliOp("sablon-hedef-donem");
     o = sablonOlc(b.BODY);
     t("sekme geçişi sonrası TEK #sablon-kopya-ui", skOk(o), skOzet(o));
-    t("şablon seçimleri sekme geçişinde korunur", k2 && h2 && k2.value === DONEM_C && h2.value === DONEM_A, "k=" + (k2 && k2.value) + " h=" + (h2 && h2.value) + " (varsayılan hedef " + hedefOncesi + ")");
+    t("şablon seçimleri sekme geçişinde korunur", !!k2 && !!h2 && k2 === DONEM_C && h2 === DONEM_A, "k=" + k2 + " h=" + h2 + " (varsayılan hedef " + hedefOncesi + ")");
   }
   /* 12.4) gerçekte kopyala akışı: gerçek DOM'da sablonKopyaBaslat → onay → hedef doldu, görünüm bozulmadı */
   {
     const b = domBoot({});
     await b.flush(5);
+    b.api.sec("ayar"); await b.flush(5);
     let o;
     /* seçicileri zorla: kaynak=A, hedef=C (yeniDonemOlustur ile boş C oluştur) */
     b.api.yeniDonemOlustur(); await b.flush(5);
@@ -394,6 +404,7 @@ const skOzet = (o) => "(host=" + o.host + " secici=" + o.secici + " btn=" + o.bt
   {
     const b = domBoot({});
     await b.flush(5);
+    b.api.sec("ayar"); await b.flush(5);
     const yb = b.REGISTRY["yonetimBolum"];
     const ybOncesi = yb ? yb.innerHTML : "";
     b.api.renderYonetim();

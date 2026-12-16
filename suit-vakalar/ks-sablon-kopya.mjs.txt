@@ -55,13 +55,13 @@ yedek döngüsü: identity-rebind korunur
 yedek döngüsü: dönemsiz kaynak bozulmaz
 bilinmeyen id → getElementById null
 gerçek DOM boot hatasız
-ilk boot sonrası 1,1,1,1,1 → (host=1 secici=1 btn=1 sablon=1 sablonBtn=1)
+ilk boot sonrası Ayarlar'da 1,1,1,1,1 → (host=1 secici=1 btn=1 sablon=1 sablonBtn=1)
 3 render sonrası 1,1,1,1,1 → (host=1 secici=1 btn=1 sablon=1 sablonBtn=1)
-alt sekme (ogretmen) sonrası 1,1,1,1,1 → (host=1 secici=1 btn=1 sablon=1 sablonBtn=1)
-alt sekme (ogrenci) sonrası 1,1,1,1,1 → (host=1 secici=1 btn=1 sablon=1 sablonBtn=1)
-alt sekme (ekders) sonrası 1,1,1,1,1 → (host=1 secici=1 btn=1 sablon=1 sablonBtn=1)
+alt sekme (ogretmen) sonrası dönem kartı yok (0) → (host=0 secici=0 btn=0 sablon=0 sablonBtn=0)
+alt sekme (ogrenci) sonrası dönem kartı yok (0) → (host=0 secici=0 btn=0 sablon=0 sablonBtn=0)
+alt sekme (ekders) sonrası dönem kartı yok (0) → (host=0 secici=0 btn=0 sablon=0 sablonBtn=0)
 alt sekme (ayar) sonrası 1,1,1,1,1 → (host=1 secici=1 btn=1 sablon=1 sablonBtn=1)
-geri dönüş (Öğretmen) sonrası 1,1,1,1,1 → (host=1 secici=1 btn=1 sablon=1 sablonBtn=1)
+geri dönüş (Öğretmen) sonrası dönem kartı yok (0) → (host=0 secici=0 btn=0 sablon=0 sablonBtn=0)
 sekme geçişi sonrası TEK #sablon-kopya-ui → (host=1 secici=1 btn=1 sablon=1 sablonBtn=1)
 şablon seçimleri sekme geçişinde korunur → k=donem-2027-2028 h=donem-2026-2027 (varsayılan hedef )
 gerçek DOM: kopya C'ye yazıldı

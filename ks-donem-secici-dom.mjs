@@ -104,6 +104,7 @@ function olc(BODY) {
 }
 const ozet = (o) => "(host=" + o.host + " secici=" + o.secici + " btn=" + o.buton + ")";
 const uc1 = (o) => o.host === 1 && o.secici === 1 && o.buton === 1;
+const uc0 = (o) => o.host === 0 && o.secici === 0 && o.buton === 0;
 
 (async () => {
   console.log("=== ks-donem-secici-dom — dönem kontrolü: gerçek DOM + observer onarımı ===");
@@ -133,84 +134,84 @@ const uc1 = (o) => o.host === 1 && o.secici === 1 && o.buton === 1;
     t("insertAdjacentHTML markup id'yi DOM'a kaydeder", env.document.getElementById("adjacent-id-orn") !== null);
   }
 
-  /* 4) İlk boot sonrası host/selector/buton = 1,1,1 */
+  /* 4) İlk boot sonrası: dönem kartı Ayarlar sekmesinde 1,1,1 */
   {
     const b = boot({});
     t("boot hatasız (TypeError yok)", !!b.api && !!b.api.DB);
     await b.flush(5);
+    b.api.sec("ayar"); await b.flush(5);
     const o = olc(b.BODY);
-    t("ilk boot sonrası 1,1,1", uc1(o), ozet(o));
+    t("Ayarlar sekmesinde dönem kartı 1,1,1", uc1(o), ozet(o));
   }
 
-  /* 5) ≥3 render sonrası yine 1,1,1 */
+  /* 5) ≥3 render sonrası yine 1,1,1 (Ayarlar açıkken) */
   {
     const b = boot({});
     await b.flush(5);
+    b.api.sec("ayar"); await b.flush(5);
     b.api.renderYonetim(); b.api.renderYonetim(); b.api.renderYonetim();
     await b.flush(5);
     const o = olc(b.BODY);
     t("3 render sonrası yine 1,1,1", uc1(o), ozet(o));
   }
 
-  /* 6) Alt sekme geçişleri sonrası yine 1,1,1 */
+  /* 6) Alt sekme geçişleri: kart YALNIZ Ayarlar'da */
   {
     const b = boot({});
     await b.flush(5);
     b.api.sec("ogretmen"); await b.flush(5);
     let o = olc(b.BODY);
-    t("Öğretmen sekmesi sonrası 1,1,1", uc1(o), ozet(o));
+    t("Öğretmen sekmesinde dönem kartı YOK", uc0(o), ozet(o));
     b.api.sec("ogrenci"); await b.flush(5);
     o = olc(b.BODY);
-    t("Öğrenci & Sınıf sekmesi sonrası 1,1,1", uc1(o), ozet(o));
+    t("Öğrenci & Sınıf sekmesinde dönem kartı YOK", uc0(o), ozet(o));
     b.api.sec("ekders"); await b.flush(5);
     o = olc(b.BODY);
-    t("Ek Ders sekmesi sonrası 1,1,1", uc1(o), ozet(o));
+    t("Ek Ders sekmesinde dönem kartı YOK", uc0(o), ozet(o));
     b.api.sec("ayar"); await b.flush(5);
     o = olc(b.BODY);
-    t("Ayarlar & Yedekleme sekmesi sonrası 1,1,1", uc1(o), ozet(o));
+    t("Ayarlar & Yedekleme sekmesinde dönem kartı 1,1,1", uc1(o), ozet(o));
     b.api.sec("ogretmen"); await b.flush(5);
     o = olc(b.BODY);
-    t("geri dönüş (Öğretmen) sonrası 1,1,1", uc1(o), ozet(o));
+    t("geri dönüş (Öğretmen) sonrasında dönem kartı YOK", uc0(o), ozet(o));
   }
 
-  /* 7) GECİKMELİ override senaryosu: host'u kaldırıp ek-ders.js defer yazımını (seçici YOK)
-        sonra gelirtiriz → seçici 0'a düşer → MutationObserver onarır (1,1,1). Bu, gerçek
-        tarayıcıdaki "boot onarımı koşmadan defer script yazar" gecikme yoludur. */
+  /* 7) Dönem kartı yalnız Ayarlar'da; başka sekmede host kurulmaz, dönüşte tek kart */
   {
     const b = boot({});
     await b.flush(20);
+    b.api.sec("ayar"); await b.flush(5);
     let o = olc(b.BODY);
-    t("override öncesi 1,1,1", uc1(o), ozet(o));
+    t("override öncesi Ayarlar'da 1,1,1", uc1(o), ozet(o));
     const host0 = b.REGISTRY["donem-ui-host"];
     const yb0 = b.REGISTRY["yonetimBolum"];
-    const izleyiciSay = (el) => (el && el._izleyiciler ? el._izleyiciler.length : 0);
-    t("observer yb'ye bağlı ve tek", izleyiciSay(yb0) === 1 && izleyiciSay(host0) === 0, "yb=" + izleyiciSay(yb0) + " host=" + izleyiciSay(host0));
-    if (host0) host0.remove(); /* host'u DOM'dan çıkar (delete REGISTRY + kardeşlikten düşme) */
-    b.api.renderYonetim(); /* ek-ders.js'in GECİKMELİ yb.innerHTML yazımı — seçici YOK */
+    t("dönem host'u yonetimBolum İÇİNDE (kardeş host yok)", !!host0 && !!yb0 && host0.parentNode === yb0, "host.parent=" + (host0 && host0.parentNode && host0.parentNode.id));
+    b.api.sec("ekders"); await b.flush(80);
     o = olc(b.BODY);
-    t("gecikmeli yazım anında host+seçici 0 (hata koşulu gerçek)", o.host === 0 && o.secici === 0, ozet(o));
-    /* OBSERVER-REPAIR-BEKLEME: onarım zinciri birkaç timer turu sürer. Yük altında 5 ms
-       yetmiyordu (zaman zaman kırmızı). 80 ms deterministik pay bırakır; assertion aynı. */
-    await b.flush(80);
+    t("başka sekmede dönem kontrolü 0 (kart yalnız Ayarlar'da)", uc0(o), ozet(o));
+    b.api.sec("ayar"); await b.flush(5);
     o = olc(b.BODY);
-    t("observer gecikmeli yazımı onarır (1,1,1)", uc1(o), ozet(o));
+    t("Ayarlar'a dönüşte kart yeniden 1,1,1", uc1(o), ozet(o));
   }
 
   /* 8) select'in seçili değeri aktifDonemId ile eşleşir */
   {
     const b = boot({});
     await b.flush(5);
+    b.api.sec("ayar"); await b.flush(5);
     const ak = b.api.aktifDonemId();
-    const h = b.REGISTRY["donem-ui-host"];
-    const markup = h ? h.innerHTML : "";
-    const seciliOp = (markup.match(/<option[^>]*selected[^>]*>/g) || []);
-    t("host'taki seçicide aktif dönem selected", seciliOp.length === 1 && seciliOp[0].includes('value="' + ak + '"'), seciliOp[0] || "yok");
+    const yb = b.REGISTRY["yonetimBolum"];
+    const markup = (yb && yb.innerHTML) ? yb.innerHTML : "";
+    const sm = markup.match(/<select id="donem-secici"[\s\S]*?<\/select>/);
+    const seciliOp = ((sm ? sm[0] : "").match(/<option[^>]*selected[^>]*>/g) || []);
+    t("Ayarlar kartındaki seçicide aktif dönem selected", seciliOp.length === 1 && seciliOp[0].includes('value="' + ak + '"'), seciliOp[0] || "yok");
   }
 
   /* 9) "Yeni Dönem Oluştur" duplicate dönem OLUŞTURMAZ */
   {
     const b = boot({});
     await b.flush(5);
+    b.api.sec("ayar"); await b.flush(5);
     const once = b.api.DB.donemler.length;
     b.api.yeniDonemOlustur(); await b.flush(5);
     const yeniAdet = b.api.DB.donemler.length;
@@ -225,15 +226,16 @@ const uc1 = (o) => o.host === 1 && o.secici === 1 && o.buton === 1;
   {
     const b = boot({});
     await b.flush(5);
+    b.api.sec("ayar"); await b.flush(5);
     const hataSatirlari = [];
     const gercekErr = console.error;
     console.error = (...a) => { hataSatirlari.push(a.join(" ")); };
     try {
-      const host = b.REGISTRY["donem-ui-host"];
-      const sakla = host ? host.innerHTML : "";
-      if (host) host.innerHTML = "<p>boş</p>"; /* select/buton kayıt defterinden düşer */
+      const yb = b.REGISTRY["yonetimBolum"];
+      const sakla = yb ? yb.innerHTML : "";
+      if (yb) yb.innerHTML = "<p>boş</p>"; /* select/buton kayıt defterinden düşer */
       b.api.donemOzDenetim();
-      if (host) host.innerHTML = sakla;
+      if (yb) yb.innerHTML = sakla;
     } finally { console.error = gercekErr; }
     t("eksik elementte self-check console.error verir", hataSatirlari.some((s) => s.includes("[DONEM-DOM-SELF-CHECK]") && s.includes("EKSİK")));
   }

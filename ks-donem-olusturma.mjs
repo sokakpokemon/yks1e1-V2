@@ -243,6 +243,7 @@ console.log("10) Tekrar oluşturma/tıklama/normalize idempotansı:");
 /* ================= 11) Seçici + buton duplicate üretmez ================= */
 console.log("11) Dönem seçici ve 'Yeni Dönem Oluştur' kontrolünün duplicate üretmemesi:");
 {
+  ui.sekme = "ayar"; /* dönem kartı Yönetim → Ayarlar alt sekmesinde */
   renderYonetim();
   const y1 = reg["yonetimBolum"] ? reg["yonetimBolum"].innerHTML : "";
   t("renderYonetim çıktısında dönem seçici var", y1.includes('id="donemSeciciKutu"'));

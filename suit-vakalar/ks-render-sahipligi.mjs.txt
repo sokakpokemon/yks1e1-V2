@@ -4,17 +4,17 @@ innerHTML yazımı çocuk id'yi kayıt defterine ekler
 innerHTML yeniden yazımı eski çocuğu gerçekten SİLER
 insertAdjacentHTML markup id'yi DOM'a kaydeder
 boot hatasız
-ilk boot sonrası beşli 1,1,1,1,1 → (donem-ui-host=1 donem-secici=1 yeni-donem-btn=1 sablon-kopya-ui=1 sablon-kopyala-btn=1)
+ilk boot sonrası Ayarlar'da beşli 1,1,1,1,1 → (donem-ui-host=1 donem-secici=1 yeni-donem-btn=1 sablon-kopya-ui=1 sablon-kopyala-btn=1)
 3 render sonrası beşli hâlâ 1,1,1,1,1 → (donem-ui-host=1 donem-secici=1 yeni-donem-btn=1 sablon-kopya-ui=1 sablon-kopyala-btn=1)
-Öğretmen sekmesi sonrası beşli 1 → (donem-ui-host=1 donem-secici=1 yeni-donem-btn=1 sablon-kopya-ui=1 sablon-kopyala-btn=1)
-Öğrenci & Sınıf sekmesi sonrası beşli 1 → (donem-ui-host=1 donem-secici=1 yeni-donem-btn=1 sablon-kopya-ui=1 sablon-kopyala-btn=1)
-Ek Ders sekmesi sonrası beşli 1 → (donem-ui-host=1 donem-secici=1 yeni-donem-btn=1 sablon-kopya-ui=1 sablon-kopyala-btn=1)
+Öğretmen sekmesinde dönem kartı yok (0) → (donem-ui-host=0 donem-secici=0 yeni-donem-btn=0 sablon-kopya-ui=0 sablon-kopyala-btn=0)
+Öğrenci & Sınıf sekmesinde dönem kartı yok (0) → (donem-ui-host=0 donem-secici=0 yeni-donem-btn=0 sablon-kopya-ui=0 sablon-kopyala-btn=0)
+Ek Ders sekmesinde dönem kartı yok (0) → (donem-ui-host=0 donem-secici=0 yeni-donem-btn=0 sablon-kopya-ui=0 sablon-kopyala-btn=0)
 Ayarlar & Yedekleme sekmesi sonrası beşli 1 → (donem-ui-host=1 donem-secici=1 yeni-donem-btn=1 sablon-kopya-ui=1 sablon-kopyala-btn=1)
-geri dönüş (Öğretmen) sonrası beşli 1 → (donem-ui-host=1 donem-secici=1 yeni-donem-btn=1 sablon-kopya-ui=1 sablon-kopyala-btn=1)
-host yb'nin KARDEŞİ ( parentNode === yb.parentNode )
-override sonrası host DOM'da kalıyor
+geri dönüş (Öğretmen) sonrasında dönem kartı yok (0) → (donem-ui-host=0 donem-secici=0 yeni-donem-btn=0 sablon-kopya-ui=0 sablon-kopyala-btn=0)
+host yb'nin İÇİNDE ( parentNode === yb )
+renderYonetim sonrası host kart içinde yeniden kurulur (1) → (donem-ui-host=1 donem-secici=1 yeni-donem-btn=1 sablon-kopya-ui=1 sablon-kopyala-btn=1)
 override sonrası beşli hâlâ 1 → (donem-ui-host=1 donem-secici=1 yeni-donem-btn=1 sablon-kopya-ui=1 sablon-kopyala-btn=1)
-duplicate id YOK (tümü tam 1) → (donem-ui-host=1 donem-secici=1 yeni-donem-btn=1 sablon-kopya-ui=1 sablon-kopyala-btn=1)
+duplicate id YOK (Ayarlar'da tümü tam 1) → (donem-ui-host=1 donem-secici=1 yeni-donem-btn=1 sablon-kopya-ui=1 sablon-kopyala-btn=1)
 dönem seçimi sekme geçişlerinde korunur → donem-2027-2028 → donem-2027-2028
 DB.aktifDonemId hâlâ seçilen dönem → donem-2027-2028
 DB.sinifProgDonemId ile uyumlu → donem-2027-2028

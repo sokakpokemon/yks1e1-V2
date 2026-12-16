@@ -21,7 +21,7 @@ export const manifest = {
   "ks-donem-secici.mjs": 77,
   "ks-excel-csv.mjs": 85,
   "ks-donem-olusturma.mjs": 86,
-  "ks-donem-secici-gorunum.mjs": 44,
+  "ks-donem-secici-gorunum.mjs": 48, /* DONEM-YONETIMI-TASIMA: +4 (üst çubuk dönem rozeti: statik header + karta gidiş + dönem değişiminde güncelleme) */
   "ks-donem-secici-dom.mjs": 22,
   "ks-sinifprog-csv.mjs": 57,
   "ks-sablon-kopya.mjs": 72,

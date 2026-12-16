@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır (catch-only dahil, kosan=beklenen manifest) */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 44) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-donem-secici-gorunum.mjs kosan=" + __kosan + " beklenen=44"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-donem-secici-gorunum.mjs:" + __kosan + ":44"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 48) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-donem-secici-gorunum.mjs kosan=" + __kosan + " beklenen=48"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-donem-secici-gorunum.mjs:" + __kosan + ":48"); } });
 /* ks-donem-secici-gorunum.mjs — DONEM-SECICI-UI-YAMASI süiti (GERÇEK DOM semantiği)
    Test edilen davranış: dönem kontrolü kalıcı host (#donem-ui-host) + sabit kimlikli
    select (#donem-secici) + buton (#yeni-donem-btn); ek-ders.js renderYonetim override'ı
@@ -99,7 +99,7 @@ function boot(store) {
   globalThis.tailwind = {};
   global.Chart = function () { this.destroy = () => {}; };
   const kaynak = [appKaynak, "\n;\n", ekKaynak, "\n;\n", inlineBloklar].join("");
-  const api = new Function(kaynak + "\n  return { DB, ui, donemSecKutusuHTML, donemSec, renderYonetim, yenile, saveDB, aktifDonemId, sec, yeniDonemOlustur, donemHostOnar, sinifProguDonemeBagla };")();
+  const api = new Function(kaynak + "\n  return { DB, ui, donemSecKutusuHTML, donemSec, renderYonetim, yenile, saveDB, aktifDonemId, sec, yeniDonemOlustur, donemHostOnar, sinifProguDonemeBagla, renderDonemRozet, donemRozeteGit, aktifDonemAdi };")();
   return { api, REGISTRY: env.REGISTRY, BODY: env.BODY, flush: () => new Promise((r) => setTimeout(r, 0)) };
 }
 function olc(BODY) {
@@ -107,12 +107,15 @@ function olc(BODY) {
   return { host: say("donem-ui-host"), secici: say("donem-secici"), buton: say("yeni-donem-btn") };
 }
 const uc1 = (o) => o.host === 1 && o.secici === 1 && o.buton === 1;
+const uc0 = (o) => o.host === 0 && o.secici === 0 && o.buton === 0;
 const ozet = (o) => "(host=" + o.host + " secici=" + o.secici + " btn=" + o.buton + ")";
 const seciciMarkup = (REGISTRY) => {
   const h = REGISTRY["donem-ui-host"];
   if (h && h.innerHTML.includes('id="donem-secici"')) return h.innerHTML;
   const yb = REGISTRY["yonetimBolum"];
-  return (yb && yb.innerHTML.includes('id="donem-secici"')) ? yb.innerHTML : "";
+  const kaynak = (yb && yb.innerHTML.includes('id="donem-secici"')) ? yb.innerHTML : "";
+  const m = kaynak.match(/<select id="donem-secici"[\s\S]*?<\/select>/);
+  return m ? m[0] : kaynak;
 };
 
 (async () => {
@@ -130,6 +133,7 @@ console.log("1-4) İlk boot (app.js + ek-ders.js defer sırası):");
 const b = boot({});
 t("boot hatasız (TypeError yok)", !!b.api && !!b.api.DB);
 await b.flush();
+b.api.sec("ayar"); await b.flush();
 let o = olc(b.BODY);
 t("#donem-ui-host tam 1 kez", o.host === 1, ozet(o));
 t("#donem-secici tam 1 kez", o.secici === 1);
@@ -146,10 +150,12 @@ console.log("6-8) Alt sekme geçişleri:");
 for (const s of [["ogretmen", "Öğretmen"], ["ogrenci", "Öğrenci"], ["ekders", "Ek Ders"], ["ayar", "Ayarlar"], ["ogretmen", "Tekrar Öğretmen"]]) {
   b.api.sec(s[0]); await b.flush();
   o = olc(b.BODY);
-  t(s[1] + ": host kalıcı", o.host === 1, ozet(o));
-  t(s[1] + ": selector kalıcı", o.secici === 1);
-  t(s[1] + ": buton kalıcı", o.buton === 1);
+  const ayarMi = s[0] === "ayar";
+  t(s[1] + (ayarMi ? ": Ayarlar'da host 1" : ": dönem kartı yok (host 0)"), o.host === (ayarMi ? 1 : 0), ozet(o));
+  t(s[1] + (ayarMi ? ": selector 1" : ": selector 0"), o.secici === (ayarMi ? 1 : 0));
+  t(s[1] + (ayarMi ? ": buton 1" : ": buton 0"), o.buton === (ayarMi ? 1 : 0));
 }
+b.api.sec("ayar"); await b.flush(); /* dönem kartı Ayarlar alt sekmesinde */
 
 /* 9..10) DB.donemler option'ları + aktif seçili */
 console.log("9-10) Seçenekler + aktif dönem:");
@@ -197,6 +203,7 @@ const beklenen = b.api.aktifDonemId();
 b.api.sec("ayar"); await b.flush();
 t("sekme değişimi selected değeri korur", seciciMarkup(b.REGISTRY).includes('value="' + beklenen + '" selected'));
 b.api.sec("ogretmen"); await b.flush();
+b.api.sec("ayar"); await b.flush();
 t("geri dönüşte selected değer korunur", seciciMarkup(b.REGISTRY).includes('value="' + beklenen + '" selected'));
 
 /* 18) Bilinmeyen getElementById null — boot TypeError vermez (bütün senaryolar zaten koştu) */
@@ -209,13 +216,27 @@ console.log("19) innerHTML override host'u silmez:");
 b.api.sec("ekders"); await b.flush();
 const yb = b.REGISTRY["yonetimBolum"];
 t("alt sekme render'ı yb.innerHTML'i yeniden yazar", !!(yb && yb.innerHTML.length > 0));
+b.api.sec("ayar"); await b.flush();
 o = olc(b.BODY);
-t("yeniden yazıma rağmen host DOM'da kalır", uc1(o), ozet(o));
+t("Ayarlar'a dönüşte kart yeniden kurulur", uc1(o), ozet(o));
 
 /* 20) Eski süitler baseline'a göre düşmedi → test.mjs koşar; burada yalnız süit bağlantısı */
 console.log("20) Süit bağlantısı:");
 const tsrc = readFileSync("test.mjs", "utf8");
 t("ks-donem-secici-gorunum.mjs test.mjs'te tam 1 kez", (tsrc.match(/"ks-donem-secici-gorunum\.mjs"/g) || []).length === 1);
+
+/* 21) Üst çubuk dönem rozeti: statik header + Ayarlar kartına götürür + dönem değişince güncellenir */
+console.log("21) Üst çubuk dönem rozeti:");
+t("index.html header'da #donemRozet butonu var (donemRozeteGit)", /<button[^>]*id="donemRozet"[^>]*onclick="donemRozeteGit\(\)"/.test(html));
+const rozetYazi = b.REGISTRY["donemRozetYazi"];
+t("rozet aktif dönem adını gösterir", !!rozetYazi && rozetYazi.textContent === b.api.aktifDonemAdi(), rozetYazi && rozetYazi.textContent);
+b.api.sec("ogretmen"); await b.flush();
+b.api.donemRozeteGit(); await b.flush();
+const kartAcildi = !!b.REGISTRY["donemYonetimiKart"] && (b.REGISTRY["yonetimBolum"].innerHTML || "").includes('id="donemYonetimiKart"');
+t("rozet tıklanınca Yönetim → Ayarlar kartı açılır", b.api.ui.sekme === "ayar" && kartAcildi, "sekme=" + b.api.ui.sekme);
+b.api.DB.donemler.push({ id: "donem-rozet-test", ad: "2028/2029", aktif: false });
+b.api.donemSec("donem-rozet-test"); await b.flush();
+t("dönem değişince rozet güncellenir", !!rozetYazi && rozetYazi.textContent === "2028/2029", rozetYazi && rozetYazi.textContent);
 
 console.log(n === 0 ? "" : (process.exitCode === 1 ? "BAŞARISIZ" : n + "/" + n + " OK"));
 

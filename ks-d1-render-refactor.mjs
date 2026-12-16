@@ -23,11 +23,12 @@ let n = 0, fail = 0;
 const t = (ad, kosul, extra) => { __kosan++;  n++; if (!kosul) fail++; console.log((kosul ? "✓ " : "✗ ") + ad + (extra !== undefined ? " → " + extra : "")); };
 
 /* ---- A) Kaynak düzeyi root-cause kanıtı (salt-okuma) ---- */
+const appAyarTab = appKaynak.slice(appKaynak.indexOf("function ayarTab()"), appKaynak.indexOf("function sablonKopyaProgramBosMu") > 0 ? appKaynak.indexOf("function sablonKopyaProgramBosMu") : appKaynak.length);
 const appRenderYonetim = appKaynak.slice(appKaynak.indexOf("function renderYonetim()"), appKaynak.indexOf("/* ---- Öğretmenler ---- */"));
-t("app.js renderYonetim markup'ı kart-içi donemSeciciKutu üretiyor", (appRenderYonetim.match(/donemSecKutusuHTML\(\)/g) || []).length === 1);
+t("app.js ayarTab çıktısı Dönem Yönetimi kartını üretiyor", appAyarTab.includes("donemYonetimiKartHTML()"));
 t("ek-ders.js override markup'ı donemSeciciKutu ÜRETMEZ (root cause)", !(ekKaynak.includes('id="donemSeciciKutu"')));
 t("ek-ders.js override yb.innerHTML'i bir kez yazıyor (silici atama)", (ekKaynak.match(/\$\("yonetimBolum"\)\.innerHTML =/g) || []).length === 1);
-t("app.js override karşıt kanıtı: donemHostOnar host'u yb KARDEŞİ olarak kurar", (appKaynak.match(/\(yb\.parentNode \|\| document\.body\)\.insertBefore\(yeni, yb\)/g) || []).length === 1);
+t("app.js renderYonetim artık kart başlığına dönem seçici gömmüyor", !(appRenderYonetim.match(/donemSecKutusuHTML\(\)/g) || []).length);
 t("app.js sec() alt sekme değişiminde onarım planlıyor", appKaynak.includes("function sec(ad) { ui.sekme = ad; renderYonetim(); donemOnarimPlanla(); kartKolonOnar(); }"));
 
 /* ---- B) Gerçek DOM mock (D0 semantiğiyle aynı) ---- */
@@ -114,6 +115,7 @@ function olc(BODY) {
 }
 const ozet = (o) => "(" + IDS.map((id) => id + "=" + o[id]).join(" ") + ")";
 const besli1 = (o) => IDS.every((id) => o[id] === 1);
+const sifir1 = (o) => IDS.every((id) => o[id] === 0);
 function secimDegeri(REGISTRY, id) {
   const el = REGISTRY[id];
   if (!el) return null;
@@ -126,8 +128,7 @@ function secimDegeri(REGISTRY, id) {
 function snapshot(b) {
   return {
     besli: olc(b.BODY),
-    hostKardes: (b.REGISTRY["donem-ui-host"] && b.REGISTRY["yonetimBolum"])
-      ? b.REGISTRY["donem-ui-host"].parentNode === b.REGISTRY["yonetimBolum"].parentNode : null,
+    hostKardes: !!(b.REGISTRY["donem-ui-host"] && b.REGISTRY["yonetimBolum"] && b.REGISTRY["donem-ui-host"].parentNode === b.REGISTRY["yonetimBolum"]),
     aktifSekme: b.api.ui.sekme,
     aktifDonem: b.api.DB.aktifDonemId,
     donemSecim: secimDegeri(b.REGISTRY, "donem-secici"),
@@ -164,8 +165,9 @@ async function akis(b) {
     t("boot hatasız", !!b.api && !!b.api.DB);
     const snaps = await akis(b);
     snaps.forEach(([adim, s]) => {
-      t(`[${adim}] beşli id sayımı 1×5`, besli1(s.besli), ozet(s.besli));
-      t(`[${adim}] host yb kardeşi ve DOM'da`, s.hostKardes === true);
+      const ayarMi = s.aktifSekme === "ayar";
+      t(`[${adim}] beşli id sayımı ${ayarMi ? "1×5" : "0×5"}`, ayarMi ? besli1(s.besli) : sifir1(s.besli), ozet(s.besli));
+      t(`[${adim}] dönem kartı ${ayarMi ? "yb İÇİNDE" : "yok (başka sekme)"}`, ayarMi ? s.hostKardes === true : s.hostKardes === false);
       t(`[${adim}] aktif dönem seçimi korunur`, s.donemSecim === null || s.donemSecim === s.aktifDonem, s.donemSecim + " ≟ " + s.aktifDonem);
     });
   }
@@ -198,15 +200,16 @@ async function akis(b) {
     t("sekme akışı uygulandı (son aktif sekme = ogretmen)", sonSekme === "ogretmen", sonSekme);
   }
 
-  /* 3) yb.innerHTML override'ı host'u silemez + 4 alt sekmeden sonra 1×5 */
+  /* 3) Dönem Yönetimi kartı yalnız Ayarlar'da: ek-ders override'ı başka sekmede kartı yazmaz */
   {
     const b = boot({});
     await b.flush(5);
-    const host = b.REGISTRY["donem-ui-host"];
+    b.api.sec("ayar"); await b.flush(5);
+    const ayarHtml = b.REGISTRY["yonetimBolum"].innerHTML || "";
+    t("Ayarlar render'ında Dönem Yönetimi kartı DOM'da", !!b.REGISTRY["donemYonetimiKart"] && ayarHtml.includes('id="donemYonetimiKart"'));
     b.api.sec("ekders"); await b.flush(5); /* override kendi markup'ını yazar */
-    t("override sonrası host AYNI eleman (silinmedi)", b.REGISTRY["donem-ui-host"] === host);
     t("override sonrası yb.innerHTML dolu", (b.REGISTRY["yonetimBolum"].innerHTML || "").length > 100);
-    t("override markup'ı host id'sini İÇERMEZ (sahiplik sınırı: host yb dışında)", !(b.REGISTRY["yonetimBolum"].innerHTML || "").includes('id="donem-ui-host"'));
+    t("override markup'ı dönem kartı id'sini İÇERMEZ (kart yalnız Ayarlar'da)", !(b.REGISTRY["yonetimBolum"].innerHTML || "").includes('id="donemYonetimiKart"'));
   }
 
   /* 4) Dönem/şablon/tab seçimleri + veri: kopyala akışıyla mutasyon sonrası bile korunur */
@@ -239,6 +242,7 @@ async function akis(b) {
     const red = b.api.sablonKopyaUygula(b.api.DB.donemler[0].id, hedef);
     t("dolu hedefe şablon kopyalama RED (davranış korunuyor)", red === false);
     t("RED sonrası localStorage byte-birebir", b.store["yksOto_arsiv_v1"] === lsOnce);
+    b.api.sec("ayar"); await b.flush(5);
     const o = olc(b.BODY);
     t("RED akışı sonrası beşli 1×5", besli1(o), ozet(o));
   }

@@ -8,21 +8,21 @@ boot hatasız (TypeError yok)
 #donem-secici tam 1 kez
 #yeni-donem-btn tam 1 kez
 3+ render sonrası duplicate yok → (host=1 secici=1 btn=1)
-Öğretmen: host kalıcı → (host=1 secici=1 btn=1)
-Öğretmen: selector kalıcı
-Öğretmen: buton kalıcı
-Öğrenci: host kalıcı → (host=1 secici=1 btn=1)
-Öğrenci: selector kalıcı
-Öğrenci: buton kalıcı
-Ek Ders: host kalıcı → (host=1 secici=1 btn=1)
-Ek Ders: selector kalıcı
-Ek Ders: buton kalıcı
-Ayarlar: host kalıcı → (host=1 secici=1 btn=1)
-Ayarlar: selector kalıcı
-Ayarlar: buton kalıcı
-Tekrar Öğretmen: host kalıcı → (host=1 secici=1 btn=1)
-Tekrar Öğretmen: selector kalıcı
-Tekrar Öğretmen: buton kalıcı
+Öğretmen: dönem kartı yok (host 0) → (host=0 secici=0 btn=0)
+Öğretmen: selector 0
+Öğretmen: buton 0
+Öğrenci: dönem kartı yok (host 0) → (host=0 secici=0 btn=0)
+Öğrenci: selector 0
+Öğrenci: buton 0
+Ek Ders: dönem kartı yok (host 0) → (host=0 secici=0 btn=0)
+Ek Ders: selector 0
+Ek Ders: buton 0
+Ayarlar: Ayarlar'da host 1 → (host=1 secici=1 btn=1)
+Ayarlar: selector 1
+Ayarlar: buton 1
+Tekrar Öğretmen: dönem kartı yok (host 0) → (host=0 secici=0 btn=0)
+Tekrar Öğretmen: selector 0
+Tekrar Öğretmen: buton 0
 DB.donemler option olarak listelendi → options=1
 DB.aktifDonemId doğru option'ı selected yapıyor
 donemSec DB.aktifDonemId günceller
@@ -40,5 +40,9 @@ geri dönüşte selected değer korunur
 bilinmeyen id getElementById null döner
 tüm senaryolar null-on-miss ile hatasız koştu (yukarıdaki adımlar)
 alt sekme render'ı yb.innerHTML'i yeniden yazar
-yeniden yazıma rağmen host DOM'da kalır → (host=1 secici=1 btn=1)
+Ayarlar'a dönüşte kart yeniden kurulur → (host=1 secici=1 btn=1)
 ks-donem-secici-gorunum.mjs test.mjs'te tam 1 kez
+index.html header'da #donemRozet butonu var (donemRozeteGit)
+rozet aktif dönem adını gösterir → 2027/2028
+rozet tıklanınca Yönetim → Ayarlar kartı açılır → sekme=ayar
+dönem değişince rozet güncellenir → 2028/2029

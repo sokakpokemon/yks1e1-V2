@@ -166,7 +166,8 @@ console.log("5) Dönem değişikliği yeniden çizim/yenileme tetikler:");
 {
   DONEM_B_EKLE();
   const mark = () => ({ ozet: reg["ozetBolum"] ? reg["ozetBolum"].innerHTML : "", yonetim: reg["yonetimBolum"] ? reg["yonetimBolum"].innerHTML : "", havuz: reg["havuzBolum"] ? reg["havuzBolum"].innerHTML : "", dersler: reg["derslerBolum"] ? reg["derslerBolum"].innerHTML : "" });
-  /* ilk render: tüm görünüm alanları çizilir */
+  /* ilk render: tüm görünüm alanları çizilir; dönem kartı Ayarlar alt sekmesinde */
+  ui.sekme = "ayar";
   api.renderOzet(); api.renderAnaliz ? null : null; renderYonetim(); renderHavuz(); renderDersler(); renderFormDestek();
   const m1 = mark();
   t("renderYonetim sonrası yönetim alanı dolu", m1.yonetim.length > 0);
@@ -323,6 +324,7 @@ console.log("11) Tek dönemli veride mevcut görünümün bozulmaması:");
 /* ---- 12) Seçici ikinci render'da duplicate OLUŞTURMAZ ---- */
 console.log("12) Seçicinin ikinci render'da duplicate oluşturmaması:");
 {
+  ui.sekme = "ayar";
   renderYonetim();
   t("ilk render'da seçici DOM'da", !!reg["donemSeciciKutu"]);
   t("renderYonetim çıktısı seçiciyi KART İÇİNDE barındırır (v2 gömülü)", (reg["yonetimBolum"] || { innerHTML: "" }).innerHTML.includes('id="donemSeciciKutu"'));
@@ -330,7 +332,7 @@ console.log("12) Seçicinin ikinci render'da duplicate oluşturmaması:");
   renderYonetim();
   t("3 render sonrası hâlâ TEK donemSeciciKutu", !!reg["donemSeciciKutu"] && reg["donemSeciciKutu"].id === "donemSeciciKutu");
   t("her render'da tam 1 kutu markup'ta (duplicate imkânsız)", ((reg["yonetimBolum"] || { innerHTML: "" }).innerHTML.match(/id="donemSeciciKutu"/g) || []).length === 1);
-  t("v2 gömülü enjeksiyon kaynakta; yonetimBolum'a insertAdjacentHTML YOK", (() => { const k = readFileSync("app.js", "utf8"); return k.includes('\'<div class="kart p-5">\' + donemSecKutusuHTML()') && !k.includes('$("yonetimBolum").insertAdjacentHTML'); })());
+  t("v2 gömülü enjeksiyon kaynakta; yonetimBolum'a insertAdjacentHTML YOK", (() => { const k = readFileSync("app.js", "utf8"); const ayar = k.slice(k.indexOf("function ayarTab()"), k.indexOf("/* ====", k.indexOf("function ayarTab()"))); return ayar.includes("donemYonetimiKartHTML()") && k.includes("function donemYonetimiKartHTML()") && k.includes("donemSecKutusuHTML()") && !k.includes('$("yonetimBolum").insertAdjacentHTML'); })());
   /* 3 render sonrası seçim hâlâ doğru */
   t("tekrar render'da seçim korunur", aktifDonemId() === DONEM_A);
 }
