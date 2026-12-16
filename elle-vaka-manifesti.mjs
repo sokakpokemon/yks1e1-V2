@@ -63,7 +63,7 @@ export const elleManifest = {
   "ks-grup-uye-yaz.mjs": 49, /* D34-GRUP-UYE-YAZ: elle sayım (TEK KAPI invariant: 4 yazım yolu + düzenleme koruması + havuz editörü + WA) · D37-HUCRE-GRUP +6 (havuz kartı DOM yerleşimi: TEK dış grid hücresi) · D38-UYE-BUTON-TOGGLE +5 (buton aç/kapa: "Kapat" · aynı buton kapatır · TEK açık editör) · D39-UYE-ARAMA +13 (editörde öğrenci arama: NFC+tr-TR normalize · seçili üye filtre dışında da görünür/İŞARETLİ · odak korunur) */
   "ks-d35-ad-sinif.mjs": 26, /* D35-AD-SINIF + RİSK: elle sayım (çizelge hücresi ad+sınıf · uzun soyad kısaltma · nowrap kapsamı · dar hücre fixture · boş sınıf hücre/chip · etki sınırı) */
   "ks-cakisma-raporu.mjs": 33, /* D63-CAKISMA-RAPORU: elle sayım (10 davranış: a-f + g/h + i/j + HTML sözleşmesi + ayarTab entegrasyonu) */
-  "ks-accordion.mjs": 21, /* KATLA: elle sayım (boot 1 · ui.katla 1 · Ayarlar kartları 8 · katlaHTML 3 · Detaylı Analiz 3 · DOM toggle 3 · süit 1 = 20) + 1 = 21 */
+  "ks-accordion.mjs": 24, /* KATLA: elle sayım (boot 1 · ui.katla 1 · Ayarlar kartları 8 · katlaHTML 3 · Detaylı Analiz 3 · DOM toggle 3 · süit 1 = 20) + 1 = 21 */
   "ks-devamsizlik-bos.mjs": 13, /* DEVAMSIZLIK-BOS-DURUM: elle sayım (boş liste: throw yok · boş mesaj · 0 öğrenci sayacı · tablo/sticky yok · 3 dönem butonu · NaN/undefined yok · salt-okuma · idempotent · derssiz öğrenci satırı · son30 · süit kaydı) */
   "ks-hayalet-ders.mjs": 15, /* HAYALET-DERS-YAMASI: elle sayım (boot · 12 DİL hayalet slot · geçerlilik true/false · grid renk/Boş · DB temizliği · identity · idempotent · Kapalı temizliği · togSinif sil/açma · toast · kilit uyarısı · süit kaydı) */
   "ks-dis-liste.mjs": 38, /* D61-DIS-LISTE: elle sayım (ayraç otomatik · başlık normalizasyonu · zorunlu kolon dosya hatası · satır düzeyi boş Ad · dört sayaç · boş hücre ezmez · telefon aynen · sinifProg anahtarı açılmaz · Geri Al birebir · idempotent bölüm · disListeTetik) */
@@ -77,5 +77,6 @@ export const elleManifest = {
   "ks-tema-sinif-filtre.mjs": 32, /* TEMA-SINIF-FILTRE: elle sayım (tema 6 · sınıf filtresi 6 · klavye 6 · not kalıcılığı 3 · ipucu 3 · grafik 4 · veli/aylık sınıf 3 · üç kopya 1) */
   "ks-risk-radari.mjs": 25, /* RISK-RADARI: elle sayım (boş durum 3 · devamsızlık 3 · ödev 3 · net 3 · çoklu+aksiyon 2 · Mesaj URL 1 · risk mesajı 3 · son mesaj rozeti 1 · sınıf filtresi 1 · sıralama 1 · toast 2 · kart 1) */
   "ks-gun-filtre.mjs": 56, /* GUN-FILTRE: elle sayım (boot 1 · varsayılan 1 · çoklu seçim 6 · Hafta pili 3 · tablo 4 · görünüm değiştirici 8 · öğretmen 2 · kısayol görünürlük 3 · Dün/Bugün/Yarın 7 · toplu işaretleme 8 · aylık→gün 3 · filtre 2 · mobil 3 · süit 1 = 52) */
-  "ks-toplu-yapildi.mjs": 47 /* TOPLU-YAPILDI: elle sayım (kapsam menüsü 8 · Bu hafta+koruma+toast+Geri Al 11 · diğer kapsamlar 7 · ay seçici/kısayol/önizleme 11 · kısayol seçimleri 3 · ay onayı+Geri Al+boş ay+kopya+süit 7 = 47) */
+  "ks-toplu-yapildi.mjs": 47, /* TOPLU-YAPILDI: elle sayım (kapsam menüsü 8 · Bu hafta+koruma+toast+Geri Al 11 · diğer kapsamlar 7 · ay seçici/kısayol/önizleme 11 · kısayol seçimleri 3 · ay onayı+Geri Al+boş ay+kopya+süit 7 = 47) */
+  "ks-genel-bakis.mjs": 23 /* GENEL-BAKIS-SERIDI: elle sayım (boot 1 · sayaç/uyarı 6 · yedek yok 1 · HTML sözleşmesi 5 · tek geçiş 1 · yönlendirme 6 · kalıcılık 2 · üç index+süit 2 = 24 - 1 = 23) */
 };

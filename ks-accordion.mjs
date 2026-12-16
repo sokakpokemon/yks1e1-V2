@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır (kosan=beklenen manifest) */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 21) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-accordion.mjs kosan=" + __kosan + " beklenen=21"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-accordion.mjs:" + __kosan + ":21"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 24) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-accordion.mjs kosan=" + __kosan + " beklenen=24"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-accordion.mjs:" + __kosan + ":24"); } });
 /* ks-accordion.mjs — KATLA süiti (ortak açılır-kapanır bölüm yardımcısı)
    Kapsam: katlaHTML üretimi (gerçek <button type="button">, aria-expanded, aria-controls,
    chevron rotate-180, panel hidden) · ui.katla varsayılanları · Ayarlar kartları kapalı,
@@ -60,6 +60,11 @@ t("panellerde display:none yok (hidden özniteliği kullanılıyor)", IDS.every(
 t("bölüm başlıkları ayarTab içinde tam 1 kez", ["WhatsApp Mesaj Taslakları", "Excel / CSV Veri Yönetimi", "Aylık Excel Raporu", "Öğrenci Saat Çakışma Raporu", "Dış Liste Yükle", "Bakım"].every((b) => (ayar.split(b).length - 1) === 1));
 t("hidden içerik DOM'da kalır (wa textarea · csv input · excel · çakışma · dış liste · bakım)", ayar.includes('id="wa-sablon-giris"') && ayar.includes('id="csvDosyaInput"') && ayar.includes("aylikExcelIndir()") && ayar.includes("Çakışma yok") && ayar.includes('id="disListeInput"') && ayar.includes("ornekYukle()"));
 t("Arşiv Güvenliği · Arşiv Durumu · Dönem Yönetimi katlanmaz (açık kalır)", ayar.includes("Arşiv Güvenliği") && ayar.includes("Arşiv Durumu") && ayar.includes('id="donemYonetimiKart"') && !ayar.includes('aria-controls="donemYonetimi') && !ayar.includes('aria-controls="arsiv'));
+const iVY = ayar.indexOf('data-ayar-grup="veri-yonetimi"');
+const iPT = ayar.indexOf('data-ayar-grup="program-tanimlama"');
+t("Ayarlar gruplama başlıkları: Veri Yönetimi + Program Tanımlama (görsel ayırıcı)", iVY >= 0 && iPT >= 0 && iVY < iPT && ayar.includes(">Veri Yönetimi</h3>") && ayar.includes(">Program Tanımlama</h3>"));
+t("Veri Yönetimi grubu 7 kartı kapsar (Excel/CSV · Aylık Excel · Çakışma · Dış Liste · Arşiv Güvenliği · Arşiv Durumu · Bakım)", ["Excel / CSV Veri Yönetimi", "Aylık Excel Raporu", "Öğrenci Saat Çakışma Raporu", "Dış Liste Yükle", "Arşiv Güvenliği", "Arşiv Durumu", "Bakım"].every((b) => { const i = ayar.indexOf(b); return i > iVY && i < iPT; }));
+t("Program Tanımlama grubu Dönem Yönetimi kartını (Programı Kopyala dahil) kapsar", ayar.indexOf('id="donemYonetimiKart"') > iPT && ayar.indexOf("sablon-kopyala-btn") > iPT);
 
 console.log("3) katlaHTML yardımcısı:");
 t("varsayılan kapalı: aria-expanded=false + panel hidden + chevron rotate-180", (function () {

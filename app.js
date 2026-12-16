@@ -1904,6 +1904,101 @@ function renderAnaliz() {
 function analizToggle() { return katlaToggle("analiz"); }
 
 /* ================================================================
+   GENEL BAKIŞ ŞERİDİ: Yönetim üstünde kalıcı özet (accordion DEĞİL)
+   Sayaçlar + uyarılar TEK geçişte hesaplanır: localStorage/JSON.parse döngü içinde tekrarlanmaz.
+   Eksik veli ve geciken ödev için mevcut tek kaynaklar (veliTelEksikMi · gecikenOdevSayisi) kullanılır. */
+function veliTelDegeri(o) { return String((o && (o.veliTel || o.anneTel || o.babaTel)) || "").trim(); }
+function veliTelEksikMi(o) { return !veliTelDegeri(o); }
+function eksikVeliOgrencileri() {
+  return ((DB && Array.isArray(DB.ogrenciler)) ? DB.ogrenciler : []).filter(veliTelEksikMi);
+}
+function eksikVeliSayisi() { return eksikVeliOgrencileri().length; }
+function sonYedekBilgisi() {
+  var bilgi = { varMi: false, etiket: "Hiç yedek yok", ton: "kirmizi", ms: 0, sinif: "text-rose-600 bg-rose-50 border-rose-200" };
+  var sy = null;
+  try { sy = localStorage.getItem(SON_YEDEK_KEY); } catch (e) { sy = null; }
+  if (!sy) return bilgi;
+  var ts = new Date(sy).getTime();
+  if (!isFinite(ts) || isNaN(ts)) return bilgi;
+  var fark = Math.max(0, Date.now() - ts);
+  var dk = Math.floor(fark / 60000), saat = Math.floor(dk / 60), gun = Math.floor(saat / 24);
+  var etiket = dk < 1 ? "az önce" : dk < 60 ? dk + " dakika önce" : saat < 24 ? saat + " saat önce" : gun + " gün önce";
+  var yesil = saat < 24;
+  bilgi.varMi = true;
+  bilgi.ms = ts;
+  bilgi.etiket = etiket;
+  bilgi.ton = yesil ? "yesil" : "sari";
+  bilgi.sinif = yesil ? "text-emerald-700 bg-emerald-50 border-emerald-200" : "text-amber-700 bg-amber-50 border-amber-200";
+  return bilgi;
+}
+function genelBakisVeri() {
+  var ogr = (DB && Array.isArray(DB.ogrenciler)) ? DB.ogrenciler : [];
+  var ogrt = (DB && Array.isArray(DB.ogretmenler)) ? DB.ogretmenler : [];
+  var eksikVeli = 0;
+  for (var i = 0; i < ogr.length; i++) { if (veliTelEksikMi(ogr[i])) eksikVeli++; }
+  return {
+    donemAd: aktifDonemAdi(),
+    ogrenci: ogr.length,
+    ogretmen: ogrt.length,
+    sinif: Object.keys((DB && DB.sinifProg) || {}).length,
+    eksikVeli: eksikVeli,
+    gecikenOdev: gecikenOdevSayisi(),
+    sonYedek: sonYedekBilgisi()
+  };
+}
+function genelBakisSeridiHTML() {
+  var v = genelBakisVeri();
+  var sayacBtn = function (id, sayiId, etiket, deger, hedef, ikon) {
+    return '<button type="button" id="' + id + '" onclick="genelBakisGit(\'' + hedef + '\')" title="' + etiket + ' — ilgili alt sekmeye git" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-200 px-2.5 py-1 text-[11.5px] font-bold text-slate-600 transition-colors">' +
+      '<i class="' + ikon + ' text-[10px] text-teal-500"></i>' + etiket + ': <span id="' + sayiId + '" style="font-variant-numeric:tabular-nums" class="text-slate-900">' + deger + '</span></button>';
+  };
+  return '<div id="genelBakisSerit" data-genel-bakis="1" class="no-print mb-4 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 flex flex-wrap items-center gap-2">' +
+    '<span class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400 mr-0.5"><i class="fa-solid fa-gauge-high mr-1 text-teal-400"></i>Genel Bakış</span>' +
+    '<button type="button" id="gbDonemRozet" onclick="genelBakisGit(\'donem\')" title="Aktif dönem — Ayarlar › Dönem Yönetimi" class="inline-flex items-center gap-1.5 rounded-full bg-teal-50 border border-teal-100 hover:bg-teal-100 px-2.5 py-1 text-[11px] font-bold text-teal-700 transition-colors whitespace-nowrap"><i class="fa-solid fa-layer-group text-[10px]"></i><span id="gbDonemRozetYazi">' + esc(v.donemAd) + '</span></button>' +
+    sayacBtn("gbOgrenciBtn", "gbOgrenciSayac", "Öğrenci", v.ogrenci, "ogrenci", "fa-solid fa-user-graduate") +
+    sayacBtn("gbOgretmenBtn", "gbOgretmenSayac", "Öğretmen", v.ogretmen, "ogretmen", "fa-solid fa-chalkboard-user") +
+    sayacBtn("gbSinifBtn", "gbSinifSayac", "Sınıf", v.sinif, "ogrenci", "fa-solid fa-school") +
+    '<button type="button" id="gbEksikVeliBtn" onclick="genelBakisGit(\'eksik-numara\')" title="Rapor Merkezi › Eksik Numaralar" class="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 hover:bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-700 transition-colors"><i class="fa-solid fa-phone-slash text-[10px]"></i>Eksik veli numarası: <span id="gbEksikVeliSayi" style="font-variant-numeric:tabular-nums">' + v.eksikVeli + '</span></button>' +
+    '<button type="button" id="gbGecikenOdevBtn" onclick="genelBakisGit(\'odevler\')" title="Ödevler alt sekmesi" class="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 text-[11px] font-bold text-rose-600 transition-colors"><i class="fa-regular fa-clock text-[10px]"></i>Geciken ödev: <span id="gbGecikenOdevSayi" style="font-variant-numeric:tabular-nums">' + v.gecikenOdev + '</span></button>' +
+    '<button type="button" id="gbSonYedekBtn" onclick="genelBakisGit(\'arsiv\')" title="Ayarlar › Arşiv Güvenliği" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ' + v.sonYedek.sinif + '"><i class="fa-solid fa-database text-[10px]"></i>Son yedek: <span id="gbSonYedekYazi">' + esc(v.sonYedek.etiket) + '</span></button>' +
+    '<div class="flex flex-wrap items-center gap-1.5 sm:ml-auto">' +
+      '<button type="button" id="gbAksiyonYedek" onclick="yedekAl()" class="rounded-full bg-teal-500 hover:bg-teal-600 text-white text-[11px] font-bold px-2.5 py-1 shadow-sm transition-colors whitespace-nowrap"><i class="fa-solid fa-download mr-1"></i>Yedek al</button>' +
+      '<button type="button" id="gbAksiyonYukle" onclick="document.getElementById(\'dosyaYukle\').click()" class="rounded-full border border-teal-200 text-teal-600 hover:bg-teal-50 text-[11px] font-bold px-2.5 py-1 transition-colors whitespace-nowrap"><i class="fa-solid fa-upload mr-1"></i>Yedekten yükle</button>' +
+      '<button type="button" id="gbAksiyonYeniDonem" onclick="yeniDonemOlustur()" class="rounded-full border border-slate-200 text-slate-600 hover:bg-slate-50 text-[11px] font-bold px-2.5 py-1 transition-colors whitespace-nowrap"><i class="fa-solid fa-plus mr-1"></i>Yeni dönem</button>' +
+      '<button type="button" id="gbAksiyonKopya" onclick="donemRozeteGit()" class="rounded-full border border-slate-200 text-slate-600 hover:bg-slate-50 text-[11px] font-bold px-2.5 py-1 transition-colors whitespace-nowrap"><i class="fa-regular fa-clone mr-1"></i>Program kopyala</button>' +
+    '</div>' +
+  '</div>';
+}
+function genelBakisGit(hedef) {
+  if (hedef === "donem") { donemRozeteGit(); return; }
+  if (hedef === "arsiv") {
+    sec("ayar");
+    try {
+      var k = document.getElementById("arsivGuvenligiKart");
+      if (k && typeof k.scrollIntoView === "function") k.scrollIntoView({ behavior: "smooth", block: "center" });
+    } catch (e) {}
+    return;
+  }
+  if (hedef === "ogretmen" || hedef === "ogrenci" || hedef === "ekders" || hedef === "ayar") { sec(hedef); return; }
+  if (hedef === "eksik-numara") {
+    try { if (window.__rpDurum) { window.__rpDurum.bolum = "numara"; window.__rpDurum.donem = "buDonem"; } } catch (e) {}
+    try { if (typeof window.gosterAlt === "function") window.gosterAlt("raporlar"); } catch (e2) {}
+    try {
+      var t = document.getElementById("takipBolum");
+      if (t && typeof t.scrollIntoView === "function") t.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (e3) {}
+    return;
+  }
+  if (hedef === "odevler") {
+    try { if (typeof window.gosterAlt === "function") window.gosterAlt("odevler"); } catch (e) {}
+    try {
+      var t2 = document.getElementById("takipBolum");
+      if (t2 && typeof t2.scrollIntoView === "function") t2.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (e2) {}
+  }
+}
+
+/* ================================================================
    2) VERİ YÖNETİMİ SEKMELERİ
    ================================================================ */
 // ===== SECTION: YÖNETİM — ÖĞRETMEN · ÖĞRENCİ · AYAR =====
@@ -1924,7 +2019,7 @@ function renderYonetim() {
   /* DONEM-SECICI-V2: dönem seçici yönetim kartının İÇİNE, başa gömülür — innerHTML her render'da
      yeniden yazılırken seçici de AYNI TEK kutu olarak yeniden üretilir: duplicate imkânsız,
      insertAdjacentHTML YOK (eski DOM enjeksiyon sayaçları bozulmaz), kutu asla kaybolmaz. */
-  $("yonetimBolum").innerHTML = '<div class="kart p-5"><div class="flex flex-wrap items-center justify-between gap-3 mb-5">' +
+  $("yonetimBolum").innerHTML = genelBakisSeridiHTML() + '<div class="kart p-5"><div class="flex flex-wrap items-center justify-between gap-3 mb-5">' +
     '<h2 class="text-[15px] font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-sliders text-slate-300"></i> Veri Yönetimi ve Program Tanımlama</h2>' + pills + "</div>" + icerik + "</div>";
 }
 
@@ -4426,8 +4521,8 @@ function ayarTab() {
     if (_sy) { var _sd = new Date(_sy); if (!isNaN(_sd.getTime())) sonYedek = _sd.toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" }); }
   } catch (e) {}
   return '<div class="grid grid-cols-1 lg:grid-cols-3 gap-4">' +
-    donemYonetimiKartHTML() +
-    '<div class="lg:col-span-1 rounded-2xl border border-slate-100 p-5">' +
+    '<div class="lg:col-span-3 flex items-center gap-2 mt-1" data-ayar-grup="veri-yonetimi"><h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 whitespace-nowrap"><i class="fa-solid fa-database mr-1.5 text-teal-400"></i>Veri Yönetimi</h3><div class="h-px flex-1 bg-slate-100"></div></div>' +
+    '<div id="arsivGuvenligiKart" class="lg:col-span-1 rounded-2xl border border-slate-100 p-5">' +
       '<div class="w-11 h-11 rounded-2xl bg-teal-100 text-teal-600 flex items-center justify-center text-lg mb-3"><i class="fa-solid fa-database"></i></div>' +
       '<h4 class="text-[14px] font-bold text-slate-900">Arşiv Güvenliği</h4>' +
       '<p class="text-[12px] text-slate-500 mt-1.5 leading-relaxed">Öğretmenler, öğrenciler, istekler ve <b>tüm ders geçmişi</b> bu bilgisayarın tarayıcısında saklanır. Bilgisayar değişirse veya tarayıcı verisi temizlenirse kaybolmaması için düzenli yedek alın.</p>' +
@@ -4467,7 +4562,10 @@ function ayarTab() {
           '<button onclick="tumunuSil()" class="rounded-full border-2 border-rose-200 text-rose-500 hover:bg-rose-50 text-[13px] font-bold px-5 py-2 transition-colors"><i class="fa-solid fa-trash-can mr-1.5"></i>Tüm Verileri Sıfırla</button>' +
         "</div>" +
         '<p class="text-[11px] text-slate-400 mt-3"><i class="fa-solid fa-shield-halved mr-1"></i>Sıfırlamadan önce mutlaka yedek alın.</p>'
-    }) + waSablonKartHTML() + csvYonetimKartHTML() + cakismaRaporuHTML() + /* D63-CAKISMA-RAPORU: CSV kartının HEMEN SONRASI */ aylikExcelKartHTML() + /* AYLIK-EXCEL-RAPORU: aynı kart zinciri, CSV/çakışma kartlarının hemen yanında */ '<div id="disListeKok">' + disListeBolumHTML() + "</div>" + "</div>"; /* D61-DIS-LISTE: csvYonetimKartHTML DIŞINDA (o kart ayrı assert edilir) */
+    }) + csvYonetimKartHTML() + cakismaRaporuHTML() + /* D63-CAKISMA-RAPORU: CSV kartının HEMEN SONRASI */ aylikExcelKartHTML() + /* AYLIK-EXCEL-RAPORU: aynı kart zinciri, CSV/çakışma kartlarının hemen yanında */ '<div id="disListeKok">' + disListeBolumHTML() + "</div>" + /* D61-DIS-LISTE: csvYonetimKartHTML DIŞINDA (o kart ayrı assert edilir) */
+    '<div class="lg:col-span-3 flex items-center gap-2 mt-2" data-ayar-grup="program-tanimlama"><h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 whitespace-nowrap"><i class="fa-solid fa-layer-group mr-1.5 text-teal-400"></i>Program Tanımlama</h3><div class="h-px flex-1 bg-slate-100"></div></div>' +
+    donemYonetimiKartHTML() +
+    waSablonKartHTML() + /* WhatsApp Mesaj Taslakları: gruplama listesinde yer almadığı için tek başına kalır */ "</div>";
 }
 
 /* ================================================================
@@ -10027,9 +10125,9 @@ window.__karneAc = function (ogrId) {
       "</div>";
   }
 
-  function rpVeliTel(o) { return String((o && (o.veliTel || o.anneTel || o.babaTel)) || "").trim(); }
+  function rpVeliTel(o) { return veliTelDegeri(o); }
   function rpEksikVeli() {
-    return (DB.ogrenciler || []).filter(function (o) { return !rpVeliTel(o); })
+    return eksikVeliOgrencileri().slice()
       .sort(function (a, b) { return rpKisiAd(a).localeCompare(rpKisiAd(b), "tr"); });
   }
 

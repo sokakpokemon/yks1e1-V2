@@ -9,6 +9,9 @@ panellerde display:none yok (hidden özniteliği kullanılıyor)
 bölüm başlıkları ayarTab içinde tam 1 kez
 hidden içerik DOM'da kalır (wa textarea · csv input · excel · çakışma · dış liste · bakım)
 Arşiv Güvenliği · Arşiv Durumu · Dönem Yönetimi katlanmaz (açık kalır)
+Ayarlar gruplama başlıkları: Veri Yönetimi + Program Tanımlama (görsel ayırıcı)
+Veri Yönetimi grubu 7 kartı kapsar (Excel/CSV · Aylık Excel · Çakışma · Dış Liste · Arşiv Güvenliği · Arşiv Durumu · Bakım)
+Program Tanımlama grubu Dönem Yönetimi kartını (Programı Kopyala dahil) kapsar
 varsayılan kapalı: aria-expanded=false + panel hidden + chevron rotate-180
 varsayılan açık: aria-expanded=true + panel hidden YOK + chevron düz
 önce ui.katla[id] durumunu kullanır (varsayılan parametresi ezmez)

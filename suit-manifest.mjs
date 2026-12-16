@@ -62,7 +62,7 @@ export const manifest = {
   "ks-grup-uye-yaz.mjs": 49, /* D37-HUCRE-GRUP +6 → 31 (havuz kartı DOM yerleşimi: TEK dış grid hücresi); D38-UYE-BUTON-TOGGLE +5 → 36 (buton aç/kapa); D39-UYE-ARAMA +13 → 49 (editörde öğrenci arama) */
   "ks-d35-ad-sinif.mjs": 26,
   "ks-cakisma-raporu.mjs": 33, /* D63-CAKISMA-RAPORU: Öğrenci Saat Çakışma Raporu (salt-okuma) — 33 assertion (elle sayım koşumla birebir) */
-  "ks-accordion.mjs": 21, /* KATLA: ortak accordion yardımcısı + Ayarlar kartları + Detaylı Analiz — 21 assertion */
+  "ks-accordion.mjs": 24, /* KATLA: ortak accordion yardımcısı + Ayarlar kartları + Detaylı Analiz — 21 assertion */
   "ks-devamsizlik-bos.mjs": 13, /* DEVAMSIZLIK-BOS-DURUM: Rapor Merkezi › Devamsızlık Raporu boş liste — çökme yok · boş mesaj TAM 1 kez · tablo/sticky yok · dönem filtreleri · salt-okuma · idempotent */
   "ks-hayalet-ders.mjs": 15, /* HAYALET-DERS-YAMASI: elle sayım — geçerlilik kaynağı · hayalet temizliği (DB + Kapalı) · grid render · togSinif koruması · toast tek bildirim/3 sn · kilit uyarısı · süit kaydı */
   "ks-dis-liste.mjs": 38, /* D61-DIS-LISTE: "Dış Liste Yükle" toplu içe aktarma (ayraç otomatik · başlık normalizasyonu · dosya düzeyi zorunlu kolon hatası · satır düzeyi boş Ad · sayaçlar · boş hücre ezmez · sinifProg'a anahtar açılmaz · Geri Al snapshot · idempotent bölüm · disListeTetik) */
@@ -76,7 +76,8 @@ export const manifest = {
   "ks-tema-sinif-filtre.mjs": 32, /* TEMA-SINIF-FILTRE: karanlık tema · sınıf filtresi (liste + devamsızlık) · öğretmen notu kalıcılığı · ok tuşu seçimi · kısayol ipucu · grafik tema renkleri · veli özeti/aylık rapor sınıf filtresi · üç kopya · süit kaydı */
   "ks-risk-radari.mjs": 25, /* RISK-RADARI: 3 kural (devamsızlık · ödev · net düşüşü) · 4 haftalık pencere · boş durum · rozetler · Detay/Mesaj (+ wa.me URL üretimi) · riske özel mesaj metni (3) · son mesaj rozeti · sınıf filtresi · neden sayısına göre sıralama · tek kez toast · kart yerleşimi */
   "ks-gun-filtre.mjs": 56, /* GUN-FILTRE: çoklu gün seçimi · sayaç · Hafta pili · Dün/Bugün/Yarın sınır geçişi · toplu işaretleme · tek günde tarihli tablo · öğretmen gizleme · aylık→gün · mobil şerit */
-  "ks-toplu-yapildi.mjs": 47 /* TOPLU-YAPILDI: kapsam menüsü · koruma kuralı · toast + Geri Al · ay çoklu seçim/kısayollar · ay önizleme sayıları */
+  "ks-toplu-yapildi.mjs": 47, /* TOPLU-YAPILDI: kapsam menüsü · koruma kuralı · toast + Geri Al · ay çoklu seçim/kısayollar · ay önizleme sayıları */
+  "ks-genel-bakis.mjs": 23 /* GENEL-BAKIS-SERIDI: Yönetim üstü kalıcı şerit (dönem rozeti · sayaçlar · uyarılar · hızlı aksiyonlar · tek geçişli hesap · tıklama yönlendirmeleri · üç index.html) */
 };
 
 /* Süit içi yardımcı: kosan sayacını manifest ile KENDİ sunar.

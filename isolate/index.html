@@ -651,7 +651,7 @@
 <!-- ============ BİLDİRİM ============ -->
 <div id="toastAlan" role="status" aria-live="polite" aria-atomic="true" class="no-print fixed bottom-5 right-5 z-[60] flex flex-col gap-2 items-end"></div>
 
-<script src="app.js?v=0269a4060f819c56"></script>
+<script src="app.js?v=74243bb0b3e2a53c"></script>
 
 <script>
 /* ============ TAKİP SEKME DESTEĞİ — SINIF BAZLI YOKLAMA (eklendi — mevcut fonksiyonlara dokunmaz) ============ */
@@ -2344,6 +2344,36 @@
 <script src="takip-sistem.js?v=b30a820911ec38ae"></script>
 <!-- D67-OTOMATIK-YEDEK: D66 sarmalayıcısının EN DIŞINA kurulan IndexedDB yedek katmanı (en son yüklenir) -->
 <script src="depo-indexeddb.js?v=74e2a1d2990d26fd"></script>
+<script>
+  /* GENEL-BAKIS-SERIDI: ek-ders.js renderYonetim'i 4 sekmeli sarmalayıcıyla yeniden tanımlar.
+     Bu köprü, renderYonetim çıktısının başına kalıcı Genel Bakış şeridini ekler (ek-ders.js'e dokunmaz).
+     Defer sırası: inline script erken koşar → DOMContentLoaded'da (defer'lar bittikten sonra) sarılır.
+     Node testlerinde tüm kaynaklar sırayla tek blokta koştuğu için hemen sarılır. */
+  (function () {
+    function gbSar() {
+      if (typeof renderYonetim !== "function" || renderYonetim.__gbGenelBakis) return;
+      var __gbOrig = renderYonetim;
+      renderYonetim = function () {
+        __gbOrig.apply(this, arguments);
+        try {
+          if (typeof genelBakisSeridiHTML !== "function") return;
+          var yb = document.getElementById("yonetimBolum");
+          if (!yb) return;
+          var h = yb.innerHTML || "";
+          if (h.indexOf('id="genelBakisSerit"') !== -1) return;
+          yb.innerHTML = genelBakisSeridiHTML() + h;
+        } catch (e) {}
+      };
+      renderYonetim.__gbGenelBakis = true;
+      try { renderYonetim(); } catch (e) {}
+    }
+    gbSar();
+    if (typeof document !== "undefined" && document.addEventListener) {
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", gbSar);
+      else gbSar(); /* defer ek-ders.js sonrası: yeni renderYonetim'i tekrar sar */
+    }
+  })();
+</script>
 
 <!-- ============ PWA: service worker kaydı (çevrimdışı çalışma) ============ -->
 <script>
