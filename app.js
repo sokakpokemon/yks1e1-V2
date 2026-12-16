@@ -1089,7 +1089,7 @@ function seedDB() {
 // ---------- Arayüz durumu ----------
 var ui = {
   filtre: "hafta", anchor: todayKey(), sekme: "ogretmen",
-  editId: null, aktifIstekId: null, ogrId: null, sinifAd: null, analizAcik: true, istekFiltre: "",
+  editId: null, aktifIstekId: null, ogrId: null, sinifAd: null, analizAcik: false, istekFiltre: "",
   ogrArama: "" /* OGRETMEN-ARAMA: Öğretmen Tanımlama listesi arama sorgusu (ad/soyad) */,
   seciliDurum: null, seciliOgrId: null,
   ekOgrenciIds: null /* GRUP PANEL: secili ek ogrenci id dizisi (sinirsiz; 10+ yalnizca uyari) */,
@@ -1849,12 +1849,12 @@ function renderAnaliz() {
 
   $("analizBolum").innerHTML =
     '<div class="kart no-print overflow-hidden">' +
-      '<button onclick="analizToggle()" class="w-full flex items-center justify-between px-5 py-4 hover:bg-slate-50/60 transition-colors">' +
-        '<span class="flex items-center gap-3"><span class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-500 flex items-center justify-center"><i class="fa-solid fa-chart-line text-[14px]"></i></span>' +
-        '<span class="text-left"><b class="text-[13.5px] text-slate-900 block">Detaylı Analiz</b>' +
-        '<span class="text-[11px] text-slate-400 block">Top 5 öğrenci · Top 5 öğretmen · Yığılma analizi</span></span></span>' +
-        '<span class="flex items-center gap-2"><span class="text-[11px] font-semibold text-slate-400 bg-slate-100 rounded-full px-2.5 py-1">' + donemAdi() + "</span>" +
-        '<i id="analizOk" class="fa-solid fa-chevron-down text-slate-300 transition-transform ' + (ui.analizAcik ? "" : "rotate-180") + '"></i></span></button>' +
+      '<button onclick="analizToggle()" aria-expanded="' + (ui.analizAcik ? "true" : "false") + '" class="w-full flex items-center justify-between gap-3 px-4 md:px-5 py-3 hover:bg-slate-50/60 transition-colors">' +
+        '<span class="flex items-center gap-2 min-w-0"><span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-500 flex items-center justify-center shrink-0"><i class="fa-solid fa-chart-line text-[12px]"></i></span>' +
+        '<b class="text-[13px] text-slate-900 whitespace-nowrap">Detaylı Analiz</b>' +
+        '<span class="text-slate-300 shrink-0" aria-hidden="true">·</span>' +
+        '<span class="text-[11.5px] font-semibold text-slate-400 truncate">' + donemAdi() + '</span></span>' +
+        '<i id="analizOk" class="fa-solid fa-chevron-down text-slate-300 transition-transform shrink-0 ' + (ui.analizAcik ? "" : "rotate-180") + '"></i></button>' +
       '<div id="analizIcerik" class="' + (ui.analizAcik ? "" : "hidden") + '">' +
         '<div class="px-5 pb-5 grid grid-cols-1 lg:grid-cols-2 gap-4">' +
           '<div class="rounded-2xl border border-slate-100 p-4"><h4 class="text-[12px] font-bold text-slate-500 uppercase tracking-wide flex items-center gap-2 mb-2"><i class="fa-solid fa-user-graduate text-teal-500"></i> En çok ders alan öğrenciler</h4>' +
@@ -6691,11 +6691,11 @@ function renderBirebirKatilimOzet() {
   try { el = document.getElementById("birebirKatilimOzet"); } catch (e) { el = null; }
   if (!el) return;
   var v = katilimOzetVerisi(todayKey());
-  el.innerHTML = '<button type="button" onclick="birebirGununeGit()" title="Bugünün ders listesine git" class="w-full text-left rounded-2xl border border-slate-200 bg-white hover:border-teal-300 transition-colors px-5 py-4 flex items-center gap-4">' +
-    '<div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-clipboard-check"></i></div>' +
-    '<div class="min-w-0 flex-1"><div class="text-[13.5px] font-extrabold text-slate-800">Birebir Ders Katılımı</div>' +
-    '<p class="text-[11.5px] text-slate-500 mt-0.5">' + esc(katilimOzetMetni(todayKey())) + '</p></div>' +
-    '<span class="text-[11px] font-bold text-teal-600 whitespace-nowrap">' + (v.toplam ? "Listeye git" : "Planla") + ' <i class="fa-solid fa-arrow-right"></i></span></button>';
+  el.innerHTML = '<button type="button" onclick="birebirGununeGit()" title="Bugünün ders listesine git" class="w-full sm:w-auto inline-flex flex-wrap items-center justify-center sm:justify-start gap-x-2 gap-y-0.5 rounded-full border border-slate-200 bg-slate-50 hover:border-teal-300 hover:bg-teal-50/60 transition-colors px-3 py-1.5 text-[11.5px] md:text-[12px] text-slate-600">' +
+    '<span class="inline-flex items-center gap-1 whitespace-nowrap"><i class="fa-solid fa-clipboard-check text-teal-500"></i>Bugün <b class="font-extrabold text-slate-800" style="font-variant-numeric:tabular-nums">' + v.yapildi + '/' + v.toplam + '</b> yapıldı</span>' +
+    '<span class="text-slate-300" aria-hidden="true">·</span>' +
+    '<span class="whitespace-nowrap"><b class="font-extrabold ' + (v.katilmadi ? "text-rose-600" : "text-slate-800") + '" style="font-variant-numeric:tabular-nums">' + v.katilmadi + '</b> gelmedi</span>' +
+    '<span class="ml-0.5 font-bold text-teal-600 whitespace-nowrap">' + (v.toplam ? "Listeye git" : "Planla") + ' <i class="fa-solid fa-arrow-right text-[10px]"></i></span></button>';
 }
 /* Özet kartından bugünün günlük listesine gidiş (ana sayfa tek sayfa akışı: filtre + kaydırma). */
 function birebirGununeGit(gun) {
@@ -10097,11 +10097,14 @@ window.__karneAc = function (ogrId) {
   window.__veliOzetleriEkran = function () {
     return '<div id="veliOzetleriKok">' +
       '<div class="rounded-2xl border border-slate-200 bg-white p-4 md:p-5 mb-3">' +
-        '<div class="flex items-start gap-3">' +
-          '<span class="w-10 h-10 rounded-2xl bg-indigo-500 text-white flex items-center justify-center shrink-0 shadow-sm"><i class="fa-solid fa-envelope-open-text text-[16px]"></i></span>' +
-          '<div><h3 class="text-[15px] font-extrabold text-slate-900 leading-tight">Veli Özetleri</h3>' +
-          '<p class="text-[11.5px] text-slate-500 mt-0.5">Haftalık ve aylık özetleri veliye hazır mesaj veya rapor olarak üretin.</p></div>' +
-        "</div></div>" +
+        '<div class="flex items-start justify-between gap-3 flex-wrap">' +
+          '<div class="flex items-start gap-3">' +
+            '<span class="w-10 h-10 rounded-2xl bg-indigo-500 text-white flex items-center justify-center shrink-0 shadow-sm"><i class="fa-solid fa-envelope-open-text text-[16px]"></i></span>' +
+            '<div><h3 class="text-[15px] font-extrabold text-slate-900 leading-tight">Veli Özetleri</h3>' +
+            '<p class="text-[11.5px] text-slate-500 mt-0.5">Haftalık ve aylık özetleri veliye hazır mesaj veya rapor olarak üretin.</p></div>' +
+          '</div>' +
+          '<button type="button" data-veli-taslak="1" onclick="window.__waTaslakModal && window.__waTaslakModal()" title="Mesaj Taslakları" aria-label="Mesaj Taslakları" class="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:border-teal-300 hover:text-teal-700 px-3 py-1.5 text-[11.5px] font-bold text-slate-500 transition-colors whitespace-nowrap"><i class="fa-solid fa-gear"></i>Mesaj Taslakları</button>' +
+        '</div></div>' +
       '<div class="grid grid-cols-1 md:grid-cols-2 gap-3">' +
         '<button type="button" data-veli-ozet="haftalik" onclick="veliHaftaAc()" class="text-left rounded-2xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 p-5 transition-colors">' +
           '<span class="inline-flex items-center gap-2 text-[14px] font-extrabold text-indigo-700"><i class="fa-regular fa-calendar-check"></i>Haftalık Veli Özeti</span>' +

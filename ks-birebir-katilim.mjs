@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır (kosan=beklenen manifest) */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 44) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-birebir-katilim.mjs kosan=" + __kosan + " beklenen=44"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-birebir-katilim.mjs:" + __kosan + ":44"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 48) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-birebir-katilim.mjs kosan=" + __kosan + " beklenen=48"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-birebir-katilim.mjs:" + __kosan + ":48"); } });
 /* ks-birebir-katilim.mjs — D71-DURUM-BIRLESTIR süiti
    Kapsam: tek "Durum" sütunu + 3'lü segmented kontrol (Planlandı / Yapıldı / Öğrenci Gelmedi),
    arka plan eşlemesi (durum + katilimDurumu), günün toplu işaretlemesi, Takip özet kartı,
@@ -53,7 +53,7 @@ let P;
 try {
   P = new Function(scripts + `
     yenile();
-    return { DB, ui, yenile, renderDersler, renderBirebirKatilimOzet, katilimDurumu, durumBirlesik, durumBirlesikTik,
+    return { DB, ui, yenile, renderDersler, renderBirebirKatilimOzet, renderAnaliz, analizToggle, katilimDurumu, durumBirlesik, durumBirlesikTik,
       katilimOzetVerisi, katilimOzetMetni, gununTumunuYapildi, birebirGununeGit, waDurumKisayol, waTaslakAliciTipi,
       waTaslakKoduOf: () => waAktifTaslak, waAliciTipiOf: () => waAliciTipi, ogrenciMesajMetni,
       todayKey, addDaysKey, aktifDonemId, fmtTR, esc, DBLS: () => LS_KEY };
@@ -66,7 +66,7 @@ try {
 const { DB, ui, yenile, katilimDurumu, durumBirlesik, durumBirlesikTik, katilimOzetVerisi, katilimOzetMetni,
   gununTumunuYapildi, birebirGununeGit, waDurumKisayol, waTaslakAliciTipi, waTaslakKoduOf, waAliciTipiOf,
   ogrenciMesajMetni, todayKey, addDaysKey, aktifDonemId, DBLS } = P;
-const { renderDersler, renderBirebirKatilimOzet } = P;
+const { renderDersler, renderBirebirKatilimOzet, renderAnaliz, analizToggle } = P;
 
 const BUGUN = todayKey(), DUN = addDaysKey(BUGUN, -1);
 const ogr = DB.ogrenciler[0];
@@ -138,8 +138,8 @@ t("işaretlenen Öğrenci Gelmedi özete katılmadı olarak girer", v2.toplam ==
 kur();
 renderBirebirKatilimOzet();
 const ozetHTML = reg["birebirKatilimOzet"].innerHTML;
-t("kartta 'Birebir Ders Katılımı' başlığı", ozetHTML.includes("Birebir Ders Katılımı"));
-t("kartta güncel özet metni + tıklama", ozetHTML.includes("Bugün planlanan 4 dersten 1 tanesi yapıldı") && ozetHTML.includes('onclick="birebirGununeGit()"'));
+t("kompakt satır: 'Bugün 1/4 yapıldı · 1 gelmedi' özeti", ozetHTML.includes("Bugün") && ozetHTML.includes(">1/4</b> yapıldı") && ozetHTML.includes(">1</b> gelmedi"));
+t("özet bağlantısı birebirGununeGit() çağırır + eski büyük kart yok", ozetHTML.includes('onclick="birebirGununeGit()"') && ozetHTML.includes("Listeye git") && !ozetHTML.includes("Birebir Ders Katılımı"));
 
 /* ---- 5) Özetten güne gidiş ---- */
 console.log("5) birebirGununeGit:");
@@ -183,5 +183,29 @@ const anahtarlar = Object.keys(store).sort();
 const arsiv = JSON.parse(store[DBLS()]).dersler;
 t("yeni localStorage anahtarı YOK, arşiv iki alanı taşır", anahtarlar.length === 1 && anahtarlar[0] === DBLS() && arsiv.some(l => l.durum === "iptal" && l.katilimDurumu === "katilmadi"));
 t("tek tanım + Katılım sütunu kodu YOK + index/test sözleşmesi", (appKaynak.match(/function durumHucreHTML\(/g) || []).length === 1 && (appKaynak.match(/function durumBirlesikTik\(/g) || []).length === 1 && !/function katilimHucreHTML\(/.test(appKaynak) && !/function katilimTik\(/.test(appKaynak) && (html.match(/id="birebirKatilimOzet"/g) || []).length === 1 && (testKaynak.match(/ks-birebir-katilim\.mjs/g) || []).length === 1);
+const takipKaynak = readFileSync("takip-sistem.js", "utf8");
+t("statik başlık satırı: Öğrenci Takip Merkezi + özet + Mesaj Taslakları aynı satırda; 150 ms enjeksiyon yok",
+  (html.match(/id="takipBaslikSatiri"/g) || []).length === 1 && html.includes("Öğrenci Takip Merkezi") &&
+  html.indexOf('id="takipBaslikSatiri"') < html.indexOf('id="birebirKatilimOzet"') && html.indexOf('id="birebirKatilimOzet"') < html.indexOf('id="takipSecimleri"') &&
+  html.indexOf('id="__waTaslakBtn"') > html.indexOf('id="takipBaslikSatiri"') && html.indexOf('id="__waTaslakBtn"') < html.indexOf('id="takipSecimleri"') &&
+  !takipKaynak.includes("__takipBaslikEklendi") && !takipKaynak.includes("Yoklama, ödev ve kütüphane") && !takipKaynak.includes("insertAdjacentHTML('afterbegin'"));
+t("Ders Yoklaması ilk sekme; sekme etiketlerinde emoji yok; sıra taşıma kodu kaldırıldı",
+  html.indexOf('data-alt="yoklama"') > 0 && html.indexOf('data-alt="yoklama"') < html.indexOf('data-alt="odevler"') &&
+  /Ders Yoklaması<\/button>/.test(html) &&
+  !/📈|📊|✉️|📞/.test(html.slice(html.indexOf('id="takipSecimleri"'), html.indexOf('id="takipIcerik"'))) &&
+  !takipKaynak.includes("insertBefore(btnOdevler") && !/textContent = "[^"\n]*[📈📊✉️📞]/.test(takipKaynak) && takipKaynak.includes('btnGorusme.textContent = "Görüşmeler"') && takipKaynak.includes('btnAnaliz.textContent = "Analiz"'));
+t("Veli Özetleri ekranında ikinci Mesaj Taslakları bağlantısı aynı modalı açar",
+  (typeof window.__veliOzetleriEkran === "function") && window.__veliOzetleriEkran().includes('data-veli-taslak="1"') && window.__veliOzetleriEkran().includes("__waTaslakModal") && window.__veliOzetleriEkran().includes("Mesaj Taslakları"));
+t("Detaylı Analiz varsayılan kapalı: tek satır bar 'Detaylı Analiz · Bu Hafta'; tıklayınca içerik açılır",
+  (function () {
+    ui.filtre = "hafta";
+    renderAnaliz();
+    const h = reg["analizBolum"].innerHTML;
+    const kapali = ui.analizAcik === false && h.includes('id="analizIcerik" class="hidden"') && h.includes("Detaylı Analiz") && h.includes("Bu Hafta") && h.includes('aria-expanded="false"');
+    analizToggle();
+    const h2 = reg["analizBolum"].innerHTML;
+    const acik = ui.analizAcik === true && h2.includes('id="analizIcerik" class=""') && h2.includes("En çok ders alan öğrenciler") && h2.includes("En çok ders veren öğretmenler");
+    return kapali && acik;
+  })());
 
 if (fail) process.exitCode = 1;

@@ -25,23 +25,9 @@
     menuTiklama();
   }
 
-  // === TAKİP SEKME BAŞLIĞI EKLE ===
-  setTimeout(function() {
-    var takipBolum = document.getElementById("takipBolum");
-    if (takipBolum && !document.getElementById("__takipBaslikEklendi")) {
-      var baslikHTML = '<div class="kart p-5 mb-4" id="__takipBaslikEklendi" style="background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:16px;">' +
-        '<div style="display:flex; align-items:center; gap:10px;">' +
-          '<div style="width:40px; height:40px; border-radius:10px; background:#ccfbf1; display:flex; align-items:center; justify-content:center; font-size:20px;">📋</div>' +
-          '<div>' +
-            '<h2 style="margin:0; font-size:16px; font-weight:800; color:#0f172a;">Öğrenci Takip Merkezi</h2>' +
-            '<p style="margin:2px 0 0; font-size:12px; color:#64748b;">Yoklama, ödev ve kütüphane işlemlerini buradan yönetin.</p>' +
-          '</div>' +
-        '</div>' +
-      '</div>';
-      takipBolum.insertAdjacentHTML('afterbegin', baslikHTML);
-    }
-    if (typeof __taslakButonuEkle === "function") __taslakButonuEkle();
-  }, 150);
+  // === TAKİP BAŞLIĞI ===
+  // Başlık satırı (#takipBaslikSatiri) index.html'de statiktir; burada oluşturulmaz.
+  // Mesaj Taslakları düğmesi de statik HTML'deki #__waTaslakBtn'dir (aşağıda bağlanır).
 
   // Kütüphane listesi dosya sonundaki sınıf bazlı modülden gelir; giriş/çıkış
   // saati tutan eski "Tümünü Giriş Yap" bloğu tamamen kaldırıldı.
@@ -57,10 +43,7 @@
       btnYoklama.textContent = "Ders Yoklaması";
     }
     
-    // Sıra değiştirme: Ödevler'i Ders Yoklaması'nın önüne al
-    if (btnYoklama && btnOdevler && btnYoklama.previousElementSibling !== btnOdevler) {
-        btnYoklama.parentNode.insertBefore(btnOdevler, btnYoklama);
-    }
+    // Sekme sırası statik HTML'de tanımlıdır (Ders Yoklaması ilk sırada); burada taşıma yapılmaz.
     
     // Sınav Yoklaması ekleme
     if (btnKutuphane && !document.querySelector('.takip-alt-btn[data-alt="sinav"]')) {
@@ -83,7 +66,7 @@
       btnGorusme.type = "button";
       btnGorusme.className = "takip-alt-btn";
       btnGorusme.setAttribute("data-alt", "gorusmeler");
-      btnGorusme.textContent = "📞 Görüşmeler";
+      btnGorusme.textContent = "Görüşmeler";
       btnGorusme.onclick = function() {
         document.querySelectorAll(".takip-alt-btn").forEach(function(b){ b.classList.remove("aktif"); });
         btnGorusme.classList.add("aktif");
@@ -101,7 +84,7 @@
       btnAnaliz.type = "button";
       btnAnaliz.className = "takip-alt-btn";
       btnAnaliz.setAttribute("data-alt", "analiz");
-      btnAnaliz.textContent = "📊 Analiz";
+      btnAnaliz.textContent = "Analiz";
       btnAnaliz.onclick = function() {
         document.querySelectorAll(".takip-alt-btn").forEach(function(b){ b.classList.remove("aktif"); });
         btnAnaliz.classList.add("aktif");
@@ -559,18 +542,10 @@
     window.open(url, "_blank");
   };
 
-  // Taslak butonunu Takip başlığına ekle
+  // Mesaj Taslakları düğmesi: statik başlık satırındaki #__waTaslakBtn'e tıklama bağlanır
   function __taslakButonuEkle() {
-    var header = document.getElementById("__takipBaslikEklendi");
-    if(header && !document.getElementById("__waTaslakBtn")) {
-      var btn = document.createElement("button");
-      btn.id = "__waTaslakBtn";
-      btn.innerHTML = "⚙️ Mesaj Taslakları";
-      btn.style.cssText = "position:absolute;right:16px;top:16px;background:#f8fafc;border:1px solid #e2e8f0;padding:6px 12px;border-radius:8px;font-size:11px;font-weight:700;color:#475569;cursor:pointer;z-index:5;";
-      btn.onclick = window.__waTaslakModal;
-      header.style.position = "relative"; // butonun konumlanması için
-      header.appendChild(btn);
-    }
+    var btn = document.getElementById("__waTaslakBtn");
+    if (btn) btn.onclick = window.__waTaslakModal;
   }
 
   // Eski 500ms setInterval kaldırıldı; DOMContentLoaded'da 1 kez çalışır.

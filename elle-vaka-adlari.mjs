@@ -2885,8 +2885,8 @@ export const elleVakaAdlari = {
       "yapıldı 1 · katılmadı 1",
       "özet metni BİREBİR",
       "işaretlenen Öğrenci Gelmedi özete katılmadı olarak girer",
-      "kartta 'Birebir Ders Katılımı' başlığı",
-      "kartta güncel özet metni + tıklama",
+      "kompakt satır: 'Bugün 1/4 yapıldı · 1 gelmedi' özeti",
+      "özet bağlantısı birebirGununeGit() çağırır + eski büyük kart yok",
       "filtre gün + tarih bugüne sabitlendi",
       "günlük liste bugünü gösteriyor",
       "'Katılım' sütunu tamamen kaldırıldı (ekran + PDF)",
@@ -2905,7 +2905,11 @@ export const elleVakaAdlari = {
       "Öğrenci Gelmedi → 'katilmadi' taslağı + veli alıcı",
       "mesaj metni 'katılmadı' içerir",
       "yeni localStorage anahtarı YOK, arşiv iki alanı taşır",
-      "tek tanım + Katılım sütunu kodu YOK + index/test sözleşmesi"
+      "tek tanım + Katılım sütunu kodu YOK + index/test sözleşmesi",
+      "statik başlık satırı: Öğrenci Takip Merkezi + özet + Mesaj Taslakları aynı satırda; 150 ms enjeksiyon yok",
+      "Ders Yoklaması ilk sekme; sekme etiketlerinde emoji yok; sıra taşıma kodu kaldırıldı",
+      "Veli Özetleri ekranında ikinci Mesaj Taslakları bağlantısı aynı modalı açar",
+      "Detaylı Analiz varsayılan kapalı: tek satır bar 'Detaylı Analiz · Bu Hafta'; tıklayınca içerik açılır"
    ],
    "ks-hayalet-ders.mjs": [
       "boot hatasız (app.js + gerçek DB)",

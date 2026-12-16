@@ -341,15 +341,22 @@
 
   <!-- ============ TAKİP ============ -->
   <section id="takipBolum" class="no-print">
-    <!-- D70-KATILIM: "Birebir Ders Katılımı" özet kartı — app.js renderBirebirKatilimOzet() doldurur -->
-    <div id="birebirKatilimOzet" class="mb-4"></div>
+    <!-- TAKIP-BASLIK: tek kompakt satır — başlık + bugünün katılım özeti (app.js renderBirebirKatilimOzet) + Mesaj Taslakları -->
+    <div id="takipBaslikSatiri" class="rounded-2xl border border-slate-200 bg-white px-4 py-3 mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div class="flex items-center gap-2.5 min-w-0 order-1">
+        <span class="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0"><i class="fa-solid fa-clipboard-list"></i></span>
+        <h2 class="text-[15px] font-extrabold text-slate-900 whitespace-nowrap">Öğrenci Takip Merkezi</h2>
+      </div>
+      <button type="button" id="__waTaslakBtn" onclick="window.__waTaslakModal && window.__waTaslakModal()" title="Mesaj Taslakları" aria-label="Mesaj Taslakları" class="order-2 sm:order-3 ml-auto sm:ml-0 shrink-0 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:border-teal-300 hover:text-teal-700 px-2.5 py-1.5 text-[11.5px] font-bold text-slate-500 transition-colors no-print"><i class="fa-solid fa-gear"></i><span class="hidden sm:inline">Mesaj Taslakları</span></button>
+      <div id="birebirKatilimOzet" class="order-3 sm:order-2 w-full sm:w-auto sm:flex-1 min-w-0"></div>
+    </div>
     <div id="takipSecimleri" class="flex flex-wrap gap-2 mb-6">
-      <button type="button" id="takip-yoklama" class="takip-alt-btn" data-alt="yoklama">Yoklama</button>
+      <button type="button" id="takip-yoklama" class="takip-alt-btn" data-alt="yoklama">Ders Yoklaması</button>
       <button type="button" id="takip-odevler" class="takip-alt-btn" data-alt="odevler">Ödevler</button>
       <button type="button" id="takip-kutuphanе" class="takip-alt-btn" data-alt="kutuphane">Kütüphane</button>
-      <button type="button" id="takip-denemeler" class="takip-alt-btn" data-alt="denemeler">📈 Deneme Sınavı</button>
-      <button type="button" id="takip-raporlar" class="takip-alt-btn" data-alt="raporlar">📊 Rapor Merkezi</button>
-      <button type="button" id="takip-veli" class="takip-alt-btn" data-alt="veli">✉️ Veli Özetleri</button>
+      <button type="button" id="takip-denemeler" class="takip-alt-btn" data-alt="denemeler">Deneme Sınavı</button>
+      <button type="button" id="takip-raporlar" class="takip-alt-btn" data-alt="raporlar">Rapor Merkezi</button>
+      <button type="button" id="takip-veli" class="takip-alt-btn" data-alt="veli">Veli Özetleri</button>
     </div>
     <div id="takipIcerik" class="takip-icerik"></div>
   </section>
@@ -643,7 +650,7 @@
 <!-- ============ BİLDİRİM ============ -->
 <div id="toastAlan" role="status" aria-live="polite" aria-atomic="true" class="no-print fixed bottom-5 right-5 z-[60] flex flex-col gap-2 items-end"></div>
 
-<script src="app.js?v=49d9ab78556c9959"></script>
+<script src="app.js?v=4e377c26654ccd49"></script>
 
 <script>
 /* ============ TAKİP SEKME DESTEĞİ — SINIF BAZLI YOKLAMA (eklendi — mevcut fonksiyonlara dokunmaz) ============ */
@@ -2311,7 +2318,7 @@
   });
 })();
 </script>
-<script src="takip-sistem.js?v=105a64c18c89c6d5"></script>
+<script src="takip-sistem.js?v=b30a820911ec38ae"></script>
 <!-- D67-OTOMATIK-YEDEK: D66 sarmalayıcısının EN DIŞINA kurulan IndexedDB yedek katmanı (en son yüklenir) -->
 <script src="depo-indexeddb.js?v=74e2a1d2990d26fd"></script>
 
