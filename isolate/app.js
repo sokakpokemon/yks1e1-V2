@@ -1146,7 +1146,10 @@ var ui = {
     "ayar-aylik-excel": false,
     "ayar-cakisma": false,
     "ayar-dis-liste": false,
-    "ayar-bakim": false
+    "ayar-bakim": false,
+    "detay-deneme": false,
+    "detay-birebir": true,
+    "detay-odev": false
   },
   ogrArama: "" /* OGRETMEN-ARAMA: Öğretmen Tanımlama listesi arama sorgusu (ad/soyad) */,
   seciliDurum: null, seciliOgrId: null,
@@ -2500,6 +2503,7 @@ window.riskMesaji = riskMesaji;
 window.riskliMesajMetni = riskliMesajMetni;
 window.riskMesajGonder = riskMesajGonder;
 
+var katlaAcHooklari = {}; /* KATLA: panel açılış hook kaydı (id → işlev) */
 function ogrenciDetayIcerikHTML(ogrenciId) {
   var o = DB.ogrenciler.filter(function (x) { return x.id === ogrenciId; })[0] || null;
   var ad = o ? o.ad : "";
@@ -2577,30 +2581,38 @@ function ogrenciDetayIcerikHTML(ogrenciId) {
       '<div class="text-[11px] text-slate-400 mt-0.5">Teslim: ' + esc(o.teslimTarihi ? fmtTR(o.teslimTarihi) : "—") + '</div>' +
     '</div>';
   }).join("");
-  var odevBolum = '<div class="mt-4 rounded-xl border border-slate-100 overflow-hidden">' +
-    '<div class="px-3.5 py-2.5 bg-slate-50/80 border-b border-slate-100 flex flex-wrap items-center justify-between gap-1">' +
-      '<h4 class="text-[11.5px] font-extrabold uppercase tracking-wide text-slate-500"><i class="fa-solid fa-book-open mr-1"></i>Ödev Geçmişi</h4>' +
-      '<span class="text-[11px] font-semibold text-slate-400 whitespace-nowrap">' + odKayitlar.length + ' kayıt · ' + odSayac.yapildi + ' yapıldı · ' + odSayac.yapmadi + ' yapılmadı</span>' +
-    '</div>' +
-    (odKayitlar.length
+  var odevIcerik = (odKayitlar.length
       ? '<div class="md:hidden p-3 space-y-2">' + odMobil + '</div>' +
         '<div class="hidden md:block overflow-x-auto px-3.5 pb-2"><table class="w-full min-w-[480px] text-left"><thead><tr class="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">' +
         '<th class="py-2 pr-2">Verildi</th><th class="py-2 pr-2">Ders</th><th class="py-2 pr-2">Konu / Kitap</th><th class="py-2 pr-2">Teslim</th><th class="py-2 text-right">Durum</th></tr></thead><tbody>' + odSatirlar + '</tbody></table></div>'
-      : '<p class="text-[12px] text-slate-400 text-center py-6">Bu öğrenciye verilmiş ödev yok.</p>') +
-  '</div>';
+      : '<p class="text-[12px] text-slate-400 text-center py-6">Bu öğrenciye verilmiş ödev yok.</p>');
+  var odevBolum = katlaHTML({
+    id: "detay-odev",
+    baslik: '<i class="fa-solid fa-book-open mr-1"></i>Ödev Geçmişi',
+    baslikSinif: "text-[11.5px] font-extrabold uppercase tracking-wide text-slate-500",
+    ozet: '<span class="text-[11px] font-semibold text-slate-400 whitespace-nowrap">' + odKayitlar.length + ' kayıt · ' + odSayac.yapildi + ' yapıldı · ' + odSayac.yapmadi + ' yapılmadı</span>',
+    acik: false,
+    sinif: "mt-3 rounded-xl border border-slate-100 overflow-hidden",
+    barSinif: "w-full flex flex-wrap items-center justify-between gap-1 px-3.5 py-2.5 bg-slate-50/80 border-b border-slate-100 text-left hover:bg-slate-100/60 transition-colors",
+    icerik: odevIcerik
+  });
   /* DENEME-DETAY-ENTEGRASYON: "Deneme Sınavları" bölümü index.html modülünden gelir (tek kayıt deposu). */
   var denemeBolum = (typeof window !== "undefined" && typeof window.__dsOgrenciBolumHTML === "function") ? window.__dsOgrenciBolumHTML(ogrenciId) : "";
-  var tablo = '<div class="rounded-xl border border-slate-100 overflow-hidden">' +
-    '<div class="px-3.5 py-2.5 bg-slate-50/80 border-b border-slate-100 flex items-center justify-between gap-2">' +
-      '<h4 class="text-[11.5px] font-extrabold uppercase tracking-wide text-slate-500"><i class="fa-solid fa-clock-rotate-left mr-1"></i>Birebir Ders Geçmişi</h4>' +
-      '<span class="text-[11px] font-semibold text-slate-400 whitespace-nowrap">' + oz.toplam + ' kayıt · en yeni önce</span>' +
-    '</div>' +
-    (oz.liste.length
+  var birebirIcerik = (oz.liste.length
       ? '<div class="md:hidden p-3 space-y-2">' + mobilSatirlar + '</div>' +
         '<div class="hidden md:block overflow-x-auto px-3.5 pb-2"><table class="w-full min-w-[460px] text-left"><thead><tr class="text-[10px] font-extrabold uppercase tracking-wide text-slate-400">' +
         '<th class="py-2 pr-2">Tarih</th><th class="py-2 pr-2">Öğretmen</th><th class="py-2 pr-2">Ders</th><th class="py-2 pr-2">Eksik Konu</th><th class="py-2 text-right">Katılım Durumu</th></tr></thead><tbody>' + satirlar + '</tbody></table></div>'
-      : '<p class="text-[12px] text-slate-400 text-center py-8">Bu öğrenci için birebir ders kaydı yok.</p>') +
-  '</div>';
+      : '<p class="text-[12px] text-slate-400 text-center py-8">Bu öğrenci için birebir ders kaydı yok.</p>');
+  var tablo = katlaHTML({
+    id: "detay-birebir",
+    baslik: '<i class="fa-solid fa-clock-rotate-left mr-1"></i>Birebir Ders Geçmişi',
+    baslikSinif: "text-[11.5px] font-extrabold uppercase tracking-wide text-slate-500",
+    ozet: '<span class="text-[11px] font-semibold text-slate-400 whitespace-nowrap">' + oz.toplam + ' kayıt · en yeni önce</span>',
+    acik: true,
+    sinif: "mt-3 rounded-xl border border-slate-100 overflow-hidden",
+    barSinif: "w-full flex items-center justify-between gap-2 px-3.5 py-2.5 bg-slate-50/80 border-b border-slate-100 text-left hover:bg-slate-100/60 transition-colors",
+    icerik: birebirIcerik
+  });
   return '<div class="flex items-center gap-3 mb-4">' + avatar(ad, 0) +
     '<div class="min-w-0"><div class="text-[14px] font-bold text-slate-900 truncate">' + esc(ad) + '</div>' +
     '<div class="text-[11px] text-slate-400">' + esc((o && o.sinif) ? o.sinif : "Sınıf yok") + '</div></div></div>' +
@@ -2616,14 +2628,23 @@ function ogrenciDetayAc(id) {
   m.classList.remove("hidden");
   modalAcildi("ogrenciDetayModal");
   try { if (ic) ic.scrollTop = 0; } catch (e) {}
-  /* DENEME-DETAY-ENTEGRASYON: modal göründükten sonra deneme grafiği çizilir (gizli canvas ölçülemez). */
-  try { if (typeof window.__dsOgrGrafikCiz === "function") setTimeout(function () { window.__dsOgrGrafikCiz(o.id); }, 60); } catch (e2) {}
+  /* DENEME-DETAY-ENTEGRASYON: modal göründükten sonra deneme grafiği çizilir (gizli canvas ölçülemez).
+     Deneme paneli katlıysa çizim ertelenir; panel açılınca katlaAcinca hook'u çizer. */
+  try {
+    if (ui.katla && ui.katla["detay-deneme"] === true && typeof window.__dsOgrGrafikCiz === "function") {
+      setTimeout(function () { window.__dsOgrGrafikCiz(o.id); }, 60);
+    }
+  } catch (e2) {}
 }
 function ogrenciDetayKapat() {
   var m = $("ogrenciDetayModal"); if (!m) return;
   modalKapandi("ogrenciDetayModal");
   m.classList.add("hidden");
 }
+/* KATLA hook: Deneme Sınavları paneli açılınca grafik görünür canvas'ta yeniden çizilir. */
+katlaAcinca("detay-deneme", function () {
+  try { if (typeof window.__dsOgrGrafikCiz === "function") window.__dsOgrGrafikCiz(); } catch (e) {}
+});
 function ogrenciTab() {
   var siniflar = tumSiniflar();
   if (!ui.sinifAd || siniflar.indexOf(ui.sinifAd) < 0) ui.sinifAd = siniflar[0] || null;
@@ -4148,6 +4169,10 @@ function katlaHTML(o) {
     '<div id="' + panelId + '"' + (acik ? "" : " hidden") + '>' + (o.icerik || "") + '</div>' +
   '</div>';
 }
+/* KATLA hook kaydı: panel AÇILDIĞINDA çağrılacak opsiyonel işlev (ör. gizli canvas grafiğini yeniden çiz). */
+function katlaAcinca(id, fn) {
+  if (id && typeof fn === "function") katlaAcHooklari[String(id)] = fn;
+}
 function katlaToggle(id) {
   if (!ui.katla || typeof ui.katla !== "object") ui.katla = {};
   ui.katla[id] = !ui.katla[id];
@@ -4164,6 +4189,7 @@ function katlaToggle(id) {
     if (b && b.setAttribute) b.setAttribute("aria-expanded", acik ? "true" : "false");
     if (ok && ok.classList && ok.classList.toggle) ok.classList.toggle("rotate-180", !acik);
   } catch (e) {}
+  if (acik && typeof katlaAcHooklari[id] === "function") { try { katlaAcHooklari[id](id); } catch (e) {} }
   return acik;
 }
 

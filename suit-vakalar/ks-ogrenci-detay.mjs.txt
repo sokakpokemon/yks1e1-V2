@@ -12,6 +12,15 @@ ogrenciDetayIcerikHTML: altı özet kartı var
 ogrenciDetayIcerikHTML: tablo en yeniden eskiye
 ogrenciDetayIcerikHTML: ders/öğretmen/konu/durum yazılır
 ogrenciDetayIcerikHTML: salt-okunur (input/select yok)
+Öğrenci Detay accordion varsayılanları: Birebir açık, Ödev ve Deneme kapalı
+Birebir Ders Geçmişi açık: gerçek button + aria-expanded=true + aria-controls + panel hidden YOK
+Ödev Geçmişi kapalı: aria-expanded=false + panel hidden + chevron rotate-180 + içerik DOM'da
+Deneme Sınavları kapalı: aria-expanded=false + panel hidden + grafik/özet içerik DOM'da
+Bölüm başlıklarında özet rozet var (bilgi kaybı yok)
+katlaToggle('detay-deneme') açar: aria-expanded=true · panel görünür · chevron düz · grafik hook 1 kez çizer
+katlaToggle('detay-deneme') kapatır: aria-expanded=false · panel hidden · chevron rotate-180 · hook tekrar çalışmaz
+katlaAcinca opsiyonel hook: yalnız açılışlarda çağrılır (2 açılış → 2)
+ogrenciDetayAc: grafik yalnız panel açıkken çizilir; açılış hook'u katlaAcinca ile bağlı
 modal: MODAL_IDLERI'de ve Escape ile kapanır
 ogrenciTab: her satırda göz (detay) ikonu
 boş hücre tıklaması: Öğretmen Tanımlama yönlendirmesi
