@@ -651,7 +651,7 @@
 <!-- ============ BİLDİRİM ============ -->
 <div id="toastAlan" role="status" aria-live="polite" aria-atomic="true" class="no-print fixed bottom-5 right-5 z-[60] flex flex-col gap-2 items-end"></div>
 
-<script src="app.js?v=b4726068a0194123"></script>
+<script src="app.js?v=0269a4060f819c56"></script>
 
 <script>
 /* ============ TAKİP SEKME DESTEĞİ — SINIF BAZLI YOKLAMA (eklendi — mevcut fonksiyonlara dokunmaz) ============ */
@@ -2279,9 +2279,7 @@
         '</tr>';
     }).join("");
 
-    var html = '<div class="rounded-xl border border-slate-200 bg-white p-4 mb-4">' +
-      '<div class="flex items-center gap-2 mb-3"><span class="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center"><i class="fa-solid fa-pen-to-square text-[13px]"></i></span>' +
-      '<h3 class="text-[13px] font-extrabold text-slate-800">Yeni Deneme Ekle</h3></div>' +
+    var formIcerik = '<div class="p-4">' +
       '<div class="grid grid-cols-1 md:grid-cols-4 gap-2.5">' +
       '<div><label class="text-[11px] font-semibold text-slate-500 uppercase">Tarih</label><input id="__dsTarih" type="date" value="' + bugunKey() + '" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium" /></div>' +
       '<div class="md:col-span-2"><label class="text-[11px] font-semibold text-slate-500 uppercase">Sınav Adı</label><input id="__dsAd" type="text" placeholder="Örn. 3D TYT Denemesi" class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium" /></div>' +
@@ -2297,6 +2295,18 @@
         '<span class="text-[12px] font-semibold text-slate-500">Toplam Net: <span id="__dsToplamNetGoster" class="text-[15px] font-extrabold text-teal-700" style="font-variant-numeric:tabular-nums">0</span></span>' +
         '<button type="button" onclick="window.__dsKaydet()" class="rounded-xl bg-teal-500 px-5 py-2.5 text-[13px] font-bold text-white hover:bg-teal-600">📝 Denemeyi Kaydet</button>' +
       '</div></div>';
+    var html = katlaHTML({
+      id: "deneme-form",
+      baslik: "Yeni Deneme Ekle",
+      baslikSinif: "text-[13px] font-extrabold text-slate-800 whitespace-nowrap",
+      ikon: "fa-solid fa-pen-to-square",
+      ikonSinif: "w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center text-[13px] shrink-0",
+      ozet: '<span class="text-[11px] font-semibold text-slate-400 whitespace-nowrap">TYT / AYT</span>',
+      acik: false,
+      sinif: "rounded-xl border border-slate-200 bg-white mb-4 overflow-hidden",
+      barSinif: "w-full flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-slate-50/80 border-b border-slate-100 text-left hover:bg-slate-100/60 transition-colors",
+      icerik: formIcerik
+    });
 
     html += '<div class="rounded-xl border border-slate-200 bg-white p-4 mb-4">' +
       '<div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h3 class="text-[13px] font-extrabold text-slate-800"><i class="fa-solid fa-chart-line mr-1.5 text-teal-500"></i>Net Gelişim Grafiği</h3>' +

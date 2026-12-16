@@ -1149,7 +1149,8 @@ var ui = {
     "ayar-bakim": false,
     "detay-deneme": false,
     "detay-birebir": true,
-    "detay-odev": false
+    "detay-odev": false,
+    "deneme-form": false
   },
   ogrArama: "" /* OGRETMEN-ARAMA: Öğretmen Tanımlama listesi arama sorgusu (ad/soyad) */,
   seciliDurum: null, seciliOgrId: null,

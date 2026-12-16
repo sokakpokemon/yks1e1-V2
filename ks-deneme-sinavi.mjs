@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 23) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-deneme-sinavi.mjs kosan=" + __kosan + " beklenen=23"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-deneme-sinavi.mjs:" + __kosan + ":23"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 30) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-deneme-sinavi.mjs kosan=" + __kosan + " beklenen=30"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-deneme-sinavi.mjs:" + __kosan + ":30"); } });
 /* ks-deneme-sinavi.mjs — DENEME-SINAVI regresyon süiti.
    Kapsam: Takip › Deneme Sınavı alt sekmesi · TYT/AYT ders listeleri ve soru sayıları ·
    Net (D - Y/4) + otomatik Boş · form alanları · doğrulama · localStorage kaydı ·
@@ -47,7 +47,7 @@ console.log("=== ks-deneme-sinavi — Deneme Sınavı Takibi ===");
 
 let api;
 try {
-  api = new Function(scripts + "\nreturn { DB, saveDB };\n")();
+  api = new Function(scripts + "\nreturn { DB, saveDB, ui, katlaToggle };\n")();
 } catch (e) {
   console.log("  ✗ boot hatasız (app.js + index.html) → " + e.message); fail = 1; process.exit(1);
 }
@@ -99,6 +99,43 @@ t("Form: ders başına Doğru/Yanlış kutucukları (data-alan)",
 t("Form: Boş ve Net otomatik hesaplanır (__dsHesapla)",
   /oninput="window\.__dsHesapla\(\)"/.test(html) && /__ds_bos/.test(html) && /__ds_net/.test(html));
 
+/* ---- 4b) KATLA: 'Yeni Deneme Ekle' accordion ---- */
+const ekranKapali = W.__dsEkran();
+t("Form accordion varsayılanı kapalı (ui.katla['deneme-form'] === false)",
+  api.ui.katla["deneme-form"] === false);
+t("Yeni Deneme Ekle: gerçek button + aria-expanded=false + aria-controls + hidden panel + chevron rotate-180",
+  ekranKapali.includes('<button type="button" id="deneme-formBar" aria-expanded="false" aria-controls="deneme-formIcerik"') &&
+  ekranKapali.includes('<div id="deneme-formIcerik" hidden>') &&
+  /id="deneme-formOk" class="[^"]*rotate-180/.test(ekranKapali) &&
+  ekranKapali.includes("Yeni Deneme Ekle") && ekranKapali.includes("TYT / AYT"));
+t("Kapalı form paneli içinde alanlar DOM'da; grafik ve liste açık kalır (katlanmaz)",
+  ["__dsTarih", "__dsAd", "__dsOgr", "__dsTur", "__ds-d0-dogru"].every(id => ekranKapali.includes('id="' + id + '"')) &&
+  ekranKapali.includes('id="__dsGrafikKutu"') && ekranKapali.includes('id="__dsListeKutu"') &&
+  !ekranKapali.includes('id="__dsGrafikKutu" hidden') && !ekranKapali.includes('id="__dsListeKutu" hidden') &&
+  ekranKapali.indexOf('id="__dsGrafikKutu"') > ekranKapali.indexOf('id="deneme-formIcerik"'));
+api.ui.katla["deneme-form"] = true;
+const ekranAcikForm = W.__dsEkran();
+t("ui.katla['deneme-form']=true → ekran açık panel (aria-expanded=true · hidden yok) ve form alanları görünür",
+  api.ui.katla["deneme-form"] === true &&
+  ekranAcikForm.includes('<button type="button" id="deneme-formBar" aria-expanded="true" aria-controls="deneme-formIcerik"') &&
+  ekranAcikForm.includes('<div id="deneme-formIcerik"><div class="p-4">') &&
+  ekranAcikForm.includes('id="__dsTarih"'));
+const fakeForm = {
+  "deneme-formBar": { attrs: {}, setAttribute(k, v) { this.attrs[k] = v; } },
+  "deneme-formIcerik": { hidden: true, attrs: { hidden: "" }, setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; } },
+  "deneme-formOk": { classes: new Set(["rotate-180"]), classList: { toggle(c, f) { if (f) fakeForm["deneme-formOk"].classes.add(c); else fakeForm["deneme-formOk"].classes.delete(c); } } }
+};
+const gercekGetForm = document.getElementById;
+document.getElementById = (i) => fakeForm[i] || gercekGetForm(i);
+api.ui.katla["deneme-form"] = false;
+api.katlaToggle("deneme-form");
+const formAcikOk = api.ui.katla["deneme-form"] === true && fakeForm["deneme-formBar"].attrs["aria-expanded"] === "true" && fakeForm["deneme-formIcerik"].hidden === false && !("hidden" in fakeForm["deneme-formIcerik"].attrs) && !fakeForm["deneme-formOk"].classes.has("rotate-180");
+t("katlaToggle('deneme-form') açar: aria-expanded=true · hidden kaldırıldı · chevron düz", formAcikOk);
+api.katlaToggle("deneme-form");
+const formKapaliOk = api.ui.katla["deneme-form"] === false && fakeForm["deneme-formBar"].attrs["aria-expanded"] === "false" && fakeForm["deneme-formIcerik"].hidden === true && "hidden" in fakeForm["deneme-formIcerik"].attrs && fakeForm["deneme-formOk"].classes.has("rotate-180");
+document.getElementById = gercekGetForm;
+t("katlaToggle('deneme-form') kapatır: aria-expanded=false · hidden eklendi · chevron rotate-180", formKapaliOk);
+
 /* ---- 5) Doğrulama + kayıt ---- */
 api.DB.ogrenciler = [{ id: "o1", ad: "Deneme Öğrencisi", sinif: "12-A" }];
 api.DB.dersler = [];
@@ -118,6 +155,7 @@ t("Kaydet: doğru + yanlış toplam soruyu aşarsa kayıt yok",
 ek["__ds-d0-dogru"].value = "30"; ek["__ds-d0-yanlis"].value = "10";
 kutu("__ds-d1-dogru", "15"); kutu("__ds-d1-yanlis", "2");
 ek["__ds-d1-dogru"].value = "15"; ek["__ds-d1-yanlis"].value = "2";
+api.ui.katla["deneme-form"] = true; /* kullanıcı formu açıp kaydetti */
 const iyiKayit = W.__dsKaydet();
 const arsiv = JSON.parse(store["yksOto_arsiv_v1"] || "{}");
 const kayit0 = (arsiv.denemeler || [])[0] || {};
@@ -125,6 +163,13 @@ t("Kaydet: deneme localStorage'a yazılır (denemeler alanı)",
   iyiKayit === true && (arsiv.denemeler || []).length === 1 && kayit0.toplamNet === 42 && kayit0.ogrenciId === "o1" && kayit0.tur === "tyt" &&
   kayit0.dersler[0].bos === 0,
   JSON.stringify({ donus: iyiKayit, kayit: kayit0.toplamNet, ders0bos: kayit0.dersler && kayit0.dersler[0] && kayit0.dersler[0].bos }));
+const kayitSonrasiEkran = reg["takipIcerik"] ? reg["takipIcerik"].innerHTML : "";
+t("Kayıt sonrası form AÇIK kalır (ui.katla true + takipIcerik açık panel HTML · grafik/liste görünür)",
+  api.ui.katla["deneme-form"] === true &&
+  kayitSonrasiEkran.includes('<button type="button" id="deneme-formBar" aria-expanded="true" aria-controls="deneme-formIcerik"') &&
+  kayitSonrasiEkran.includes('<div id="deneme-formIcerik"><div class="p-4">') &&
+  kayitSonrasiEkran.includes("Deneme Kayıtları") && kayitSonrasiEkran.includes("Net Gelişim Grafiği"),
+  kayitSonrasiEkran.length + " karakter");
 
 /* ---- 6) Liste tablosu ---- */
 const ekranHTML = W.__dsEkran();
