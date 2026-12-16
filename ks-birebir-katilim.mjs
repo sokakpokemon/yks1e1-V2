@@ -201,10 +201,10 @@ t("Detaylı Analiz varsayılan kapalı: tek satır bar 'Detaylı Analiz · Bu Ha
     ui.filtre = "hafta";
     renderAnaliz();
     const h = reg["analizBolum"].innerHTML;
-    const kapali = ui.analizAcik === false && h.includes('id="analizIcerik" class="hidden"') && h.includes("Detaylı Analiz") && h.includes("Bu Hafta") && h.includes('aria-expanded="false"');
+    const kapali = ui.analizAcik === false && ui.katla.analiz === false && h.includes('id="analizIcerik" hidden') && h.includes("Detaylı Analiz") && h.includes("Bu Hafta") && h.includes('aria-expanded="false"') && h.includes('aria-controls="analizIcerik"') && h.includes('<button type="button"');
     analizToggle();
     const h2 = reg["analizBolum"].innerHTML;
-    const acik = ui.analizAcik === true && h2.includes('id="analizIcerik" class=""') && h2.includes("En çok ders alan öğrenciler") && h2.includes("En çok ders veren öğretmenler");
+    const acik = ui.analizAcik === true && ui.katla.analiz === true && !h2.includes('id="analizIcerik" hidden') && h2.includes('aria-expanded="true"') && h2.includes("En çok ders alan öğrenciler") && h2.includes("En çok ders veren öğretmenler");
     return kapali && acik;
   })());
 

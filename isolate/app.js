@@ -1138,6 +1138,16 @@ var ui = {
   filtre: "hafta", anchor: todayKey(), sekme: "ogretmen",
   sablonKaynak: "", sablonHedef: "" /* SABLON-SECIM-KORUMA: sekme geçişinde seçim hatırlanır */,
   editId: null, aktifIstekId: null, ogrId: null, sinifAd: null, analizAcik: false, istekFiltre: "",
+  /* KATLA: açılır-kapanır bölüm durumu (id → açık mı). Varsayılan her bölüm için burada açıkça yazılır. */
+  katla: {
+    analiz: false,
+    "ayar-wa-sablon": false,
+    "ayar-excel-csv": false,
+    "ayar-aylik-excel": false,
+    "ayar-cakisma": false,
+    "ayar-dis-liste": false,
+    "ayar-bakim": false
+  },
   ogrArama: "" /* OGRETMEN-ARAMA: Öğretmen Tanımlama listesi arama sorgusu (ad/soyad) */,
   seciliDurum: null, seciliOgrId: null,
   ekOgrenciIds: null /* GRUP PANEL: secili ek ogrenci id dizisi (sinirsiz; 10+ yalnizca uyari) */,
@@ -1857,15 +1867,7 @@ function renderAnaliz() {
     }).join("") + "</div>";
   }
 
-  $("analizBolum").innerHTML =
-    '<div class="kart no-print overflow-hidden">' +
-      '<button onclick="analizToggle()" aria-expanded="' + (ui.analizAcik ? "true" : "false") + '" class="w-full flex items-center justify-between gap-3 px-4 md:px-5 py-3 hover:bg-slate-50/60 transition-colors">' +
-        '<span class="flex items-center gap-2 min-w-0"><span class="w-7 h-7 rounded-lg bg-indigo-100 text-indigo-500 flex items-center justify-center shrink-0"><i class="fa-solid fa-chart-line text-[12px]"></i></span>' +
-        '<b class="text-[13px] text-slate-900 whitespace-nowrap">Detaylı Analiz</b>' +
-        '<span class="text-slate-300 shrink-0" aria-hidden="true">·</span>' +
-        '<span class="text-[11.5px] font-semibold text-slate-400 truncate">' + donemAdi() + '</span></span>' +
-        '<i id="analizOk" class="fa-solid fa-chevron-down text-slate-300 transition-transform shrink-0 ' + (ui.analizAcik ? "" : "rotate-180") + '"></i></button>' +
-      '<div id="analizIcerik" class="' + (ui.analizAcik ? "" : "hidden") + '">' +
+  var _analizIcerik =
         '<div class="px-5 pb-5 grid grid-cols-1 lg:grid-cols-2 gap-4">' +
           '<div class="rounded-2xl border border-slate-100 p-4"><h4 class="text-[12px] font-bold text-slate-500 uppercase tracking-wide flex items-center gap-2 mb-2"><i class="fa-solid fa-user-graduate text-teal-500"></i> En çok ders alan öğrenciler</h4>' +
             liste(topOgr, function (k) { return topOgrAd[k] || k; }, "Bu dönemde ders kaydı yok.") + "</div>" +
@@ -1880,10 +1882,22 @@ function renderAnaliz() {
               return '<div class="flex items-center gap-3 py-1.5 border-b border-amber-100/60 last:border-0"><span class="w-6 h-6 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0 bg-amber-100 text-amber-700">' + (i + 1) + "</span><span class='flex-1 min-w-0 text-[13px] font-semibold text-slate-700 truncate'>" + esc(x.k) + "</span><span class='text-[11px] font-bold text-slate-400 bg-white rounded-full px-2.5 py-1 whitespace-nowrap'>" + x.n + " ek ders</span></div>";
             }).join("") + "</div>" : "")
           : '<p class="text-[12px] text-slate-400 py-2 text-center">Bu dönemde ek ders kaydı yok.</p>') +
-        "</div></div>" +
-      "</div></div>";
+        "</div></div>";
+  $("analizBolum").innerHTML = katlaHTML({
+    id: "analiz",
+    baslik: "Detaylı Analiz",
+    ikon: "fa-solid fa-chart-line",
+    ikonSinif: "w-7 h-7 rounded-lg bg-indigo-100 text-indigo-500 flex items-center justify-center shrink-0",
+    ozet: '<span class="text-slate-300 shrink-0" aria-hidden="true">·</span><span class="text-[11.5px] font-semibold text-slate-400 truncate">' + donemAdi() + '</span>',
+    acik: false,
+    sinif: "kart no-print overflow-hidden",
+    barId: "analizBar",
+    okId: "analizOk",
+    panelId: "analizIcerik",
+    icerik: _analizIcerik
+  });
 }
-function analizToggle() { ui.analizAcik = !ui.analizAcik; renderAnaliz(); }
+function analizToggle() { return katlaToggle("analiz"); }
 
 /* ================================================================
    2) VERİ YÖNETİMİ SEKMELERİ
@@ -3429,10 +3443,17 @@ function csvGeriAl() {
 
 /* ---- Yönetim arayüzü: Excel / CSV Veri Yönetimi kartı ---- */
 function csvYonetimKartHTML() {
-  return '<div class="rounded-2xl border border-teal-100 bg-teal-50/40 p-5 mt-4">' +
-      '<div class="flex items-center gap-3 mb-1"><div class="w-9 h-9 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center text-[15px]"><i class="fa-solid fa-file-csv"></i></div>' +
-      '<h4 class="text-[14px] font-bold text-slate-900">Excel / CSV Veri Yönetimi</h4></div>' +
-      '<p class="text-[11.5px] text-slate-500 mt-1 leading-relaxed">Kadro dosyası <b>globaldir</b> (dönem filtresi yok); ders ve istek dosyaları <b>yalnızca aktif dönemi</b> içerir. CSV dosyaları UTF-8 BOM + noktalı virgül ile Excel\'de doğrudan açılır. İçe aktarma atomiktir: herhangi bir hata varsa hiçbir veri değişmez.</p>' +
+  return katlaHTML({
+    id: "ayar-excel-csv",
+    kartId: "csvYonetimKart",
+    baslik: "Excel / CSV Veri Yönetimi",
+    baslikSinif: "text-[14px] font-bold text-slate-900 whitespace-nowrap",
+    ikon: "fa-solid fa-file-csv",
+    ikonSinif: "w-9 h-9 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center text-[15px] shrink-0",
+    acik: false,
+    sinif: "self-start rounded-2xl border border-teal-100 bg-teal-50/40 p-5 mt-4",
+    barSinif: "w-full flex items-center justify-between gap-3 text-left rounded-xl -mx-1 px-1 py-0.5 hover:bg-white/60 transition-colors",
+    icerik: '<p class="text-[11.5px] text-slate-500 mt-3 leading-relaxed">Kadro dosyası <b>globaldir</b> (dönem filtresi yok); ders ve istek dosyaları <b>yalnızca aktif dönemi</b> içerir. CSV dosyaları UTF-8 BOM + noktalı virgül ile Excel\'de doğrudan açılır. İçe aktarma atomiktir: herhangi bir hata varsa hiçbir veri değişmez.</p>' +
       '<div class="flex flex-wrap gap-2 mt-3">' +
         '<button onclick="csvTumunuIndir()" class="rounded-full bg-teal-500 hover:bg-teal-600 text-white text-[11.5px] font-bold px-3.5 py-2 shadow-sm transition-colors"><i class="fa-solid fa-download mr-1"></i>Tüm CSV\'leri İndir</button>' +
         '<button onclick="csvKadroIndir()" class="rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-[11.5px] font-bold px-3.5 py-2 transition-colors"><i class="fa-solid fa-users mr-1"></i>Kadro CSV İndir</button>' +
@@ -3448,8 +3469,8 @@ function csvYonetimKartHTML() {
         '<button onclick="document.getElementById(\'sinifProgCsvInput\').click()" title="Yalnız aktif dönemin sınıf programı (dataset=sinifProg)" class="rounded-full border-2 border-teal-200 text-teal-600 hover:bg-teal-50 text-[11.5px] font-bold px-3.5 py-2 transition-colors"><i class="fa-solid fa-table-cells mr-1"></i>Sınıf Programı CSV İçe Aktar</button>' +
         '<button id="csvGeriBtn" onclick="csvGeriAl()" class="hidden rounded-full border-2 border-rose-200 text-rose-500 hover:bg-rose-50 text-[11.5px] font-bold px-3.5 py-2 transition-colors"><i class="fa-solid fa-rotate-left mr-1"></i>Son İçe Aktarmayı Geri Al</button>' +
       "</div>" +
-      '<div id="csvMesaj" class="text-[11.5px] text-slate-500 mt-2"></div>' +
-    "</div>";
+      '<div id="csvMesaj" class="text-[11.5px] text-slate-500 mt-2"></div>'
+  });
 }
 
 /* ---- AYLIK-EXCEL-RAPORU: ay bazlı 4 sayfalık .xlsx dışa aktarma (SheetJS — index.html:22 CDN) ----
@@ -3481,15 +3502,22 @@ function aylikAylarGetir() {
   });
 }
 function aylikExcelKartHTML() {
-  return '<div class="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-5 mt-4">' +
-      '<div class="flex items-center gap-3 mb-1"><div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-[15px]"><i class="fa-solid fa-file-excel"></i></div>' +
-      '<h4 class="text-[14px] font-bold text-slate-900">📊 Aylık Excel Raporu</h4></div>' +
-      '<p class="text-[11.5px] text-slate-500 mt-1 leading-relaxed">Tüm ayları ve branşları kapsayan detaylı Excel raporu.</p>' +
+  return katlaHTML({
+    id: "ayar-aylik-excel",
+    kartId: "aylikExcelKart",
+    baslik: "📊 Aylık Excel Raporu",
+    baslikSinif: "text-[14px] font-bold text-slate-900 whitespace-nowrap",
+    ikon: "fa-solid fa-file-excel",
+    ikonSinif: "w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-[15px] shrink-0",
+    acik: false,
+    sinif: "self-start rounded-2xl border border-indigo-100 bg-indigo-50/40 p-5 mt-4",
+    barSinif: "w-full flex items-center justify-between gap-3 text-left rounded-xl -mx-1 px-1 py-0.5 hover:bg-white/60 transition-colors",
+    icerik: '<p class="text-[11.5px] text-slate-500 mt-3 leading-relaxed">Tüm ayları ve branşları kapsayan detaylı Excel raporu.</p>' +
       '<div class="flex flex-wrap items-center gap-2 mt-3">' +
         '<button onclick="aylikExcelIndir()" class="rounded-full bg-indigo-500 hover:bg-indigo-600 text-white text-[11.5px] font-bold px-3.5 py-2 shadow-sm transition-colors">📥 Tüm Raporu İndir (Excel)</button>' +
       "</div>" +
-      '<p class="text-[11px] text-slate-400 mt-2"><i class="fa-solid fa-circle-info mr-1"></i>8 sayfa: Genel Özet · Birebir (Çapraz Tablo / Öğrenci / Öğretmen) · Ek Ders (Çapraz Tablo / Sınıf / Öğretmen) · Öğretmen Doluluk Oranları (aylık kırılım). İptal edilen dersler toplamlara girmez.</p>' +
-    "</div>";
+      '<p class="text-[11px] text-slate-400 mt-2"><i class="fa-solid fa-circle-info mr-1"></i>8 sayfa: Genel Özet · Birebir (Çapraz Tablo / Öğrenci / Öğretmen) · Ek Ders (Çapraz Tablo / Sınıf / Öğretmen) · Öğretmen Doluluk Oranları (aylık kırılım). İptal edilen dersler toplamlara girmez.</p>'
+  });
 }
 function aylikExcelIndir() {
   /* P1-LAZY: xlsx (942 KB) yalnız bu butona basıldığında yüklenir; yüklenince fonksiyon
@@ -3935,13 +3963,20 @@ function cakismaRaporuHTML() {
           '<div class="mt-2">' + kayitlarHTML + '</div>' +
         '</div>';
       }).join("");
-  return '<div class="rounded-2xl border border-teal-100 bg-teal-50/40 p-5 mt-4">' +
-      '<div class="flex items-center gap-3 mb-1"><div class="w-9 h-9 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center text-[15px]"><i class="fa-solid fa-clock"></i></div>' +
-      '<h4 class="text-[14px] font-bold text-slate-900">Öğrenci Saat Çakışma Raporu</h4></div>' +
-      '<p class="text-[11.5px] text-slate-500 mt-1 leading-relaxed">Salt-okuma ekran — hiçbir kaydı silmez veya değiştirmez.</p>' +
+  return katlaHTML({
+    id: "ayar-cakisma",
+    kartId: "cakismaKart",
+    baslik: "Öğrenci Saat Çakışma Raporu",
+    baslikSinif: "text-[14px] font-bold text-slate-900 whitespace-nowrap",
+    ikon: "fa-solid fa-clock",
+    ikonSinif: "w-9 h-9 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center text-[15px] shrink-0",
+    acik: false,
+    sinif: "self-start rounded-2xl border border-teal-100 bg-teal-50/40 p-5 mt-4",
+    barSinif: "w-full flex items-center justify-between gap-3 text-left rounded-xl -mx-1 px-1 py-0.5 hover:bg-white/60 transition-colors",
+    icerik: '<p class="text-[11.5px] text-slate-500 mt-3 leading-relaxed">Salt-okuma ekran — hiçbir kaydı silmez veya değiştirmez.</p>' +
       '<p class="text-[11.5px] font-bold text-slate-600 mt-2">' + N + " çakışma · " + M + " öğrenci</p>" +
-      govde +
-    "</div>";
+      govde
+  });
 }
 
 /* WA-SABLON-YAMASI: WhatsApp Mesaj Şablonu — TEK nesne DB.ayarlar.whatsappSablon; yeni localStorage anahtarı YOK. */
@@ -4090,6 +4125,48 @@ function waSablonKaydet() {
   toast("WhatsApp mesaj taslağı kaydedildi ✓");
   waTaslakTazele(); /* modal açıksa değişiklik ANINDA yansır */
 }
+/* ---- KATLA: ortak açılır-kapanır bölüm yardımcısı ----
+   Gerçek <button> (Enter/Space bedava), aria-expanded + aria-controls, chevron rotate-180,
+   panel hidden özniteliğiyle gizlenir. Durum ui.katla[id] içinde tutulur; varsayılan çağrıda açıkça verilir. */
+function katlaHTML(o) {
+  o = o || {};
+  var id = String(o.id || "katla");
+  if (!ui.katla || typeof ui.katla !== "object") ui.katla = {};
+  if (typeof ui.katla[id] !== "boolean") ui.katla[id] = !!o.acik;
+  var acik = ui.katla[id];
+  var panelId = o.panelId || (id + "Icerik");
+  var okId = o.okId || (id + "Ok");
+  var barId = o.barId || (id + "Bar");
+  var ikon = o.ikon ? '<span class="' + (o.ikonSinif || "w-9 h-9 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center text-[15px] shrink-0") + '"><i class="' + o.ikon + '"></i></span>' : "";
+  return '<div' + (o.kartId ? ' id="' + o.kartId + '"' : "") + ' class="' + (o.sinif || "kart no-print overflow-hidden") + '">' +
+    '<button type="button" id="' + barId + '" aria-expanded="' + (acik ? "true" : "false") + '" aria-controls="' + panelId + '" onclick="katlaToggle(\'' + id + '\')" class="' + (o.barSinif || "w-full flex items-center justify-between gap-3 px-4 md:px-5 py-3 hover:bg-slate-50/60 transition-colors") + '">' +
+      '<span class="flex items-center gap-2 min-w-0">' + ikon +
+        '<b class="' + (o.baslikSinif || "text-[13px] text-slate-900 whitespace-nowrap") + '">' + (o.baslik || "") + '</b>' +
+        (o.ozet || "") + '</span>' +
+      '<i id="' + okId + '" class="fa-solid fa-chevron-down text-slate-300 transition-transform shrink-0 ' + (acik ? "" : "rotate-180") + '"></i>' +
+    '</button>' +
+    '<div id="' + panelId + '"' + (acik ? "" : " hidden") + '>' + (o.icerik || "") + '</div>' +
+  '</div>';
+}
+function katlaToggle(id) {
+  if (!ui.katla || typeof ui.katla !== "object") ui.katla = {};
+  ui.katla[id] = !ui.katla[id];
+  var acik = !!ui.katla[id];
+  if (id === "analiz") { ui.analizAcik = acik; renderAnaliz(); return acik; }
+  try {
+    var p = document.getElementById(id + "Icerik");
+    var b = document.getElementById(id + "Bar");
+    var ok = document.getElementById(id + "Ok");
+    if (p) {
+      p.hidden = !acik;
+      if (p.setAttribute) { if (acik) p.removeAttribute("hidden"); else p.setAttribute("hidden", ""); }
+    }
+    if (b && b.setAttribute) b.setAttribute("aria-expanded", acik ? "true" : "false");
+    if (ok && ok.classList && ok.classList.toggle) ok.classList.toggle("rotate-180", !acik);
+  } catch (e) {}
+  return acik;
+}
+
 function waSablonKartHTML() {
   var a = waTaslakAlanlar(waSablonKod);
   var deger = function (alan) {
@@ -4105,15 +4182,22 @@ function waSablonKartHTML() {
       '<textarea id="wa-sablon-' + x[0] + '" rows="2" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-[12.5px] text-slate-700 focus:border-teal-400 focus:outline-none">' + deger(x[0]) + '</textarea>' +
       '<p class="text-[11px] text-slate-400 mt-1">' + x[2] + '</p></div>';
   }).join("");
-  return '<div id="waSablonKart" class="rounded-2xl border border-slate-100 p-5 mb-4">' +
-    '<div class="w-11 h-11 rounded-2xl bg-green-100 text-green-600 flex items-center justify-center text-lg mb-3"><i class="fa-brands fa-whatsapp"></i></div>' +
-    '<h4 class="text-[14px] font-bold text-slate-900">WhatsApp Mesaj Taslakları</h4>' +
-    '<p class="text-[12px] text-slate-500 mt-1.5 leading-relaxed">Tüm taslaklar TEK merkezde tutulur: burada yaptığınız değişiklik WhatsApp Bilgilendirmesi penceresine anında yansır. Ders listesi koddan otomatik üretilir. <b>Yer tutucular:</b> {ogrenciAdi}, {pencereAdi}, {dersSayisi} — bilinmeyen yer tutucular olduğu gibi kalır. Bir alanı <b>boş bırakırsanız varsayılan metin</b> kullanılır.</p>' +
+  return katlaHTML({
+    id: "ayar-wa-sablon",
+    kartId: "waSablonKart",
+    baslik: "WhatsApp Mesaj Taslakları",
+    baslikSinif: "text-[14px] font-bold text-slate-900 whitespace-nowrap",
+    ikon: "fa-brands fa-whatsapp",
+    ikonSinif: "w-11 h-11 rounded-2xl bg-green-100 text-green-600 flex items-center justify-center text-lg shrink-0",
+    acik: false,
+    sinif: "self-start rounded-2xl border border-slate-100 p-5 mb-4",
+    barSinif: "w-full flex items-center justify-between gap-3 text-left rounded-xl -mx-1 px-1 py-0.5 hover:bg-slate-50 transition-colors",
+    icerik: '<p class="text-[12px] text-slate-500 mt-3 leading-relaxed">Tüm taslaklar TEK merkezde tutulur: burada yaptığınız değişiklik WhatsApp Bilgilendirmesi penceresine anında yansır. Ders listesi koddan otomatik üretilir. <b>Yer tutucular:</b> {ogrenciAdi}, {pencereAdi}, {dersSayisi} — bilinmeyen yer tutucular olduğu gibi kalır. Bir alanı <b>boş bırakırsanız varsayılan metin</b> kullanılır.</p>' +
     '<div class="flex flex-wrap gap-2 mt-3">' + secim + '</div>' +
     '<div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">' + kutular + '</div>' +
     '<button onclick="waSablonKaydet()" class="rounded-full bg-green-500 hover:bg-green-600 text-white text-[13px] font-bold px-5 py-2.5 shadow-sm transition-colors mt-4"><i class="fa-solid fa-floppy-disk mr-1.5"></i>Şablonu Kaydet</button>' +
-    '<span id="waSablonMesaj" class="text-[11.5px] text-slate-400 ml-3"></span>' +
-  '</div>';
+    '<span id="waSablonMesaj" class="text-[11.5px] text-slate-400 ml-3"></span>'
+  });
 }
 /* ================================================================
    D61-DIS-LISTE: "Dış Liste Yükle" — dış CSV listesini toplu içe aktarma (Ad/Soyad/Sinif/
@@ -4248,18 +4332,25 @@ function disListeBolumHTML() {
         (govde || '<tr><td class="px-2 py-2 text-slate-400" colspan="5">Satır bulunamadı.</td></tr>') + '</tbody></table></div>';
   }
   var uygulanabilir = num("yeni") + num("guncelle") > 0;
-  return '<div class="rounded-2xl border border-indigo-100 bg-indigo-50/40 p-5 mt-4">' +
-      '<div class="flex items-center gap-3 mb-1"><div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-[15px]"><i class="fa-solid fa-list-ul"></i></div>' +
-      '<h4 class="text-[14px] font-bold text-slate-900">Dış Liste Yükle</h4></div>' +
-      '<p class="text-[11.5px] text-slate-500 mt-1 leading-relaxed">Okul/kurum dışı listeden öğrenci aktarın. Kolon başlıkları: <b>Ad</b>, <b>Soyad</b>, <b>Sinif</b>, <b>Ogrenci_Ceptel</b>, <b>Veli_Ceptel</b> (büyük/küçük harf, aksan ve alt çizgi farketmez; ayraç otomatik bulunur). Boş hücre mevcut değeri ezmez; sınıf programına yeni kayıt açılmaz. Aktarım tek seferde ve atomiktir.</p>' +
+  return katlaHTML({
+    id: "ayar-dis-liste",
+    kartId: "disListeKart",
+    baslik: "Dış Liste Yükle",
+    baslikSinif: "text-[14px] font-bold text-slate-900 whitespace-nowrap",
+    ikon: "fa-solid fa-list-ul",
+    ikonSinif: "w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-[15px] shrink-0",
+    acik: false,
+    sinif: "self-start rounded-2xl border border-indigo-100 bg-indigo-50/40 p-5 mt-4",
+    barSinif: "w-full flex items-center justify-between gap-3 text-left rounded-xl -mx-1 px-1 py-0.5 hover:bg-white/60 transition-colors",
+    icerik: '<p class="text-[11.5px] text-slate-500 mt-3 leading-relaxed">Okul/kurum dışı listeden öğrenci aktarın. Kolon başlıkları: <b>Ad</b>, <b>Soyad</b>, <b>Sinif</b>, <b>Ogrenci_Ceptel</b>, <b>Veli_Ceptel</b> (büyük/küçük harf, aksan ve alt çizgi farketmez; ayraç otomatik bulunur). Boş hücre mevcut değeri ezmez; sınıf programına yeni kayıt açılmaz. Aktarım tek seferde ve atomiktir.</p>' +
       '<div class="flex flex-wrap items-center gap-2 mt-3">' +
         '<input id="disListeInput" type="file" accept=".csv,text/csv" class="hidden" onchange="disListeTetik(this)" />' +
         '<button onclick="document.getElementById(\'disListeInput\').click()" class="rounded-full border-2 border-indigo-200 text-indigo-600 hover:bg-indigo-50 text-[11.5px] font-bold px-3.5 py-2 transition-colors"><i class="fa-solid fa-file-csv mr-1"></i>Dosya Seç</button>' +
         '<button ' + (uygulanabilir ? "" : "disabled ") + 'onclick="disListeUygula()" class="rounded-full bg-indigo-500 hover:bg-indigo-600 text-white text-[11.5px] font-bold px-3.5 py-2 shadow-sm transition-colors disabled:opacity-50"><i class="fa-solid fa-file-import mr-1"></i>İçe Aktar</button>' +
         '<button onclick="disListeVazgec()" class="rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-[11.5px] font-bold px-3.5 py-2 transition-colors">Vazgeç</button>' +
         '<button onclick="csvGeriAl()" class="rounded-full border-2 border-rose-200 text-rose-500 hover:bg-rose-50 text-[11.5px] font-bold px-3.5 py-2 transition-colors"><i class="fa-solid fa-rotate-left mr-1"></i>Geri Al</button>' +
-      '</div>' + onizleme +
-    '</div>';
+      '</div>' + onizleme
+  });
 }
 function disListeCiz() {
   var el = document.getElementById("disListeKok");
@@ -4333,16 +4424,23 @@ function ayarTab() {
       '<div class="text-[11px] text-slate-400 mt-3"><i class="fa-solid fa-hard-drive mr-1"></i>Yerel depolama: ~' + Math.max(1, Math.round(boyut / 1024)) + " KB · Kuruluş: " + fmtTR(DB.kurulus || todayKey()) + "</div>" +
       '<div class="text-[11px] text-slate-400 mt-1">Son Yedek: <b>' + esc(sonYedek) + "</b></div>" +
     "</div>" +
-    '<div class="lg:col-span-1 rounded-2xl border border-slate-100 p-5">' +
-      '<div class="w-11 h-11 rounded-2xl bg-rose-100 text-rose-500 flex items-center justify-center text-lg mb-3"><i class="fa-solid fa-rotate-left"></i></div>' +
-      '<h4 class="text-[14px] font-bold text-slate-900">Bakım</h4>' +
-      '<p class="text-[12px] text-slate-500 mt-1.5 leading-relaxed">Programı denemek için örnek veriler yükleyebilir ya da tüm arşivi sıfırlayabilirsiniz.</p>' +
-      '<div class="flex flex-col gap-2 mt-4">' +
-        '<button onclick="ornekYukle()" class="rounded-full border-2 border-slate-200 text-slate-600 hover:bg-slate-50 text-[13px] font-bold px-5 py-2 transition-colors"><i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>Örnek Verileri Yükle</button>' +
-        '<button onclick="tumunuSil()" class="rounded-full border-2 border-rose-200 text-rose-500 hover:bg-rose-50 text-[13px] font-bold px-5 py-2 transition-colors"><i class="fa-solid fa-trash-can mr-1.5"></i>Tüm Verileri Sıfırla</button>' +
-      "</div>" +
-      '<p class="text-[11px] text-slate-400 mt-3"><i class="fa-solid fa-shield-halved mr-1"></i>Sıfırlamadan önce mutlaka yedek alın.</p>' +
-    "</div>" + waSablonKartHTML() + csvYonetimKartHTML() + cakismaRaporuHTML() + /* D63-CAKISMA-RAPORU: CSV kartının HEMEN SONRASI */ aylikExcelKartHTML() + /* AYLIK-EXCEL-RAPORU: aynı kart zinciri, CSV/çakışma kartlarının hemen yanında */ '<div id="disListeKok">' + disListeBolumHTML() + "</div>" + "</div>"; /* D61-DIS-LISTE: csvYonetimKartHTML DIŞINDA (o kart ayrı assert edilir) */
+    katlaHTML({
+      id: "ayar-bakim",
+      kartId: "bakimKart",
+      baslik: "Bakım",
+      baslikSinif: "text-[14px] font-bold text-slate-900 whitespace-nowrap",
+      ikon: "fa-solid fa-rotate-left",
+      ikonSinif: "w-11 h-11 rounded-2xl bg-rose-100 text-rose-500 flex items-center justify-center text-lg shrink-0",
+      acik: false,
+      sinif: "lg:col-span-1 self-start rounded-2xl border border-slate-100 p-5",
+      barSinif: "w-full flex items-center justify-between gap-3 text-left rounded-xl -mx-1 px-1 py-0.5 hover:bg-slate-50 transition-colors",
+      icerik: '<p class="text-[12px] text-slate-500 mt-3 leading-relaxed">Programı denemek için örnek veriler yükleyebilir ya da tüm arşivi sıfırlayabilirsiniz.</p>' +
+        '<div class="flex flex-col gap-2 mt-4">' +
+          '<button onclick="ornekYukle()" class="rounded-full border-2 border-slate-200 text-slate-600 hover:bg-slate-50 text-[13px] font-bold px-5 py-2 transition-colors"><i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>Örnek Verileri Yükle</button>' +
+          '<button onclick="tumunuSil()" class="rounded-full border-2 border-rose-200 text-rose-500 hover:bg-rose-50 text-[13px] font-bold px-5 py-2 transition-colors"><i class="fa-solid fa-trash-can mr-1.5"></i>Tüm Verileri Sıfırla</button>' +
+        "</div>" +
+        '<p class="text-[11px] text-slate-400 mt-3"><i class="fa-solid fa-shield-halved mr-1"></i>Sıfırlamadan önce mutlaka yedek alın.</p>'
+    }) + waSablonKartHTML() + csvYonetimKartHTML() + cakismaRaporuHTML() + /* D63-CAKISMA-RAPORU: CSV kartının HEMEN SONRASI */ aylikExcelKartHTML() + /* AYLIK-EXCEL-RAPORU: aynı kart zinciri, CSV/çakışma kartlarının hemen yanında */ '<div id="disListeKok">' + disListeBolumHTML() + "</div>" + "</div>"; /* D61-DIS-LISTE: csvYonetimKartHTML DIŞINDA (o kart ayrı assert edilir) */
 }
 
 /* ================================================================

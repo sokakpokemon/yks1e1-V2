@@ -2836,7 +2836,7 @@ export const elleVakaAdlari = {
       "özet satırı '2 çakışma · 2 öğrenci'",
       "her çakışmada öğrenci adı + 'Pzt 05.10.2026 · 9 · 16:20-17:00'",
       "kayıtların öğretmenAd · dersId listesi görünür (Öğretmen A · mat)",
-      "buton YOK (salt-okuma ekran)",
+      "salt-okuma: yalnız katlaToggle başlık butonu var, veri değiştiren buton YOK",
       "(i) kart HTML idempotent (iki çağrı birebir, çift kart yok)",
       "görsel dil csvYonetimKartHTML ile aynı kök sınıf (rounded-2xl border + başlık/ikon satırı)",
       "kaynakta ekDersler/ek-ders veri kümesi KULLANILMIYOR (statik kanıt)",
@@ -3294,5 +3294,28 @@ export const elleVakaAdlari = {
       "boş ay onaylanamaz: veri değişmez, \"Bu aylarda ders bulunamadı\" toast'ı, modal açık kalır",
       "Ay seçici modalı üç index kopyasında da var (kök + public + isolate)",
       "ks-toplu-yapildi.mjs test.mjs'te tam 1 kez"
+   ],
+   "ks-accordion.mjs": [
+      "boot hatasız (katlaHTML + katlaToggle + ui.katla)",
+      "ui.katla varsayılanları açıkça tanımlı (analiz + 6 Ayarlar bölümü = false)",
+      "ayarTab 6 katla başlık barı gerçek <button type=\"button\"> ile üretilir",
+      "kapalı başlıklarda aria-expanded=\"false\"",
+      "her başlık aria-controls ile kendi paneline bağlı",
+      "her panel hidden özniteliğiyle gizli",
+      "kapalı panellerde chevron rotate-180",
+      "panellerde display:none yok (hidden özniteliği kullanılıyor)",
+      "bölüm başlıkları ayarTab içinde tam 1 kez",
+      "hidden içerik DOM'da kalır (wa textarea · csv input · excel · çakışma · dış liste · bakım)",
+      "Arşiv Güvenliği · Arşiv Durumu · Dönem Yönetimi katlanmaz (açık kalır)",
+      "varsayılan kapalı: aria-expanded=false + panel hidden + chevron rotate-180",
+      "varsayılan açık: aria-expanded=true + panel hidden YOK + chevron düz",
+      "önce ui.katla[id] durumunu kullanır (varsayılan parametresi ezmez)",
+      "kapalı: gerçek button + aria-controls=analizIcerik + aria-expanded=false + panel hidden",
+      "analizToggle açar: ui.katla.analiz=true + ui.analizAcik=true + aria-expanded=true + içerik görünür",
+      "analizToggle tekrar kapatır: iki durum false + panel hidden geri gelir",
+      "katlaToggle DOM'da yerinde açar (aria-expanded=true · hidden kaldırıldı · chevron düz)",
+      "katlaToggle DOM'da yerinde kapatır (aria-expanded=false · hidden eklendi · chevron rotate-180)",
+      "katlaToggle başka bölümün durumuna dokunmaz (yalnız ui.katla[id] değişir)",
+      "ks-accordion.mjs test.mjs'te tam 1 kez"
    ]
 };

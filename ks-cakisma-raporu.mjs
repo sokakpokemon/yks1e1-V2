@@ -110,7 +110,7 @@ t("alt not BİREBİR (salt-okuma uyarısı)", kart.includes("Salt-okuma ekran �
 t("özet satırı '2 çakışma · 2 öğrenci'", kart.includes("2 çakışma · 2 öğrenci") && kart.includes('text-[11.5px] font-bold'), kart.slice(0, 200));
 t("her çakışmada öğrenci adı + 'Pzt 05.10.2026 · 9 · 16:20-17:00'", kart.includes("Ali Veli") && kart.includes("Pzt 05.10.2026 · 9 · 16:20-17:00"));
 t("kayıtların öğretmenAd · dersId listesi görünür (Öğretmen A · mat)", kart.includes("Öğretmen A · mat") && kart.includes("Öğretmen B · fiz"));
-t("buton YOK (salt-okuma ekran)", !kart.includes("<button") && !kart.includes("onclick"));
+t("salt-okuma: yalnız katlaToggle başlık butonu var, veri değiştiren buton YOK", (kart.match(/<button/g) || []).length === 1 && kart.includes("onclick=\"katlaToggle('ayar-cakisma')\"") && (kart.match(/onclick=/g) || []).length === 1);
 t("(i) kart HTML idempotent (iki çağrı birebir, çift kart yok)", api.rapor() === api.rapor());
 t("görsel dil csvYonetimKartHTML ile aynı kök sınıf (rounded-2xl border + başlık/ikon satırı)", kart.includes('rounded-2xl border border-teal-100 bg-teal-50/40 p-5 mt-4') && kart.includes('w-9 h-9 rounded-xl bg-teal-100'));
 t("kaynakta ekDersler/ek-ders veri kümesi KULLANILMIYOR (statik kanıt)", !api.kaynak().includes("ekDersler") && !api.kaynak().includes("ek-ders"));

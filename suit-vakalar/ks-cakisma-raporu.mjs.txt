@@ -18,7 +18,7 @@ alt not BİREBİR (salt-okuma uyarısı)
 özet satırı '2 çakışma · 2 öğrenci'
 her çakışmada öğrenci adı + 'Pzt 05.10.2026 · 9 · 16:20-17:00'
 kayıtların öğretmenAd · dersId listesi görünür (Öğretmen A · mat)
-buton YOK (salt-okuma ekran)
+salt-okuma: yalnız katlaToggle başlık butonu var, veri değiştiren buton YOK
 (i) kart HTML idempotent (iki çağrı birebir, çift kart yok)
 görsel dil csvYonetimKartHTML ile aynı kök sınıf (rounded-2xl border + başlık/ikon satırı)
 kaynakta ekDersler/ek-ders veri kümesi KULLANILMIYOR (statik kanıt)
