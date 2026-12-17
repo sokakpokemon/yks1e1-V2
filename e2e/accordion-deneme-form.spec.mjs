@@ -6,6 +6,9 @@ import { test, expect } from "@playwright/test";
 test.describe("Deneme Sınavı form accordion", () => {
   test("form kapalı gelir; açılır, kayıt eklenir, form açık kalır", async ({ page }) => {
     await page.goto("/");
+    /* TAKIP-BOLUM: sekme çubuğu varsayılan kapalı → önce başlık açılır, sonra sekmeye tıklanır. */
+    await page.locator("#takipBolumBar").click();
+    await expect(page.locator("#takipSecimleri")).toBeVisible();
     await page.locator("#takip-denemeler").click();
 
     const bar = page.locator("#deneme-formBar");

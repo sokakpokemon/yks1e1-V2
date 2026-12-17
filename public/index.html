@@ -265,6 +265,7 @@
       flex-wrap: wrap;
       max-width: 100%;
     }
+    #takipSecimleri[hidden] { display: none !important; }
     @media (max-width: 640px) {
       #takipSecimleri .takip-alt-btn {
         padding: 8px 12px !important;
@@ -351,7 +352,15 @@
       <button type="button" id="__waTaslakBtn" onclick="window.__waTaslakModal && window.__waTaslakModal()" title="Mesaj Taslakları" aria-label="Mesaj Taslakları" class="order-2 sm:order-3 ml-auto sm:ml-0 shrink-0 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:border-teal-300 hover:text-teal-700 px-2.5 py-1.5 text-[11.5px] font-bold text-slate-500 transition-colors no-print"><i class="fa-solid fa-gear"></i><span class="hidden sm:inline">Mesaj Taslakları</span></button>
       <div id="birebirKatilimOzet" class="order-3 sm:order-2 w-full sm:w-auto sm:flex-1 min-w-0"></div>
     </div>
-    <div id="takipSecimleri" class="flex flex-wrap gap-2 mb-6">
+    <!-- TAKIP-BOLUM: alt sekme çubuğu tek başlık altında açılır-kapanır (varsayılan kapalı; tercih localStorage'da) -->
+    <button type="button" id="takipBolumBar" aria-expanded="false" aria-controls="takipSecimleri" onclick="takipBolumToggle()" class="w-full flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 mb-3 text-left hover:bg-slate-50/60 transition-colors no-print">
+      <span class="flex items-center gap-2 min-w-0">
+        <b class="text-[13px] font-extrabold text-slate-900 whitespace-nowrap">Bölümler</b>
+        <span id="takipBolumAktif" class="text-[11.5px] font-semibold text-slate-400 truncate">· Ders Yoklaması</span>
+      </span>
+      <i id="takipBolumOk" class="fa-solid fa-chevron-down text-slate-300 transition-transform shrink-0 rotate-180"></i>
+    </button>
+    <div id="takipSecimleri" class="flex flex-wrap gap-2 mb-6" hidden>
       <button type="button" id="takip-yoklama" class="takip-alt-btn" data-alt="yoklama">Ders Yoklaması</button>
       <button type="button" id="takip-odevler" class="takip-alt-btn" data-alt="odevler">Ödevler</button>
       <button type="button" id="takip-kutuphanе" class="takip-alt-btn" data-alt="kutuphane">Kütüphane</button>
@@ -651,7 +660,7 @@
 <!-- ============ BİLDİRİM ============ -->
 <div id="toastAlan" role="status" aria-live="polite" aria-atomic="true" class="no-print fixed bottom-5 right-5 z-[60] flex flex-col gap-2 items-end"></div>
 
-<script src="app.js?v=df89ade1167eb515"></script>
+<script src="app.js?v=27c437fb0769614d"></script>
 
 <script>
 /* ============ TAKİP SEKME DESTEĞİ — SINIF BAZLI YOKLAMA (eklendi — mevcut fonksiyonlara dokunmaz) ============ */
@@ -2341,7 +2350,7 @@
   });
 })();
 </script>
-<script src="takip-sistem.js?v=b30a820911ec38ae"></script>
+<script src="takip-sistem.js?v=cb2acf980081e6f8"></script>
 <!-- D67-OTOMATIK-YEDEK: D66 sarmalayıcısının EN DIŞINA kurulan IndexedDB yedek katmanı (en son yüklenir) -->
 <script src="depo-indexeddb.js?v=74e2a1d2990d26fd"></script>
 <script>

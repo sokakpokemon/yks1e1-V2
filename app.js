@@ -1979,7 +1979,11 @@ function genelBakisGit(hedef) {
   if (hedef === "ogretmen" || hedef === "ogrenci" || hedef === "ekders" || hedef === "ayar") { yonetimPanelAc(hedef); return; }
   if (hedef === "eksik-numara") {
     try { if (window.__rpDurum) { window.__rpDurum.bolum = "numara"; window.__rpDurum.donem = "buDonem"; } } catch (e) {}
-    try { if (typeof window.gosterAlt === "function") window.gosterAlt("raporlar"); } catch (e2) {}
+    /* TAKIP-BOLUM: derin bağlantı → çubuk açılır + Rapor Merkezi sekmesi + #takipBolum kaydırması */
+    try {
+      if (typeof window.takipSekmeAc === "function") window.takipSekmeAc("raporlar", "takipBolum");
+      else if (typeof window.gosterAlt === "function") window.gosterAlt("raporlar");
+    } catch (e2) {}
     try {
       var t = document.getElementById("takipBolum");
       if (t && typeof t.scrollIntoView === "function") t.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1987,7 +1991,11 @@ function genelBakisGit(hedef) {
     return;
   }
   if (hedef === "odevler") {
-    try { if (typeof window.gosterAlt === "function") window.gosterAlt("odevler"); } catch (e) {}
+    /* TAKIP-BOLUM: derin bağlantı → çubuk açılır + Ödevler sekmesi + #takipBolum kaydırması */
+    try {
+      if (typeof window.takipSekmeAc === "function") window.takipSekmeAc("odevler", "takipBolum");
+      else if (typeof window.gosterAlt === "function") window.gosterAlt("odevler");
+    } catch (e) {}
     try {
       var t2 = document.getElementById("takipBolum");
       if (t2 && typeof t2.scrollIntoView === "function") t2.scrollIntoView({ behavior: "smooth", block: "start" });

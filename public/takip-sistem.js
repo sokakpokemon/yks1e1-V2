@@ -6440,10 +6440,75 @@ ultraModernStil.textContent =
   "}";
 document.head.appendChild(ultraModernStil);
 
+/* ---- TAKIP-BOLUM-BASLANGIC ----
+   TAKIP-BOLUM: Takip alt sekmeleri (9 sekme) tek başlık altında açılır-kapanır çubuktur.
+   Varsayılan KAPALI; tercih ayrı localStorage anahtarında tutulur (DB'ye yazılmaz).
+   Başlıkta kapalıyken aktif sekmenin adı görünür; aktif sekme .takip-alt-btn.aktif'ten okunur.
+   gosterAlt gövdesi DEĞİŞMEZ: sayfa açılışındaki gosterAlt("yoklama") çubuğu açmaz.
+   Derin bağlantılar için takipSekmeAc(ad, odakId) hem çubuğu açar hem sekmeyi açar. */
+var TAKIP_BOLUM_ANAHTAR = "yksTakipBolumAcik";
+var TAKIP_SEKME_ETIKET = {
+  yoklama: "Ders Yoklaması", odevler: "Ödevler", kutuphane: "Kütüphane", sinav: "Sınav Yoklaması",
+  gorusmeler: "Görüşmeler", analiz: "Analiz", denemeler: "Deneme Sınavı", raporlar: "Rapor Merkezi", veli: "Veli Özetleri"
+};
+function takipBolumAcikMi() {
+  var bar = document.getElementById("takipBolumBar");
+  return !!(bar && bar.getAttribute && bar.getAttribute("aria-expanded") === "true");
+}
+function takipBolumDurumUygula(acik) {
+  var bar = document.getElementById("takipBolumBar");
+  var panel = document.getElementById("takipSecimleri");
+  var ok = document.getElementById("takipBolumOk");
+  var etiket = document.getElementById("takipBolumAktif");
+  acik = !!acik;
+  if (panel) {
+    if (panel.hidden !== undefined) panel.hidden = !acik;
+    try { panel.style.display = acik ? "" : "none"; } catch (e1) {}
+    if (panel.setAttribute) { if (acik) { if (panel.removeAttribute) panel.removeAttribute("hidden"); } else panel.setAttribute("hidden", ""); }
+  }
+  if (bar && bar.setAttribute) bar.setAttribute("aria-expanded", acik ? "true" : "false");
+  if (ok && ok.classList && ok.classList.toggle) ok.classList.toggle("rotate-180", !acik);
+  if (etiket) {
+    var aktif = document.querySelector(".takip-alt-btn.aktif");
+    var kod = aktif && aktif.getAttribute ? String(aktif.getAttribute("data-alt") || "") : "";
+    var ad = TAKIP_SEKME_ETIKET[kod] || "";
+    etiket.textContent = (!acik && ad) ? ("· " + ad) : "";
+    try { if (etiket.style) etiket.style.display = (!acik && ad) ? "" : "none"; } catch (e2) {}
+  }
+}
+function takipBolumToggle() {
+  var yeni = !takipBolumAcikMi();
+  takipBolumDurumUygula(yeni);
+  try { localStorage.setItem(TAKIP_BOLUM_ANAHTAR, yeni ? "1" : "0"); } catch (e) {}
+  return yeni;
+}
+function takipBolumTercihUygula() {
+  var acik = false;
+  try { acik = localStorage.getItem(TAKIP_BOLUM_ANAHTAR) === "1"; } catch (e) {}
+  takipBolumDurumUygula(acik);
+}
+function takipSekmeAc(alt, odakId) {
+  takipBolumDurumUygula(true);
+  if (typeof window.gosterAlt === "function") window.gosterAlt(alt);
+  try {
+    var hedef = null;
+    if (odakId) hedef = document.getElementById(odakId);
+    if (!hedef) hedef = document.getElementById("takipBolum");
+    if (hedef && typeof hedef.scrollIntoView === "function") hedef.scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) {}
+  return true;
+}
+window.takipBolumToggle = takipBolumToggle;
+window.takipSekmeAc = takipSekmeAc;
+window.takipBolumTercihUygula = takipBolumTercihUygula;
+/* ---- TAKIP-BOLUM-SON ---- */
+
 /* K2: ilk alt sekme (Yoklama) artık index.html'in yerel fonksiyonundan değil, TEK
    merkezi yönlendiriciden açılır. takip-sistem.js index.html inline bloğundan SONRA
    yüklendiği için yoklama çizicisi (__takipYoklamaYenile) hazırdır. */
 if (typeof window.gosterAlt === "function") {
   try { window.gosterAlt("yoklama"); } catch (e) { console.warn("[gosterAlt] ilk çizim:", e); }
 }
+/* TAKIP-BOLUM: ilk çizimden SONRA tercih uygulanır (varsayılan kapalı; açıksa çubuk açık gelir). */
+if (typeof takipBolumTercihUygula === "function") { try { takipBolumTercihUygula(); } catch (e) {} }
 
