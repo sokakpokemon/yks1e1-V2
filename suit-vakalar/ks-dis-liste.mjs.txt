@@ -13,17 +13,17 @@ Numara kolonu zorunlu DEĞİL (Ad+Soyad varken dosya kabul edilir)
 boş Ad satırı 'Hatalı' sayılır (durum=hata)
 hatalı satır sayaçta 1 (say.hatali)
 hatalı satır uygulanmadı (DB'de boş adlı kayıt yok)
-tek eşleşme (sınıf boş) → Güncellenecek (hedef id)
+aynı isim + biri boş telefon (satır boş, kayıtta tel var) → Güncellenecek (dl-1; telefon boş)
 eşleşme yok → Yeni
-aynı isim iki aday (farklı sınıf), telefon boş → Atla 'belirsiz: birden fazla aday'
-aynı isim diğer sınıf (12 SAY 3) → yine Atla (sınıf eşleştirmesi kaldırıldı)
-aynı isim + sınıf boş → Atla (otomatik seçim YOK)
+aynı isim + iki tarafta da telefon boş → Yeni (mükerrer değil, belirsiz atlama YOK)
+aynı isim iki aday (telefonları boş) + satırda dolu telefon → iki aday da 'biri boş' → Atla 'belirsiz: birden fazla aday'
+aynı isim iki aday (12 SAY 2) + aynı telefon → yine Atla (sınıf eşleştirmesi kaldırıldı)
 numara aynı öğrencide kayıtlı → Güncellenecek (çakışma yok)
 numara eşleşmesi + isim uyuşmazlığı → Hata (isim uyuşmuyor)
 başka öğrencide kayıtlı numara (isim uyuşmuyor, sınıf farklı) → Hata
 dosya içi aynı numara: ilk satır işlenir, ikinci satır Hata (Numara tekrarı (satır 2))
 numara tekrarı sayaçları: say.yeni=1 · say.hatali=1
-boş numara kabul edilir (numara zorunlu değil)
+boş numara kabul edilir (numara zorunlu değil; aynı isim + biri boş telefon → güncelle)
 dosya içi '001' + '1' aynı numara → ikinci satır Hata (Numara tekrarı (satır 2))
 mevcut '100' numarası ile '0100' aynı numara → çakışma raporu (başka öğrencide kayıtlı)
 numara biçimi kayıtta korunur ('000123' girildi → '000123' saklanır)
@@ -35,19 +35,24 @@ eşleşen kayıt GÜNCELLENDİ, yeni kayıt AÇILMADI (öğrenci sayısı artmad
 ID korundu + numara '1' + telefon yazıldı + ad Excel biçimine çekildi + sınıf güncellendi
 Geri Al eşleşme güncellemesini geri aldı (eski ad/sınıf/numara)
 telNorm: '0555 111 22 33' = '+90 555 111 22 33' = '5551112233' (10 hane)
-Adım 1: isim tek aday → sınıf farklı olsa da Güncellenecek (dl-1; eşleşme ad+soyad)
-Adım 2: isim iki aday → öğrenci telefonu ile ayır (dl-t1; +90/boşluk normalize)
-önizleme notu eşleşme yöntemini gösterir ('eşleşme: öğrenci telefonu')
-Adım 3: öğrenci telefonu boş → veli telefonu ile ayır (dl-t2; baştaki 0 normalize)
-Adım 3: veli telefonu legacy babaTel alanını da kapsar (dl-t1)
-Adım 2–3: isim iki aday + telefonlar boş → Atla 'belirsiz: birden fazla aday'
-Adım 2: öğrenci telefonu iki kayıtta ortak → Atla 'belirsiz: birden fazla aday'
-Adım 2: öğrenci telefonu eşleşmez, isim yok → Yeni
-Adım 4: isim + telefonlar boş → Yeni kayıt
+Adım 1: isim tek aday + biri boş telefon → sınıf farklı olsa da Güncellenecek (dl-1)
+isim iki aday → öğrenci telefonu eşleşen seçilir (dl-t1; +90/boşluk normalize)
+önizleme notu eşleşme yöntemini gösterir ('eşleşme: ad+soyad (telefon eşleşiyor)')
+isim iki aday → veli telefonu eşleşen seçilir (dl-t2; baştaki 0 normalize)
+veli telefonu legacy babaTel alanını da kapsar (dl-t1)
+isim iki aday + satırda telefon boş + iki adayda dolu → iki aday da 'biri boş' → Atla 'belirsiz: birden fazla aday'
+farklı isim + öğrenci telefonu iki kayıtta ortak (Ece/Ege Kaya) → Yeni (telefon tek başına eşleştirmez)
+isim yok + öğrenci telefonu eşleşmez → Yeni
+isim yok + telefonlar boş → Yeni kayıt
 numara birincil: numara+isim eşleşince sınıf farklı olsa da güncelle (dl-t1; eşleşme numara)
 numara + isim uyuşmazlığı → Hata (isim uyuşmuyor)
-isim yok + veli telefonu tek aday → mevcut kaydı güncelle (dl-t2)
-isim yok + öğrenci telefonu tek aday → mevcut kaydı güncelle (dl-t1)
+farklı isim + veli telefonu tek aday (dl-t2) → Yeni (telefon isim eşleşmeden birleştirmez)
+farklı isim + öğrenci telefonu tek aday (dl-t1) → Yeni (kardeş olabilir)
+aynı isim+soyisim + aynı telefon → Güncellenecek (dl-1; öğrenci telefonu eşleşiyor)
+aynı isim+soyisim + veli telefonu aynı telefon → Güncellenecek (dl-1)
+aynı isim+soyisim + ikisi de boş → Yeni kayıt (mükerrer değil)
+aynı isim+soyisim + ikisi de dolu farklı telefon → Yeni kayıt (aynı isimli iki farklı öğrenci)
+farklı isim+soyisim + aynı telefon (Ali'nin telefonu) → Yeni kayıt (kardeş; kritik)
 kayıtlı olmayan sınıf → satır 'uyarı' + say.uyari=1
 say.yeni = 1
 say.guncelle = 1
@@ -72,18 +77,21 @@ dosya input sözleşmesi (id=disListeInput · accept=.csv,text/csv · disListeTe
 ayarTab 'Mükerrer Öğrencileri Birleştir' kartını TAM 1 kez içerir
 disListeTetik → dosya okuma + önizleme kuruldu (Yeni satır + numara 007)
 Vazgeç önizlemeyi temizler
-mükerrer planı: 4 grup · X=4 mükerrer · Y=2 numara taşınacak kayıt · Z=4 silinecek
-tutulan kayıt: ders kaydı olan ESKİ ID (mk-eski-1); mükerrer mk-yeni-2 — sınıf farklı (12-B ↔ 9-C) olsa da aynı ad → bulundu
-yazım/format farklı (AHMET YILDIZ/11EA1 ↔ Ahmet Yıldız/11-EA-1) eski ID'siz kayıt bulundu
-aynı telefonu paylaşan farklı isimler (Can/Cem Demir; +90 farkı) mükerrer sayıldı
+mükerrer planı: 3 grup · X=3 mükerrer · Y=2 numara taşınacak kayıt · Z=3 silinecek
+aynı isim + biri boş telefon → mükerrer; tutulan dersli eski ID (mk-eski-1), mükerrer mk-yeni-2 (sınıf farklı 12-B ↔ 9-C)
+aynı isim + aynı telefon (Zeynep Kaya: tel 05553330001 ↔ veliTel 05553330001, +90 yok) → mükerrer
+yazım/format farklı (AHMET YILDIZ/11EA1 ↔ Ahmet Yıldız/11-EA-1) + telefon aynı (+90 farkı) → eski ID'siz kayıt bulundu
+farklı isim + aynı telefon (Can/Cem Demir; +90 farkı) → mükerrer DEĞİL (kritik: kardeş)
+aynı isim + ikisi de boş telefon (Boş Kayıt) → mükerrer DEĞİL (rapor dışı)
+aynı isim + ikisi de dolu farklı telefon (Farkli Tel) → mükerrer DEĞİL (rapor dışı)
 numara boşsa mükerrerden kopyalanacak (mk-eski-1 ← '000123')
-onay metni birebir: '4 mükerrer bulundu; 2 kayıt birleştirilecek (numara taşınacak), 4 kayıt silinecek.'
-rapor HTML: sayaç metni + tutulacak/silinecek satırı + neden (aynı ad/ortak telefon) + Birleştir butonu
-birleştirme sonrası mükerrerler silindi (5 kayıt kaldı; hiçbir öğrenci yanlışlıkla silinmedi)
+onay metni birebir: '3 mükerrer bulundu; 2 kayıt birleştirilecek (numara taşınacak), 3 kayıt silinecek.'
+rapor HTML: sayaç metni + tutulacak/silinecek satırı + neden (telefon eşleşiyor / biri boş) + Birleştir butonu
+birleştirme sonrası mükerrerler silindi (10 kayıt kaldı; kardeş/boş/farklı çiftleri ve tekil kayıt duruyor)
 eski kayıt tutuldu, numara mükerrerden taşındı (mk-eski-1 numara '000123')
 ID'siz eski Ahmet kaydı korundu ve kimlik kazandı (numara '777' taşındı)
 tutulan kaydın numarası zaten doluysa mükerrer numarası ezilmedi (mk-eski-4 numara '001')
-telefonla birleşen grupta Can Demir kaldı, Cem Demir silindi
+kardeş kayıtlar birleştirilmedi (Can Demir mk-tel-a ve Cem Demir mk-tel-b ayrı kaldı)
 ders kaydı tutulan/eski ID'de (mk-eski-1) kaldı; mükerrere bağlı istek tutulan ID'ye taşındı
 Geri Al birleştirme öncesi DB'yi birebir döndürdü (mükerrerler geri geldi)
 ogrenciEkle: normalize ad + sınıf aynıysa yeni kayıt açmaz (ali veli / 12-SAY-1 ↔ Ali Veli / 12 SAY 1)

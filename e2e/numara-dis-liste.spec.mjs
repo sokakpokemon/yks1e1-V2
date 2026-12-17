@@ -87,7 +87,7 @@ test.describe("Dış Liste — 6 sütun + numara", () => {
       DB.ogrenciler = [
         { id: "e2e-eski-1", ad: "AHMET YILDIZ", sinif: "11EA1", numara: "", tel: "", veliTel: "", anneTel: "", babaTel: "" },
         { id: "e2e-eski-2", ad: "MEHMET KAYA", sinif: "12-B", numara: "", tel: "", veliTel: "", anneTel: "", babaTel: "" },
-        { id: "e2e-mukerrer-3", ad: "Mehmet Kaya", sinif: "12.B", numara: "000123", tel: "", veliTel: "", anneTel: "", babaTel: "" }
+        { id: "e2e-mukerrer-3", ad: "Mehmet Kaya", sinif: "12.B", numara: "000123", tel: "05550000000", veliTel: "", anneTel: "", babaTel: "" }
       ];
       DB.dersler = [
         { id: "e2e-ders-1", ogrenciId: "e2e-eski-1", ogrenciAd: "AHMET YILDIZ", dersId: "mat", tarih: "2030-01-07", saat: "15:30", durum: "planlandi", donemId: DB.aktifDonemId },
