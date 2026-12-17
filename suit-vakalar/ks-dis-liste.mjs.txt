@@ -19,10 +19,22 @@ aynı isim farklı sınıf (12 SAY 2) → Güncellenecek (dl-3; atla değil)
 aynı isim diğer sınıf (12 SAY 3) → Güncellenecek (dl-4)
 aynı isim + sınıf boş → Atla (otomatik seçim YOK)
 numara aynı öğrencide kayıtlı → Güncellenecek (çakışma yok)
-başka öğrencide kayıtlı numara + Ad+Soyad+Sinif tutmuyor → Hata
+aynı numara + aynı sınıf farklı isim → Güncellenecek (numara eşleşmesi; dl-1)
+başka öğrencide kayıtlı numara (numara+sınıf ve ad+sınıf tutmuyor) → Hata
 dosya içi aynı numara: ilk satır işlenir, ikinci satır Hata (Numara tekrarı (satır 2))
 numara tekrarı sayaçları: say.yeni=1 · say.hatali=1
 boş numara kabul edilir (numara zorunlu değil)
+dosya içi '001' + '1' aynı numara → ikinci satır Hata (Numara tekrarı (satır 2))
+mevcut '100' numarası ile '0100' aynı numara → çakışma raporu (başka öğrencide kayıtlı)
+numara biçimi kayıtta korunur ('000123' girildi → '000123' saklanır)
+numaraNorm: '000001' = '01' = '1' (sayısal normal); '000' → '0'
+ogrSinifNorm: '11EA1' = '11-EA-1' = '11 EA 1' (ayırıcılar atılır, büyük harf)
+ogrAdNorm: 'AHMET YILDIZ' = 'Ahmet Yıldız' = fazla boşluklu yazım (trNormalize)
+Türkçe karakter + sınıf formatı farkı (AHMET YILDIZ/11EA1 ↔ Ahmet Yıldız/11-EA-1) → Güncellenecek (dl-eski-1)
+eşleşen kayıt GÜNCELLENDİ, yeni kayıt AÇILMADI (öğrenci sayısı artmadı)
+ID korundu + numara '1' + telefon yazıldı + ad Excel biçimine çekildi + sınıf güncellendi
+Geri Al eşleşme güncellemesini geri aldı (eski ad/sınıf/numara)
+öncelik 1 (numara+sınıf → dl-2) öncelik 2'den (ad+sınıf → dl-p) önce gelir
 kayıtlı olmayan sınıf → satır 'uyarı' + say.uyari=1
 say.yeni = 1
 say.guncelle = 1
@@ -44,6 +56,22 @@ ayarTab çıktısında 'NaN' YOK
 bölüm HTML'i önizlemesiz iken SAF (2 çağrı birebir)
 dosya input sözleşmesi (id=disListeInput · accept=.csv,text/csv · disListeTetik)
 'İçe Aktar' + 'Geri Al' butonları bağlı (disListeUygula · csvGeriAl)
+ayarTab 'Mükerrer Öğrencileri Birleştir' kartını TAM 1 kez içerir
 disListeTetik → dosya okuma + önizleme kuruldu (Yeni satır + numara 007)
 Vazgeç önizlemeyi temizler
+mükerrer planı: 2 grup · X=2 mükerrer · Y=1 numara taşınacak kayıt · Z=2 silinecek
+tutulan kayıt: ders kaydı olan ESKİ ID (mk-eski-1); mükerrer mk-yeni-2 (normalize ad+sınıf aynı)
+numara boşsa mükerrerden kopyalanacak (mk-eski-1 ← '000123')
+onay metni birebir: '2 mükerrer bulundu; 1 kayıt birleştirilecek (numara taşınacak), 2 kayıt silinecek.'
+rapor HTML: sayaç metni + tutulacak/silinecek satırı + Birleştir butonu
+birleştirme sonrası mükerrerler silindi (3 kayıt kaldı)
+eski kayıt tutuldu, numara mükerrerden taşındı (mk-eski-1 numara '000123')
+tutulan kaydın numarası zaten doluysa mükerrer numarası ezilmedi (mk-eski-4 numara '001')
+ders kaydı tutulan/eski ID'de (mk-eski-1) kaldı; mükerrere bağlı istek tutulan ID'ye taşındı
+Geri Al birleştirme öncesi DB'yi birebir döndürdü (mükerrerler geri geldi)
+ogrenciEkle: normalize ad + sınıf aynıysa yeni kayıt açmaz (ali veli / 12-SAY-1 ↔ Ali Veli / 12 SAY 1)
+ogrenciEkle: başka öğrencide kayıtlı numara (0100 ↔ 100) → kayıt açılmaz
+ogrenciEkle: eşleşme yoksa yeni kayıt eklenir, numara biçimi korunur ('000777')
+ogrenciGuncelle: normalize ad+sınıf başka öğrencide varsa güncellemez
+ogrenciGuncelle: başka öğrencinin numarası (0100 ↔ 100) reddedilir
 ks-dis-liste.mjs test.mjs'te tam 1 kez

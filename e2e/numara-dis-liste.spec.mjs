@@ -76,4 +76,67 @@ test.describe("Dış Liste — 6 sütun + numara", () => {
     await expect(page.locator("#ogrenciDetayModal")).toBeVisible();
     await expect(page.locator("#ogrenciDetayIcerik")).toContainText("Numara: 002");
   });
+
+  test("normalize eşleşme: eski ID güncellenir (yeni kayıt açılmaz); mükerrer birleştirme + Geri Al", async ({ page }) => {
+    await page.goto("/");
+    await page.waitForFunction(() => typeof DB !== "undefined" && Array.isArray(DB.ogrenciler));
+
+    /* Eski kayıtlar: farklı yazım (AHMET YILDIZ / 11EA1) + numarasız; ders kayıtları bu ID'lere bağlı.
+       MEHMET KAYA ayrıca mükerrer kayıt (Mehmet Kaya / 12.B / 000123) içerir. */
+    await page.evaluate(() => {
+      DB.ogrenciler = [
+        { id: "e2e-eski-1", ad: "AHMET YILDIZ", sinif: "11EA1", numara: "", tel: "", veliTel: "", anneTel: "", babaTel: "" },
+        { id: "e2e-eski-2", ad: "MEHMET KAYA", sinif: "12-B", numara: "", tel: "", veliTel: "", anneTel: "", babaTel: "" },
+        { id: "e2e-mukerrer-3", ad: "Mehmet Kaya", sinif: "12.B", numara: "000123", tel: "", veliTel: "", anneTel: "", babaTel: "" }
+      ];
+      DB.dersler = [
+        { id: "e2e-ders-1", ogrenciId: "e2e-eski-1", ogrenciAd: "AHMET YILDIZ", dersId: "mat", tarih: "2030-01-07", saat: "15:30", durum: "planlandi", donemId: DB.aktifDonemId },
+        { id: "e2e-ders-2", ogrenciId: "e2e-eski-2", ogrenciAd: "MEHMET KAYA", dersId: "mat", tarih: "2030-01-08", saat: "16:20", durum: "planlandi", donemId: DB.aktifDonemId }
+      ];
+      yenile();
+    });
+
+    /* 1) Dış Liste: numara 1 + sinif 11-EA-1 + Ahmet Yıldız → eski kayıt (AHMET YILDIZ / 11EA1) güncellenir */
+    await ayarDisListeAc(page);
+    const csv = [
+      "Numara,Ad,Soyad,Sinif,Ogrenci_Ceptel,Veli_Ceptel",
+      "1,Ahmet,Yıldız,11-EA-1,05551112233,"
+    ].join("\n") + "\n";
+    await page.locator("#disListeInput").setInputFiles({ name: "e2e-eslesme.csv", mimeType: "text/csv", buffer: Buffer.from(csv, "utf8") });
+    const kok = page.locator("#disListeKok");
+    await expect(kok.locator("tbody tr").nth(0)).toContainText("Güncellenecek");
+    await kok.locator("button", { hasText: "İçe aktar" }).click();
+
+    await expect.poll(async () => page.evaluate(() => {
+      const o = DB.ogrenciler.filter((x) => x.id === "e2e-eski-1")[0];
+      const d = DB.dersler.filter((x) => x.id === "e2e-ders-1")[0];
+      return o && d ? [DB.ogrenciler.length, o.id, o.ad, o.sinif, o.numara, o.tel, d.ogrenciId, d.ogrenciAd].join("|") : "yok";
+    })).toBe("3|e2e-eski-1|Ahmet Yıldız|11-EA-1|1|05551112233|e2e-eski-1|Ahmet Yıldız");
+
+    /* 2) Mükerrer Öğrencileri Birleştir: kart → Tara → rapor → Birleştir → onay */
+    const mbar = page.locator("#mukerrer-bolumBar");
+    await expect(mbar).toBeVisible();
+    if ((await mbar.getAttribute("aria-expanded")) !== "true") await mbar.click();
+    await page.locator("#mukerrerKok button", { hasText: "Mükerrerleri Tara" }).click();
+    await expect(page.locator("#mukerrerKok")).toContainText("1 mükerrer bulundu; 1 kayıt birleştirilecek (numara taşınacak), 1 kayıt silinecek.");
+    await page.locator("#mukerrerKok button", { hasText: /^Birleştir$/ }).click();
+    await expect(page.locator("#onayModal")).toBeVisible();
+    await expect(page.locator("#onayMetin")).toContainText("1 mükerrer bulundu; 1 kayıt birleştirilecek (numara taşınacak), 1 kayıt silinecek.");
+    await page.locator("#onayButon").click();
+
+    await expect.poll(async () => page.evaluate(() => {
+      const o = DB.ogrenciler.filter((x) => x.id === "e2e-eski-2")[0];
+      const d = DB.dersler.filter((x) => x.id === "e2e-ders-2")[0];
+      return [DB.ogrenciler.length, DB.ogrenciler.some((x) => x.id === "e2e-mukerrer-3"), o ? o.numara : "yok", d ? d.ogrenciId : "yok"].join("|");
+    })).toBe("2|false|000123|e2e-eski-2");
+
+    /* 3) Toast'taki Geri Al mükerrerleri ve eski numarayı geri getirir */
+    const geriAl = page.locator("#toastAlan [data-toast-geri-al='1']");
+    await expect(geriAl).toBeVisible();
+    await geriAl.click();
+    await expect.poll(async () => page.evaluate(() => {
+      const o = DB.ogrenciler.filter((x) => x.id === "e2e-eski-2")[0];
+      return [DB.ogrenciler.length, DB.ogrenciler.some((x) => x.id === "e2e-mukerrer-3"), o ? o.numara : "yok"].join("|");
+    })).toBe("3|true|");
+  });
 });

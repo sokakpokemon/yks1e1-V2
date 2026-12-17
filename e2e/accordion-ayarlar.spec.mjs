@@ -8,6 +8,7 @@ const IDS = [
   "ayar-aylik-excel",
   "ayar-cakisma",
   "ayar-dis-liste",
+  "mukerrer-bolum",
   "ayar-bakim"
 ];
 
@@ -19,6 +20,7 @@ test.describe("Ayarlar accordion", () => {
   });
 
   test("Ayarlar kartları varsayılan kapalı; tıklayınca açılır, tekrar tıklayınca kapanır", async ({ page }) => {
+    test.setTimeout(60000); /* 7 kart × aç/kapa: animasyon beklemesi 30 sn sınırını aşabiliyor */
     for (const id of IDS) {
       const bar = page.locator("#" + id + "Bar");
       const panel = page.locator("#" + id + "Icerik");
@@ -39,6 +41,7 @@ test.describe("Ayarlar accordion", () => {
     await expect(page.locator("#wa-sablon-giris")).toHaveCount(1);
     await expect(page.locator("#csvDosyaInput")).toHaveCount(1);
     await expect(page.locator("#disListeInput")).toHaveCount(1);
+    await expect(page.locator("#mukerrerKok button", { hasText: "Mükerrerleri Tara" })).toHaveCount(1);
   });
 
   test("klavye ile Enter/Space açar ve kapatır; başlık gerçek <button>", async ({ page }) => {
