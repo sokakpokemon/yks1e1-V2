@@ -79,7 +79,7 @@ export const manifest = {
   "ks-toplu-yapildi.mjs": 47, /* TOPLU-YAPILDI: kapsam menüsü · koruma kuralı · toast + Geri Al · ay çoklu seçim/kısayollar · ay önizleme sayıları */
   "ks-genel-bakis.mjs": 23 /* GENEL-BAKIS-SERIDI: Yönetim üstü kalıcı şerit (dönem rozeti · sayaçlar · uyarılar · hızlı aksiyonlar · tek geçişli hesap · tıklama yönlendirmeleri · üç index.html) */,
   "ks-yonetim-accordion.mjs": 33, /* YONETIM-ACCORDION: elle sayım (boot 1 · varsayılan+kaynak 5 · başlık 5 · özet 7 · exclusive/ui.sekme 6 · derin bağlantı 6 · desen+tek geçiş+bağlantı 3 = 33) */
-  "ks-takip-bolum.mjs": 17, /* TAKIP-BOLUM: elle sayım (index başlık+sıra+hidden 4 · kaynak/gosterAlt 3 · varsayılan kapalı 1 · aç/kapat/hatırlama 5 · etiket eşlemesi 1 · takipSekmeAc 1 · app.js+kopya+kayıt 2 = 17) */
+  "ks-takip-bolum.mjs": 18, /* TAKIP-BOLUM: elle sayım (index başlık+sıra+hidden 4 · kaynak/gosterAlt 3 · varsayılan kapalı 1 · aç/kapat/hatırlama 5 · etiket eşlemesi 1 · takipSekmeAc 2 (+1 master toggle içerik assertion'ı) · app.js+kopya+kayıt 2 = 18) */
 };
 
 /* Süit içi yardımcı: kosan sayacını manifest ile KENDİ sunar.

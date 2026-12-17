@@ -6458,16 +6458,18 @@ function takipBolumAcikMi() {
 function takipBolumDurumUygula(acik) {
   var bar = document.getElementById("takipBolumBar");
   var panel = document.getElementById("takipSecimleri");
+  var icerik = document.getElementById("takipIcerik");
   var ok = document.getElementById("takipBolumOk");
   var etiket = document.getElementById("takipBolumAktif");
   acik = !!acik;
-  if (panel) {
-    if (panel.hidden !== undefined) panel.hidden = !acik;
-    try { panel.style.display = acik ? "" : "none"; } catch (e1) {}
-    if (panel.setAttribute) { if (acik) { if (panel.removeAttribute) panel.removeAttribute("hidden"); } else panel.setAttribute("hidden", ""); }
-  }
+  [panel, icerik].forEach(function (el) {
+    if (!el) return;
+    if (el.hidden !== undefined) el.hidden = !acik;
+    try { el.style.display = acik ? "" : "none"; } catch (e1) {}
+    if (el.setAttribute) { if (acik) { if (el.removeAttribute) el.removeAttribute("hidden"); } else el.setAttribute("hidden", ""); }
+  });
   if (bar && bar.setAttribute) bar.setAttribute("aria-expanded", acik ? "true" : "false");
-  if (ok && ok.classList && ok.classList.toggle) ok.classList.toggle("rotate-180", !acik);
+  if (ok && ok.classList && ok.classList.toggle) ok.classList.toggle("rotate-180", acik);
   if (etiket) {
     var aktif = document.querySelector(".takip-alt-btn.aktif");
     var kod = aktif && aktif.getAttribute ? String(aktif.getAttribute("data-alt") || "") : "";

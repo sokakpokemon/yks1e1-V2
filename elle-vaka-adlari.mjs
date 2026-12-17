@@ -3399,21 +3399,22 @@ export const elleVakaAdlari = {
    ],
    "ks-takip-bolum.mjs": [
       "başlık gerçek <button type=\"button\">: takipBolumBar + aria-expanded=false + aria-controls=takipSecimleri + onclick=takipBolumToggle()",
-      "başlıkta 'Bölümler' + kapalıyken aktif sekme adı '· Ders Yoklaması' + chevron rotate-180; emoji yok; takip-alt-btn sınıfı ALMAZ",
+      "başlıkta 'Bölümler' + kapalıyken aktif sekme adı '· Ders Yoklaması' + chevron ilk halde rotate-180 YOK (kapalıyken aşağı); emoji yok; takip-alt-btn sınıfı ALMAZ",
       "sıra: takipBaslikSatiri < birebirKatilimOzet < takipBolumBar < takipSecimleri; __waTaslakBtn < takipSecimleri (ks-birebir-katilim uyumu)",
-      "#takipSecimleri hidden + #takipSecimleri[hidden] CSS kuralı; 6 statik buton doğrudan çocuk (data-alt sırası, tek id)",
+      "#takipSecimleri ve #takipIcerik hidden + iki [hidden] CSS kuralı; 6 statik buton doğrudan çocuk (data-alt sırası, tek id)",
       "TAKIP-BOLUM bloğu: anahtar yksTakipBolumAcik + 9 sekme etiketi tam + DB/arşiv anahtarına yazmaz",
       "gosterAlt gövdesi değişmedi: tek tanım + 'denemeler' dalı aynı + çubuk açma kodu gövdede yok",
       "gosterAlt çağrı sayısı korunur (takip-sistem.js 15 = eski 14 + takipSekmeAc içi 1 · app.js 2) + ilk çizim gosterAlt('yoklama')",
-      "boş localStorage → çubuk kapalı: panel hidden + display none + aria-expanded=false + chevron rotate-180 + etiket '· Ders Yoklaması'",
-      "başlığa tıkla (takipBolumToggle) → açık: panel görünür + aria-expanded=true + rotate-180 kalkar + tercih '1' yazılır",
+      "boş localStorage → çubuk kapalı: panel + içerik hidden/display none + aria-expanded=false + chevron rotate-180 YOK (aşağı) + etiket '· Ders Yoklaması'",
+      "başlığa tıkla (takipBolumToggle) → açık: panel + içerik görünür + aria-expanded=true + rotate-180 eklenir (yukarı) + tercih '1' yazılır",
       "açıkken başlıkta aktif sekme adı gösterilmez (etiket boş + gizli)",
-      "tercih '1' ile yeniden yükleme → çubuk açık gelir (aria-expanded=true, panel görünür, rotate-180 yok)",
-      "başlığa tekrar tıkla → kapanır: panel hidden + aria-expanded=false + rotate-180 + tercih '0' yazılır",
-      "tercih '0' ile yeniden yükleme → çubuk kapalı gelir; başlıkta aktif sekme adı görünür",
+      "tercih '1' ile yeniden yükleme → çubuk açık gelir (aria-expanded=true, panel + içerik görünür, rotate-180 var)",
+      "başlığa tekrar tıkla → kapanır: panel + içerik hidden + aria-expanded=false + rotate-180 yok + tercih '0' yazılır",
+      "tercih '0' ile yeniden yükleme → çubuk kapalı gelir (panel + içerik hidden); başlıkta aktif sekme adı görünür",
       "9 sekmenin tamamı .takip-alt-btn.aktif[data-alt] → '· <etiket>' eşlemesine dönüşür",
-      "takipSekmeAc('raporlar','takipBolum'): çubuğu açar + gosterAlt('raporlar') çağırır + hedefe scrollIntoView(block:start) + tercih yazmaz",
+      "takipSekmeAc('raporlar','takipBolum'): çubuğu + içeriği açar + gosterAlt('raporlar') çağırır + hedefe scrollIntoView(block:start) + tercih yazmaz",
+      "kapalıyken #takipIcerik hidden; takipSekmeAc sonrası #takipSecimleri ve #takipIcerik ikisi de açık (hidden kalkar, display boş, aria-expanded=true)",
       "app.js genelBakisGit: eksik veli → takipSekmeAc('raporlar','takipBolum') · geciken ödev → takipSekmeAc('odevler','takipBolum'); #takipBolum kaydırması korunur",
-      "üç index.html kopyası da takipBolumBar + hidden #takipSecimleri + takipBolumAktif içerir; ks-takip-bolum.mjs test.mjs'te tam 1 kez"
+      "üç index.html kopyası da takipBolumBar + hidden #takipSecimleri + hidden #takipIcerik + takipBolumAktif içerir; ks-takip-bolum.mjs test.mjs'te tam 1 kez"
    ]
 };

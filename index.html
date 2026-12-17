@@ -266,6 +266,7 @@
       max-width: 100%;
     }
     #takipSecimleri[hidden] { display: none !important; }
+    #takipIcerik[hidden] { display: none !important; }
     @media (max-width: 640px) {
       #takipSecimleri .takip-alt-btn {
         padding: 8px 12px !important;
@@ -358,7 +359,7 @@
         <b class="text-[13px] font-extrabold text-slate-900 whitespace-nowrap">Bölümler</b>
         <span id="takipBolumAktif" class="text-[11.5px] font-semibold text-slate-400 truncate">· Ders Yoklaması</span>
       </span>
-      <i id="takipBolumOk" class="fa-solid fa-chevron-down text-slate-300 transition-transform shrink-0 rotate-180"></i>
+      <i id="takipBolumOk" class="fa-solid fa-chevron-down text-slate-300 transition-transform shrink-0"></i>
     </button>
     <div id="takipSecimleri" class="flex flex-wrap gap-2 mb-6" hidden>
       <button type="button" id="takip-yoklama" class="takip-alt-btn" data-alt="yoklama">Ders Yoklaması</button>
@@ -368,7 +369,7 @@
       <button type="button" id="takip-raporlar" class="takip-alt-btn" data-alt="raporlar">Rapor Merkezi</button>
       <button type="button" id="takip-veli" class="takip-alt-btn" data-alt="veli">Veli Özetleri</button>
     </div>
-    <div id="takipIcerik" class="takip-icerik"></div>
+    <div id="takipIcerik" class="takip-icerik" hidden></div>
   </section>
 
   <!-- ============ 2) VERİ YÖNETİMİ ============ -->
@@ -2350,7 +2351,7 @@
   });
 })();
 </script>
-<script src="takip-sistem.js?v=cb2acf980081e6f8"></script>
+<script src="takip-sistem.js?v=945a111857aca425"></script>
 <!-- D67-OTOMATIK-YEDEK: D66 sarmalayıcısının EN DIŞINA kurulan IndexedDB yedek katmanı (en son yüklenir) -->
 <script src="depo-indexeddb.js?v=74e2a1d2990d26fd"></script>
 <script>
