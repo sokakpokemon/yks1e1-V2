@@ -77,7 +77,8 @@ export const manifest = {
   "ks-risk-radari.mjs": 25, /* RISK-RADARI: 3 kural (devamsızlık · ödev · net düşüşü) · 4 haftalık pencere · boş durum · rozetler · Detay/Mesaj (+ wa.me URL üretimi) · riske özel mesaj metni (3) · son mesaj rozeti · sınıf filtresi · neden sayısına göre sıralama · tek kez toast · kart yerleşimi */
   "ks-gun-filtre.mjs": 56, /* GUN-FILTRE: çoklu gün seçimi · sayaç · Hafta pili · Dün/Bugün/Yarın sınır geçişi · toplu işaretleme · tek günde tarihli tablo · öğretmen gizleme · aylık→gün · mobil şerit */
   "ks-toplu-yapildi.mjs": 47, /* TOPLU-YAPILDI: kapsam menüsü · koruma kuralı · toast + Geri Al · ay çoklu seçim/kısayollar · ay önizleme sayıları */
-  "ks-genel-bakis.mjs": 23 /* GENEL-BAKIS-SERIDI: Yönetim üstü kalıcı şerit (dönem rozeti · sayaçlar · uyarılar · hızlı aksiyonlar · tek geçişli hesap · tıklama yönlendirmeleri · üç index.html) */
+  "ks-genel-bakis.mjs": 23 /* GENEL-BAKIS-SERIDI: Yönetim üstü kalıcı şerit (dönem rozeti · sayaçlar · uyarılar · hızlı aksiyonlar · tek geçişli hesap · tıklama yönlendirmeleri · üç index.html) */,
+  "ks-yonetim-accordion.mjs": 33, /* YONETIM-ACCORDION: elle sayım (boot 1 · varsayılan+kaynak 5 · başlık 5 · özet 7 · exclusive/ui.sekme 6 · derin bağlantı 6 · desen+tek geçiş+bağlantı 3 = 33) */
 };
 
 /* Süit içi yardımcı: kosan sayacını manifest ile KENDİ sunar.

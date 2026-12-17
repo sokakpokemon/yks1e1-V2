@@ -412,30 +412,20 @@ if (
   };
 
   /* ---------- renderYonetim sarmalayıcı ----------
-     Orijinal renderYonetim değiştirilmedi; aynı arayüz 4. sekme
-     ("Ek Ders") ile birlikte yeniden çizilir. İçerik, diğer
-     sekmelerde orijinal tab fonksiyonlarından aynen gelir.        */
+     YONETIM-ACCORDION: pill bar kaldırıldı. Yönetim alanı artık app.js'teki
+     ortak Yönetim accordion'u (yonetimBolumHTML) ile çizilir; Ek Ders paneli
+     4 başlıktan biri olarak window.ekDersTab içeriğini kullanır. Bu sarmalayıcı
+     defer sırasında yönetim alanının tek yazıcısı olmayı sürdürür. */
 
   var __orijinalRenderYonetim = renderYonetim;
   renderYonetim = function () {
-    var sekmeler = [
-      ["ogretmen", "Öğretmen Tanımlama", "fa-chalkboard-user"],
-      ["ogrenci", "Öğrenci & Sınıf", "fa-user-graduate"],
-      ["ekders", "Ek Ders", "fa-layer-group"],
-      ["ayar", "Ayarlar & Yedekleme", "fa-gear"]
-    ];
-    var pills = '<div class="flex gap-1.5 bg-slate-100 rounded-full p-1 overflow-x-auto">';
-    sekmeler.forEach(function (s) {
-      var a = ui.sekme === s[0];
-      pills += '<button onclick="sec(\'' + s[0] + '\')" class="flex items-center gap-1.5 whitespace-nowrap px-4 py-2 rounded-full text-[12.5px] font-bold transition-all ' +
-        (a ? "bg-white text-slate-900 shadow-sm" : "text-slate-400 hover:text-slate-600") + '"><i class="fa-solid ' + s[2] + '"></i>' + s[1] + "</button>";
-    });
-    pills += "</div>";
-    var icerik = ui.sekme === "ogretmen" ? ogretmenTab() : ui.sekme === "ogrenci" ? ogrenciTab() : ui.sekme === "ekders" ? ekDersTab() : ayarTab();
-    $("yonetimBolum").innerHTML = '<div class="kart p-5"><div class="flex flex-wrap items-center justify-between gap-3 mb-5">' +
-      '<h2 class="text-[15px] font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-sliders text-slate-300"></i> Veri Yönetimi ve Program Tanımlama</h2>' + pills + "</div>" + icerik + "</div>";
+    if (typeof yonetimBolumHTML === "function") {
+      $("yonetimBolum").innerHTML = yonetimBolumHTML();
+      return;
+    }
+    __orijinalRenderYonetim();
   };
 
-  /* Sekme çubuğunun ilk açılışta da Ek Ders sekmesini göstermesi için yeniden çiz */
+  /* İlk açılışta Yönetim alanı accordion ile çizilsin */
   renderYonetim();
 }

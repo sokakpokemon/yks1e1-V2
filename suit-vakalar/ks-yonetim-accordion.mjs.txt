@@ -1,0 +1,33 @@
+boot hatasız (ui + Yönetim accordion yardımcıları)
+ui.sekme varsayılanı boş (hepsi kapalı)
+ui.katla Yönetim anahtarları varsayılan false (4 panel)
+ek-ders.js pill bar kaldırıldı (onclick="sec(" yok, pill kabı yok)
+ek-ders.js yönetim alanını tek noktadan yazar ($("yonetimBolum").innerHTML = tam 1)
+ek-ders.js override'ı donemSeciciKutu üretmez
+4 başlık gerçek <button type="button"> ile üretilir
+4 başlık kapalı: aria-expanded=false + aria-controls + panel hidden + chevron rotate-180
+başlık tıklaması yonetimKatlaToggle'a bağlı (4 başlık)
+kapalı panel içerikleri boş (yalnız açık panel çizilir)
+4 başlık sırası: Öğretmen → Öğrenci & Sınıf → Ek Ders → Ayarlar
+genelBakisVeri ekDers sayısını da tek geçişte verir (2)
+Öğretmen Tanımlama özeti: · 2 öğretmen
+Öğrenci & Sınıf özeti: · 3 öğrenci · 2 sınıf
+Ek Ders özeti: · 2 kayıt
+Ayarlar özeti: · Son yedek: 2 saat önce + yeşil ton
+yedek yoksa Ayarlar özeti kırmızı: Son yedek: Hiç yedek yok
+Genel Bakış şeridi accordion'ın dışında/üstünde ve tek parça
+ui.sekme="ayar"; renderYonetim() → yalnız Ayarlar paneli açık ve içerik dolu
+yonetimKatlaToggle('yonetim-ogretmen') → ui.sekme 'ogretmen', Öğretmen açık, Ayarlar kapandı
+exclusive: başka başlığa geçince önceki kapanır (Ek Ders açık, Öğretmen kapalı)
+aynı başlığa ikinci tıklama kapatır: ui.sekme "" → hepsi kapalı
+sec('ogrenci') semantiği korunur: ui.sekme 'ogrenci', yalnız Öğrenci & Sınıf açık
+sec('ayar') → Öğrenci kapanır, yalnız Ayarlar açık
+yonetimPanelAc('ayar','donemYonetimiKart') → panel açılır + hedefe kaydırılır
+donemRozeteGit() → Ayarlar + Dönem Yönetimi kartı
+şerit: genelBakisGit('ogretmen') → Öğretmen paneli açık
+şerit: genelBakisGit('ogrenci') → Öğrenci & Sınıf paneli açık
+şerit: genelBakisGit('arsiv') → Ayarlar paneli açık, Arşiv Güvenliği kartı içerikte
+4 dış giriş yonetimPanelAc kullanır (waTaslakDuzenle · __rpOgrenciDuzenle · komutPaletiSec · donemRozeteGit)
+katlaToggle (Ayarlar kartları) çoklu açık kalır — Yönetim exclusive'inden bağımsız
+renderYonetim (hepsi kapalı) tek geçiş: localStorage en fazla 2 okuma (LS_KEY≤1 + SON_YEDEK_KEY≤1)
+ks-yonetim-accordion.mjs test.mjs'te tam 1 kez

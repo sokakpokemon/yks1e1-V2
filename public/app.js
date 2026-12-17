@@ -603,11 +603,8 @@ function renderDonemRozet() {
   } catch (e) {}
 }
 function donemRozeteGit() {
-  sec("ayar");
-  try {
-    var k = document.getElementById("donemYonetimiKart");
-    if (k && typeof k.scrollIntoView === "function") k.scrollIntoView({ behavior: "smooth", block: "center" });
-  } catch (e) {}
+  /* YONETIM-ACCORDION: derin bağlantı → Ayarlar paneli açılır + Dönem Yönetimi kartına kaydırılır */
+  yonetimPanelAc("ayar", "donemYonetimiKart");
 }
 /* Dönem değişimi: DB.aktifDonemId güncellenir, aktif işaretleri hizalanır, saveDB + yenile.
    Geçersiz id gelirse sessizce yoksayılır (fallback: mevcut aktif dönem aynen kalır). */
@@ -1135,7 +1132,7 @@ function seedDB() {
 // ===== SECTION: ARAYÜZ DURUMU VE GENEL KONTROLLER =====
 // ---------- Arayüz durumu ----------
 var ui = {
-  filtre: "hafta", anchor: todayKey(), sekme: "ogretmen",
+  filtre: "hafta", anchor: todayKey(), sekme: "" /* YONETIM-ACCORDION: "" = Yönetim'de hepsi kapalı; "ogretmen"|"ogrenci"|"ekders"|"ayar" = yalnız o panel açık (tek doğruluk kaynağı) */,
   sablonKaynak: "", sablonHedef: "" /* SABLON-SECIM-KORUMA: sekme geçişinde seçim hatırlanır */,
   editId: null, aktifIstekId: null, ogrId: null, sinifAd: null, analizAcik: false, istekFiltre: "",
   /* KATLA: açılır-kapanır bölüm durumu (id → açık mı). Varsayılan her bölüm için burada açıkça yazılır. */
@@ -1150,7 +1147,12 @@ var ui = {
     "detay-deneme": false,
     "detay-birebir": true,
     "detay-odev": false,
-    "deneme-form": false
+    "deneme-form": false,
+    /* YONETIM-ACCORDION: Yönetim ana panelleri (exclusive; ui.sekme'den senkronlanır) */
+    "yonetim-ogretmen": false,
+    "yonetim-ogrenci": false,
+    "yonetim-ekders": false,
+    "yonetim-ayar": false
   },
   ogrArama: "" /* OGRETMEN-ARAMA: Öğretmen Tanımlama listesi arama sorgusu (ad/soyad) */,
   seciliDurum: null, seciliOgrId: null,
@@ -1943,11 +1945,12 @@ function genelBakisVeri() {
     sinif: Object.keys((DB && DB.sinifProg) || {}).length,
     eksikVeli: eksikVeli,
     gecikenOdev: gecikenOdevSayisi(),
+    ekDers: ((DB && Array.isArray(DB.ekDersler)) ? DB.ekDersler : []).length,
     sonYedek: sonYedekBilgisi()
   };
 }
-function genelBakisSeridiHTML() {
-  var v = genelBakisVeri();
+function genelBakisSeridiHTML(v) {
+  v = v || genelBakisVeri();
   var sayacBtn = function (id, sayiId, etiket, deger, hedef, ikon) {
     return '<button type="button" id="' + id + '" onclick="genelBakisGit(\'' + hedef + '\')" title="' + etiket + ' — ilgili alt sekmeye git" class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-200 px-2.5 py-1 text-[11.5px] font-bold text-slate-600 transition-colors">' +
       '<i class="' + ikon + ' text-[10px] text-teal-500"></i>' + etiket + ': <span id="' + sayiId + '" style="font-variant-numeric:tabular-nums" class="text-slate-900">' + deger + '</span></button>';
@@ -1970,16 +1973,10 @@ function genelBakisSeridiHTML() {
   '</div>';
 }
 function genelBakisGit(hedef) {
-  if (hedef === "donem") { donemRozeteGit(); return; }
-  if (hedef === "arsiv") {
-    sec("ayar");
-    try {
-      var k = document.getElementById("arsivGuvenligiKart");
-      if (k && typeof k.scrollIntoView === "function") k.scrollIntoView({ behavior: "smooth", block: "center" });
-    } catch (e) {}
-    return;
-  }
-  if (hedef === "ogretmen" || hedef === "ogrenci" || hedef === "ekders" || hedef === "ayar") { sec(hedef); return; }
+  /* YONETIM-ACCORDION: şerit tıklamaları yonetimPanelAc üzerinden ilgili paneli açar */
+  if (hedef === "donem") { yonetimPanelAc("ayar", "donemYonetimiKart"); return; }
+  if (hedef === "arsiv") { yonetimPanelAc("ayar", "arsivGuvenligiKart"); return; }
+  if (hedef === "ogretmen" || hedef === "ogrenci" || hedef === "ekders" || hedef === "ayar") { yonetimPanelAc(hedef); return; }
   if (hedef === "eksik-numara") {
     try { if (window.__rpDurum) { window.__rpDurum.bolum = "numara"; window.__rpDurum.donem = "buDonem"; } } catch (e) {}
     try { if (typeof window.gosterAlt === "function") window.gosterAlt("raporlar"); } catch (e2) {}
@@ -2002,25 +1999,93 @@ function genelBakisGit(hedef) {
    2) VERİ YÖNETİMİ SEKMELERİ
    ================================================================ */
 // ===== SECTION: YÖNETİM — ÖĞRETMEN · ÖĞRENCİ · AYAR =====
-function renderYonetim() {
-  var sekmeler = [
-    ["ogretmen", "Öğretmen Tanımlama", "fa-chalkboard-user"],
-    ["ogrenci", "Öğrenci & Sınıf", "fa-user-graduate"],
-    ["ayar", "Ayarlar & Yedekleme", "fa-gear"]
+/* YONETIM-ACCORDION: Yönetim'in 4 alanı açılır-kapanır başlıklardır (exclusive accordion).
+   ui.sekme tek doğruluk kaynağıdır: "ogretmen"|"ogrenci"|"ekders"|"ayar" → yalnız o panel açık;
+   "" (veya null) → hepsi kapalı. Yalnız AÇIK panelin içeriği çizilir; kapalı panel boştur
+   (mevcut "tek panel DOM'da" değişmezi korunur). Genel Bakış şeridi accordion'ın dışındadır. */
+var YONETIM_PANELLERI = ["ogretmen", "ogrenci", "ekders", "ayar"];
+function yonetimKatlaDurumSenkron() {
+  if (!ui.katla || typeof ui.katla !== "object") ui.katla = {};
+  for (var i = 0; i < YONETIM_PANELLERI.length; i++) {
+    ui.katla["yonetim-" + YONETIM_PANELLERI[i]] = (ui.sekme === YONETIM_PANELLERI[i]);
+  }
+}
+function yonetimKatlaToggle(id) {
+  var anahtar = String(id || "").replace(/^yonetim-/, "");
+  if (YONETIM_PANELLERI.indexOf(anahtar) < 0) return false;
+  ui.sekme = (ui.sekme === anahtar) ? "" : anahtar; /* exclusive: tek açık panel */
+  renderYonetim();
+  return ui.sekme === anahtar;
+}
+function yonetimEkDersTabHTML() {
+  var fn = null;
+  try { if (typeof window !== "undefined" && typeof window.ekDersTab === "function") fn = window.ekDersTab; } catch (e1) {}
+  if (!fn) { try { if (typeof ekDersTab === "function") fn = ekDersTab; } catch (e2) {} }
+  if (!fn) return '<p class="text-[12px] text-slate-400 text-center py-6">Ek Ders modülü henüz yüklü değil.</p>';
+  return fn();
+}
+function yonetimPanelIcerik(ad) {
+  if (ad === "ogretmen") return ogretmenTab();
+  if (ad === "ogrenci") return ogrenciTab();
+  if (ad === "ekders") return yonetimEkDersTabHTML();
+  if (ad === "ayar") return ayarTab();
+  return "";
+}
+function yonetimPanelAc(ad, odakId) {
+  /* Derin bağlantıların tek yardımcısı: paneli açar, UI durumunu kurar, render eder, hedefe kaydırır. */
+  if (YONETIM_PANELLERI.indexOf(ad) < 0) ad = "";
+  ui.sekme = ad;
+  renderYonetim();
+  try {
+    var hedef = null;
+    if (odakId) hedef = document.getElementById(odakId);
+    if (!hedef) hedef = document.getElementById("yonetimBolum");
+    if (hedef && typeof hedef.scrollIntoView === "function") hedef.scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) {}
+}
+function yonetimAccordionHTML(v) {
+  v = v || genelBakisVeri();
+  var tonSinif = v.sonYedek.ton === "kirmizi" ? "text-rose-600" : v.sonYedek.ton === "yesil" ? "text-emerald-700" : "text-amber-700";
+  var ozet = function (metin, sinif) { return '<span class="text-[11.5px] font-semibold whitespace-nowrap ' + (sinif || "text-slate-400") + '">· ' + metin + '</span>'; };
+  var paneller = [
+    { ad: "ogretmen", baslik: "Öğretmen Tanımlama", ikon: "fa-solid fa-chalkboard-user", ozet: ozet(v.ogretmen + " öğretmen") },
+    { ad: "ogrenci", baslik: "Öğrenci & Sınıf", ikon: "fa-solid fa-user-graduate", ozet: ozet(v.ogrenci + " öğrenci · " + v.sinif + " sınıf") },
+    { ad: "ekders", baslik: "Ek Ders", ikon: "fa-solid fa-layer-group", ozet: ozet(v.ekDers + " kayıt") },
+    { ad: "ayar", baslik: "Ayarlar & Yedekleme", ikon: "fa-solid fa-gear", ozet: ozet("Son yedek: " + esc(v.sonYedek.etiket), tonSinif) }
   ];
-  var pills = '<div class="flex gap-1.5 bg-slate-100 rounded-full p-1 overflow-x-auto">';
-  sekmeler.forEach(function (s) {
-    var a = ui.sekme === s[0];
-    pills += '<button onclick="sec(\'' + s[0] + '\')" class="flex items-center gap-1.5 whitespace-nowrap px-4 py-2 rounded-full text-[12.5px] font-bold transition-all ' +
-      (a ? "bg-white text-slate-900 shadow-sm" : "text-slate-400 hover:text-slate-600") + '"><i class="fa-solid ' + s[2] + '"></i>' + s[1] + "</button>";
+  var html = "";
+  paneller.forEach(function (p) {
+    var acik = ui.sekme === p.ad;
+    html += katlaHTML({
+      id: "yonetim-" + p.ad,
+      baslik: p.baslik,
+      baslikSinif: "text-[14px] font-extrabold text-slate-900 whitespace-nowrap",
+      baslikSarSinif: "flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0",
+      ikon: p.ikon,
+      ikonSinif: "w-9 h-9 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center text-[14px] shrink-0",
+      ozet: p.ozet,
+      acik: acik,
+      toggle: "yonetimKatlaToggle",
+      sinif: "rounded-2xl border border-slate-200 bg-white mb-3 overflow-hidden no-print",
+      barSinif: "w-full flex items-start justify-between gap-3 px-4 md:px-5 py-3.5 text-left hover:bg-slate-50/70 transition-colors",
+      icerik: acik ? '<div class="px-4 md:px-5 pb-5 pt-3 border-t border-slate-100">' + yonetimPanelIcerik(p.ad) + "</div>" : ""
+    });
   });
-  pills += "</div>";
-  var icerik = ui.sekme === "ogretmen" ? ogretmenTab() : ui.sekme === "ogrenci" ? ogrenciTab() : ayarTab();
-  /* DONEM-SECICI-V2: dönem seçici yönetim kartının İÇİNE, başa gömülür — innerHTML her render'da
-     yeniden yazılırken seçici de AYNI TEK kutu olarak yeniden üretilir: duplicate imkânsız,
-     insertAdjacentHTML YOK (eski DOM enjeksiyon sayaçları bozulmaz), kutu asla kaybolmaz. */
-  $("yonetimBolum").innerHTML = genelBakisSeridiHTML() + '<div class="kart p-5"><div class="flex flex-wrap items-center justify-between gap-3 mb-5">' +
-    '<h2 class="text-[15px] font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-sliders text-slate-300"></i> Veri Yönetimi ve Program Tanımlama</h2>' + pills + "</div>" + icerik + "</div>";
+  return html;
+}
+function yonetimBolumHTML() {
+  /* Yönetim alanının tek üreticisi: şerit (dışarıda, kalıcı) + başlık + 4 accordion paneli. */
+  yonetimKatlaDurumSenkron();
+  var v = genelBakisVeri(); /* tek geçiş: hem şerit hem başlık özetleri bu değerden beslenir */
+  return genelBakisSeridiHTML(v) +
+    '<div class="kart p-5"><div class="flex flex-wrap items-center justify-between gap-3 mb-4">' +
+      '<h2 class="text-[15px] font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-sliders text-slate-300"></i> Veri Yönetimi ve Program Tanımlama</h2>' +
+    "</div>" + yonetimAccordionHTML(v) + "</div>";
+}
+function renderYonetim() {
+  /* DONEM-SECICI-V2: dönem seçici açık panelin İÇİNDE (ayar) üretilir; innerHTML her render'da
+     yeniden yazılır; insertAdjacentHTML YOK. YONETIM-ACCORDION: açık panel ui.sekme'den türetilir. */
+  $("yonetimBolum").innerHTML = yonetimBolumHTML();
 }
 
 /* ---- Öğretmenler ---- */
@@ -4213,11 +4278,8 @@ window.waTaslakOnizle = function (kod) { return waTaslakSablonMetni(kod); };
 window.waTaslakDuzenle = function () {
   var ov = document.getElementById("__waTaslakOverlay");
   if (ov && ov.remove) ov.remove();
-  if (typeof sec === "function") sec("ayar");
-  setTimeout(function () {
-    var k = document.getElementById("waSablonKart");
-    if (k && k.scrollIntoView) k.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, 60);
+  /* YONETIM-ACCORDION: derin bağlantı → Ayarlar paneli + WhatsApp şablon kartı */
+  yonetimPanelAc("ayar", "waSablonKart");
 };
 var waSablonKod = "plan";   /* Ayarlar kartında düzenlenen taslak (bellek içi) */
 var waAktifTaslak = "plan"; /* WhatsApp penceresinde seçili taslak */
@@ -4256,8 +4318,8 @@ function katlaHTML(o) {
   var barId = o.barId || (id + "Bar");
   var ikon = o.ikon ? '<span class="' + (o.ikonSinif || "w-9 h-9 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center text-[15px] shrink-0") + '"><i class="' + o.ikon + '"></i></span>' : "";
   return '<div' + (o.kartId ? ' id="' + o.kartId + '"' : "") + ' class="' + (o.sinif || "kart no-print overflow-hidden") + '">' +
-    '<button type="button" id="' + barId + '" aria-expanded="' + (acik ? "true" : "false") + '" aria-controls="' + panelId + '" onclick="katlaToggle(\'' + id + '\')" class="' + (o.barSinif || "w-full flex items-center justify-between gap-3 px-4 md:px-5 py-3 hover:bg-slate-50/60 transition-colors") + '">' +
-      '<span class="flex items-center gap-2 min-w-0">' + ikon +
+    '<button type="button" id="' + barId + '" aria-expanded="' + (acik ? "true" : "false") + '" aria-controls="' + panelId + '" onclick="' + (o.toggle || "katlaToggle") + '(\'' + id + '\')" class="' + (o.barSinif || "w-full flex items-center justify-between gap-3 px-4 md:px-5 py-3 hover:bg-slate-50/60 transition-colors") + '">' +
+      '<span class="' + (o.baslikSarSinif || "flex items-center gap-2 min-w-0") + '">' + ikon +
         '<b class="' + (o.baslikSinif || "text-[13px] text-slate-900 whitespace-nowrap") + '">' + (o.baslik || "") + '</b>' +
         (o.ozet || "") + '</span>' +
       '<i id="' + okId + '" class="fa-solid fa-chevron-down text-slate-300 transition-transform shrink-0 ' + (acik ? "" : "rotate-180") + '"></i>' +
@@ -9178,9 +9240,8 @@ function komutPaletiSec(tur, id) {
   if (tur === "ogretmen") {
     ui.ogrArama = "";
     ui.ogrId = id;
-    if (typeof sec === "function") sec("ogretmen");
-    var b = document.getElementById("yonetimBolum");
-    if (b && typeof b.scrollIntoView === "function") { try { b.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} }
+    /* YONETIM-ACCORDION: derin bağlantı → Öğretmen Tanımlama paneli açılır + listeye kaydırılır */
+    yonetimPanelAc("ogretmen");
     return;
   }
   if (tur === "ders") {
@@ -10412,15 +10473,10 @@ window.__karneAc = function (ogrId) {
   window.__rpOgrenciDuzenle = function (id) {
     var varMi = (DB.ogrenciler || []).some(function (o) { return o.id === id; });
     if (!varMi) { toast("Öğrenci bulunamadı.", "hata"); return; }
-    /* Yönetim'in Öğrenci & Sınıf alt sekmesi açık değilse düzenleme formu basılmaz:
-       önce doğru alt sekmeye geç, sonra id'yi işaretleyip tek render ile formu aç. */
-    ui.sekme = "ogrenci";
+    /* YONETIM-ACCORDION: Öğrenci & Sınıf paneli kapalıysa düzenleme formu basılmaz:
+       önce form id'sini işaretle, sonra yonetimPanelAc paneli açar ve forma kaydırır. */
     ui.ogrenciDuzenleId = id;
-    renderYonetim();
-    var b = document.getElementById("yonetimBolum");
-    if (b && typeof b.scrollIntoView === "function") {
-      setTimeout(function () { b.scrollIntoView({ behavior: "smooth", block: "start" }); }, 40);
-    }
+    yonetimPanelAc("ogrenci", "d-ad");
     toast("Öğrenci düzenleme formu açıldı.");
   };
 })();

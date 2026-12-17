@@ -414,7 +414,7 @@ DB.istekler = DB.istekler.filter(r => !String(r.id).startsWith("kd-i"));
 console.log("10) Süit kaydı ve dosya bütünlüğü:");
 const sha = (s) => createHash("sha256").update(s).digest("hex");
 t("bu süit test.mjs'te tam 1 kez", (readFileSync("test.mjs", "utf8").match(/ks-ders-tasi\.mjs/g) || []).length === 1);
-t("ek-ders.js değişmedi (bilinen hash)", sha(readFileSync("ek-ders.js", "utf8")) === "fb900ed799f6303dae9db274484dadf0ab6989606d589c9196208375db06ba44");
+t("ek-ders.js değişmedi (bilinen hash)", sha(readFileSync("ek-ders.js", "utf8")) === "7860c671b57dc9657cfbfd1c6f183ba5fb11279b43149cfa12eafa16eea9f6a3");
 t("EK-DERS-GORUNUM mark sayısı 5 (değişmedi)", kez("EK-DERS-GORUNUM") === 5);
 
 console.log("");

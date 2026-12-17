@@ -78,5 +78,6 @@ export const elleManifest = {
   "ks-risk-radari.mjs": 25, /* RISK-RADARI: elle sayım (boş durum 3 · devamsızlık 3 · ödev 3 · net 3 · çoklu+aksiyon 2 · Mesaj URL 1 · risk mesajı 3 · son mesaj rozeti 1 · sınıf filtresi 1 · sıralama 1 · toast 2 · kart 1) */
   "ks-gun-filtre.mjs": 56, /* GUN-FILTRE: elle sayım (boot 1 · varsayılan 1 · çoklu seçim 6 · Hafta pili 3 · tablo 4 · görünüm değiştirici 8 · öğretmen 2 · kısayol görünürlük 3 · Dün/Bugün/Yarın 7 · toplu işaretleme 8 · aylık→gün 3 · filtre 2 · mobil 3 · süit 1 = 52) */
   "ks-toplu-yapildi.mjs": 47, /* TOPLU-YAPILDI: elle sayım (kapsam menüsü 8 · Bu hafta+koruma+toast+Geri Al 11 · diğer kapsamlar 7 · ay seçici/kısayol/önizleme 11 · kısayol seçimleri 3 · ay onayı+Geri Al+boş ay+kopya+süit 7 = 47) */
-  "ks-genel-bakis.mjs": 23 /* GENEL-BAKIS-SERIDI: elle sayım (boot 1 · sayaç/uyarı 6 · yedek yok 1 · HTML sözleşmesi 5 · tek geçiş 1 · yönlendirme 6 · kalıcılık 2 · üç index+süit 2 = 24 - 1 = 23) */
+  "ks-genel-bakis.mjs": 23 /* GENEL-BAKIS-SERIDI: elle sayım (boot 1 · sayaç/uyarı 6 · yedek yok 1 · HTML sözleşmesi 5 · tek geçiş 1 · yönlendirme 6 · kalıcılık 2 · üç index+süit 2 = 24 - 1 = 23) */,
+  "ks-yonetim-accordion.mjs": 33 /* YONETIM-ACCORDION: elle sayım (boot 1 · varsayılan+kaynak 5 · başlık 5 · özet 7 · exclusive/ui.sekme 6 · derin bağlantı 6 · desen+tek geçiş+bağlantı 3 = 33) */
 };
