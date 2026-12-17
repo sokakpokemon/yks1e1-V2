@@ -724,6 +724,8 @@ function normalize(d) {
     if (o.tel == null) o.tel = "";
     if (o.anneTel == null) o.anneTel = "";
     if (o.babaTel == null) o.babaTel = "";
+    /* OGR-NUMARA: opsiyonel öğrenci numarası (string; boş = yok). İdempotent varsayılan. */
+    if (o.numara == null) o.numara = "";
   });
   /* D61-VELI-TEL: tek gerçek veli telefonu alanı `veliTel` (canonical).
      - veliTel eksikse "" eklenir (idempotent; 2. koşu byte-birebir).
@@ -2784,7 +2786,9 @@ function ogrenciDetayIcerikHTML(ogrenciId) {
   });
   return '<div class="flex items-center gap-3 mb-4">' + avatar(ad, 0) +
     '<div class="min-w-0"><div class="text-[14px] font-bold text-slate-900 truncate">' + esc(ad) + '</div>' +
-    '<div class="text-[11px] text-slate-400">' + esc((o && o.sinif) ? o.sinif : "Sınıf yok") + '</div></div></div>' +
+    '<div class="text-[11px] text-slate-400">' + esc((o && o.sinif) ? o.sinif : "Sınıf yok") + '</div>' +
+    (o && o.numara ? '<div class="text-[11px] font-bold text-teal-600">Numara: ' + esc(o.numara) + '</div>' : "") +
+    '</div></div>' +
     kartlar + denemeBolum + tablo + odevBolum;
 }
 function ogrenciDetayAc(id) {
@@ -2826,7 +2830,9 @@ function ogrenciTab() {
     var dersSay = DB.dersler.filter(function (l) { return (l.ogrenciId === o.id || l.ogrenciAd === o.ad) && l.durum !== "iptal"; }).length;
     listeHtml += '<div class="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-slate-100 hover:bg-slate-50 transition-colors">' +
       avatar(o.ad, i) +
-      '<div class="flex-1 min-w-0"><div class="text-[13px] font-bold text-slate-700 truncate">' + esc(o.ad) + "</div>" +
+      '<div class="flex-1 min-w-0"><div class="text-[13px] font-bold text-slate-700 truncate">' +
+      (o.numara ? '<span class="inline-block mr-1.5 align-middle rounded-md bg-teal-50 border border-teal-200 text-teal-700 px-1.5 py-px text-[10.5px] font-extrabold" title="Öğrenci numarası">' + esc(o.numara) + "</span>" : "") +
+      esc(o.ad) + "</div>" +
       '<div class="text-[11px] text-slate-400 flex items-center gap-1.5 flex-wrap">' +
       (o.sinif ? '<span class="bg-slate-100 text-slate-500 font-bold rounded-full px-1.5 py-px">' + esc(o.sinif) + "</span>" : "") +
       (o.tel ? '<span class="font-medium">' + esc(o.tel) + "</span>" : "") +
@@ -2848,6 +2854,8 @@ function ogrenciTab() {
       '<div class="space-y-2.5">' +
         '<input id="d-ad" value="' + esc(duzO.ad) + '" placeholder="Ad Soyad" class="w-full rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-amber-400/40" />' +
         '<input id="d-sinif" list="dl-sinif2" value="' + esc(duzO.sinif || "") + '" placeholder="Sınıf" class="w-full rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-amber-400/40" />' +
+        /* OGR-NUMARA: opsiyonel numara alanı (düzenleme) */
+        '<input id="d-numara" inputmode="text" value="' + esc(duzO.numara || "") + '" placeholder="Numara (opsiyonel)" class="w-full rounded-xl border border-amber-200 bg-white px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-amber-400/40" />' +
         '<datalist id="dl-sinif2">' + siniflar.map(function (s) { return '<option value="' + esc(s) + '"></option>'; }).join("") + '</datalist>' +
         /* D61-VELI-TEL: tek "Veli Telefonu" alanı — anne/baba ikilisi formdan kaldırıldı
            (legacy alanlar DB'de + kadro CSV şemasında KORUNUR).
@@ -2906,6 +2914,8 @@ function ogrenciTab() {
       '<div class="space-y-2.5">' +
         '<input id="o-ad" placeholder="Ad Soyad (örn. Ayşe Demir)" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40" />' +
         '<input id="o-sinif" list="dl-sinif" placeholder="Sınıf / Grup (örn. MEZUN SAY 1)" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40" />' + dlSinif +
+        /* OGR-NUMARA: opsiyonel öğrenci numarası (string; baştaki sıfır korunur) */
+        '<input id="o-numara" inputmode="text" placeholder="Numara (opsiyonel, örn. 001)" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40" />' +
         /* D61-VELI-TEL: "Öğrenci Telefonu" + tek "Veli Telefonu" (anne/baba ikilisi kaldırıldı) */
         '<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">' +
           '<div><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wide block mb-1">Öğrenci Telefonu</label>' +
@@ -2934,10 +2944,12 @@ function ogrenciEkle() {
   /* D61-VELI-TEL: tek veli telefonu alanı okunur (normalize YOK, aynen saklanır). */
   var veliTel = $("o-veli-tel") ? $("o-veli-tel").value.trim() : "";
   if (!ad) { toast("Öğrenci adı boş olamaz.", "hata"); return; }
-  var varMi = DB.ogrenciler.some(function (o) { return kucuk(o.ad) === kucuk(ad); });
-  if (varMi) { toast("Bu öğrenci zaten kayıtlı.", "uyari"); return; }
+  /* OGR-NUMARA: mükerrer kontrolü ad + sınıf (aynı adlı farklı sınıf öğrencisi eklenebilir). */
+  var varMi = DB.ogrenciler.some(function (o) { return kucuk(o.ad) === kucuk(ad) && String(o.sinif == null ? "" : o.sinif).trim() === sinif; });
+  if (varMi) { toast("Bu öğrenci zaten kayıtlı (aynı ad ve sınıf).", "uyari"); return; }
+  var numara = $("o-numara") ? disListeNumara($("o-numara").value) : "";
   /* D61-VELI-TEL: canonical veliTel + legacy ayna (anneTel = veliTel, babaTel = ""). */
-  var yeni = { id: uid(), ad: ad, sinif: sinif, tel: tel, veliTel: veliTel, anneTel: veliTel, babaTel: "" };
+  var yeni = { id: uid(), ad: ad, sinif: sinif, numara: numara, tel: tel, veliTel: veliTel, anneTel: veliTel, babaTel: "" };
   DB.ogrenciler.push(yeni);
   if (sinif && !DB.sinifProg[sinif]) DB.sinifProg[sinif] = [];
   ui.sinifAd = sinif || ui.sinifAd;
@@ -2945,6 +2957,7 @@ function ogrenciEkle() {
   $("o-ad").value = "";
   $("o-sinif").value = "";
   $("o-tel").value = "";
+  if ($("o-numara")) $("o-numara").value = ""; /* OGR-NUMARA */
   if ($("o-veli-tel")) $("o-veli-tel").value = ""; /* D61-VELI-TEL */
   renderYonetim(); renderFormDestek();
 }
@@ -2970,11 +2983,14 @@ function ogrenciGuncelle() {
   /* D61-VELI-TEL: tek veli telefonu yazılır; alan yoksa mevcut değer (veliTel → legacy anne/baba) korunur. */
   var veliTel = $("d-veli-tel") ? $("d-veli-tel").value.trim() : (mevcut.veliTel || mevcut.anneTel || mevcut.babaTel || "");
   if (!ad) { toast("Öğrenci adı boş olamaz.", "hata"); return; }
-  var cakisiyor = DB.ogrenciler.some(function(o){ return o.id !== id && kucuk(o.ad) === kucuk(ad); });
-  if (cakisiyor) { toast("Bu isimde başka bir öğrenci zaten var.", "hata"); return; }
+  /* OGR-NUMARA: mükerrer kontrolü ad + sınıf (aynı adlı farklı sınıf öğrencisi kaydedilebilir). */
+  var cakisiyor = DB.ogrenciler.some(function(o){ return o.id !== id && kucuk(o.ad) === kucuk(ad) && String(o.sinif == null ? "" : o.sinif).trim() === sinif; });
+  if (cakisiyor) { toast("Bu isim ve sınıfta başka bir öğrenci zaten var.", "hata"); return; }
+  var numara = $("d-numara") ? disListeNumara($("d-numara").value) : (mevcut.numara || "");
   var eskiAd = mevcut.ad;
   mevcut.ad = ad;
   mevcut.sinif = sinif;
+  mevcut.numara = numara; /* OGR-NUMARA: opsiyonel, string */
   mevcut.tel = tel;
   mevcut.veliTel = veliTel; /* D61-VELI-TEL: canonical alan */
   mevcut.anneTel = veliTel; /* legacy ayna (eski okuyucular + kadro CSV) */
@@ -4397,6 +4413,10 @@ function waSablonKartHTML() {
    ================================================================ */
 var DIS_LISTE_ONIZLE = null; /* oturum içi önizleme; DB'ye YAZILMAZ (kart HTML'i idempotent kalır) */
 var DIS_LISTE_ZORUNLU = ["ad", "soyad"]; /* başlıkta bulunması ZORUNLU kolonlar */
+/* OGR-NUMARA: numara opsiyoneldir; trim + string, baştaki sıfır korunur ("001" aynen kalır). */
+function disListeNumara(deger) {
+  return String(deger == null ? "" : deger).trim();
+}
 /* Başlık normalizasyonu: aksan (ı/İ/ş/ğ/ü/ö/ç) katlanır; boşluk ve alt çizgi atılır. */
 function disListeNorm(s) {
   /* Türkçe katlama trNormalize'dan; burada yalnız alfanümerik süzme kalır. */
@@ -4429,7 +4449,7 @@ function disListeHucre(satir, i) {
 }
 /* Başlık → kolon indeksi eşlemesi; zorunlu kolonlar eksikse eksik[] döner (HİÇBİR satır yazılmaz). */
 function disListeBasliklar(ham) {
-  var esle = { ad: "ad", soyad: "soyad", sinif: "sinif", ogrenciCeptel: "ogrenciceptel", veliCeptel: "veliceptel" };
+  var esle = { numara: "numara", ad: "ad", soyad: "soyad", sinif: "sinif", ogrenciCeptel: "ogrenciceptel", veliCeptel: "veliceptel" };
   var indeks = {}, eksik = [];
   Object.keys(esle).forEach(function (k) { indeks[k] = -1; });
   (ham && ham.length ? ham[0] : []).forEach(function (h, i) {
@@ -4444,10 +4464,11 @@ function disListeKayitUygula(kayit, s) {
   if (s.sinif) kayit.sinif = s.sinif;
   if (s.ogrenciCeptel) kayit.tel = s.ogrenciCeptel;
   if (s.veliCeptel) { kayit.veliTel = s.veliCeptel; kayit.anneTel = s.veliCeptel; kayit.babaTel = ""; } /* D61-VELI-TEL aynası */
+  if (s.numara) kayit.numara = s.numara; /* OGR-NUMARA: boş hücre mevcut numarayı ezmez */
   return kayit;
 }
 function disListeYeniKayit(s) {
-  return { id: uid(), ad: s.adSoyad, sinif: s.sinif || "", tel: s.ogrenciCeptel || "", veliTel: s.veliCeptel || "", anneTel: s.veliCeptel || "", babaTel: "" };
+  return { id: uid(), ad: s.adSoyad, sinif: s.sinif || "", numara: s.numara || "", tel: s.ogrenciCeptel || "", veliTel: s.veliCeptel || "", anneTel: s.veliCeptel || "", babaTel: "" };
 }
 /* Önizleme: DB'ye YAZMAZ; yalnız okuma + bellek içi plan üretir (kart HTML'i idempotent). */
 function disListeOnizle(dosyalar) {
@@ -4464,24 +4485,49 @@ function disListeOnizle(dosyalar) {
   }
   var say = { yeni: 0, guncelle: 0, atla: 0, hatali: 0, uyari: 0 };
   var satirlar = [];
+  var numaraIlkSatir = {}; /* OGR-NUMARA: dosya içi ilk geçen numara → satır no */
   for (var i = 1; i < ham.length; i++) {
     var r = ham[i];
     var ad = disListeHucre(r, b.indeks.ad);
     var soyad = disListeHucre(r, b.indeks.soyad);
     var sinif = disListeHucre(r, b.indeks.sinif);
-    if (!ad && !soyad && !sinif) continue; /* tümü boş satır sayılmaz */
+    var numara = b.indeks.numara >= 0 ? disListeNumara(disListeHucre(r, b.indeks.numara)) : "";
+    if (!ad && !soyad && !sinif && !numara) continue; /* tümü boş satır sayılmaz */
     var s = {
-      satir: i + 1, ad: ad, soyad: soyad, adSoyad: (ad + " " + soyad).trim(), sinif: sinif,
+      satir: i + 1, ad: ad, soyad: soyad, adSoyad: (ad + " " + soyad).trim(), sinif: sinif, numara: numara,
       ogrenciCeptel: disListeHucre(r, b.indeks.ogrenciCeptel),
       veliCeptel: disListeHucre(r, b.indeks.veliCeptel),
       uyari: false, sebep: "", hedefId: null
     };
     if (!ad) { s.durum = "hata"; s.sebep = "Ad boş"; say.hatali++; satirlar.push(s); continue; }
-    var anahtar = kucuk(s.adSoyad);
-    var eslesen = DB.ogrenciler.filter(function (o) { return kucuk(o.ad) === anahtar; });
-    if (eslesen.length > 1) { s.durum = "atla"; s.sebep = "aynı isim birden fazla kayıtta (" + eslesen.length + ") — otomatik seçim YOK"; say.atla++; }
-    else if (eslesen.length === 1) { s.durum = "guncelle"; s.hedefId = eslesen[0].id; say.guncelle++; }
-    else { s.durum = "yeni"; say.yeni++; }
+    /* Eşleştirme anahtarı: kucuk(Ad + ' ' + Soyad) + '|' + Sinif. Sınıf boşsa eski davranış (ad bazlı; birden fazla eşleşme → atla). */
+    var anahtarAd = kucuk(s.adSoyad);
+    var eslesenN = sinif
+      ? DB.ogrenciler.filter(function (o) { return kucuk(o.ad) === anahtarAd && String(o.sinif == null ? "" : o.sinif).trim() === sinif; })
+      : DB.ogrenciler.filter(function (o) { return kucuk(o.ad) === anahtarAd; });
+    if (eslesenN.length > 1) { s.durum = "atla"; s.sebep = "aynı isim birden fazla kayıtta (" + eslesenN.length + ")" + (sinif ? "" : " — otomatik seçim YOK"); }
+    else if (eslesenN.length === 1) { s.durum = "guncelle"; s.hedefId = eslesenN[0].id; }
+    else { s.durum = "yeni"; }
+    /* OGR-NUMARA: dosya içi aynı numara → ikinci satır hata; başka öğrencide kayıtlı numara → hata. */
+    if (numara) {
+      if (numaraIlkSatir[numara] != null) {
+        s.durum = "hata"; s.sebep = "Numara tekrarı (satır " + numaraIlkSatir[numara] + ")";
+      } else {
+        var numSahibi = null;
+        for (var ni = 0; ni < DB.ogrenciler.length; ni++) {
+          var no = DB.ogrenciler[ni];
+          if (no && String(no.numara == null ? "" : no.numara).trim() === numara) { numSahibi = no; break; }
+        }
+        if (numSahibi && s.durum !== "atla" && !(s.durum === "guncelle" && numSahibi.id === s.hedefId)) {
+          s.durum = "hata"; s.sebep = "Numara başka öğrencide kayıtlı (Ad+Soyad+Sinif tutmuyor)";
+        }
+      }
+      if (s.durum === "yeni" || s.durum === "guncelle") numaraIlkSatir[numara] = s.satir;
+    }
+    if (s.durum === "hata") say.hatali++;
+    else if (s.durum === "atla") say.atla++;
+    else if (s.durum === "guncelle") say.guncelle++;
+    else say.yeni++;
     /* DB.sinifProg'a yeni anahtar AÇILMAZ; kayıtlı olmayan sınıf → satır 'uyarı'. */
     if (sinif && DB.sinifIds[sinif] == null) { s.uyari = true; s.sebep = (s.sebep ? s.sebep + " · " : "") + "sınıf kayıtlı değil (uyarı)"; say.uyari++; }
     satirlar.push(s);
@@ -4507,6 +4553,7 @@ function disListeBolumHTML() {
     var govde = satirlar.slice(0, 10).map(function (s) {
       return '<tr class="border-t border-slate-100">' +
         '<td class="px-2 py-1 text-slate-400">' + s.satir + '</td>' +
+        '<td class="px-2 py-1 font-semibold text-teal-700">' + esc(s.numara || "—") + '</td>' +
         '<td class="px-2 py-1 font-semibold text-slate-700">' + esc(s.adSoyad || s.ad) + '</td>' +
         '<td class="px-2 py-1 text-slate-500">' + esc(s.sinif || "—") + '</td>' +
         '<td class="px-2 py-1"><span class="rounded-full px-2 py-0.5 text-[11px] font-bold ' + (durumRenk[s.durum] || "bg-slate-200 text-slate-600") + '">' + (durumEtiket[s.durum] || s.durum) + '</span>' +
@@ -4520,8 +4567,8 @@ function disListeBolumHTML() {
       '</div>' +
       '<div class="text-[11px] text-slate-400 mt-2">Dosya: <b>' + esc(o.dosya || "-") + '</b> · ayraç: <b>' + esc(o.ayrac === "\t" ? "TAB" : o.ayrac) + '</b>' + (satirlar.length > 10 ? " · ilk 10 satır gösteriliyor (" + satirlar.length + " okundu)" : "") + '</div>' +
       '<div class="mt-2 overflow-x-auto"><table class="w-full text-left border-collapse"><thead><tr class="text-[11px] uppercase tracking-wide text-slate-400">' +
-        '<th class="px-2 py-1">#</th><th class="px-2 py-1">Ad Soyad</th><th class="px-2 py-1">Sınıf</th><th class="px-2 py-1">Durum</th><th class="px-2 py-1">Not</th></tr></thead><tbody>' +
-        (govde || '<tr><td class="px-2 py-2 text-slate-400" colspan="5">Satır bulunamadı.</td></tr>') + '</tbody></table></div>';
+        '<th class="px-2 py-1">#</th><th class="px-2 py-1">Numara</th><th class="px-2 py-1">Ad Soyad</th><th class="px-2 py-1">Sınıf</th><th class="px-2 py-1">Durum</th><th class="px-2 py-1">Not</th></tr></thead><tbody>' +
+        (govde || '<tr><td class="px-2 py-2 text-slate-400" colspan="6">Satır bulunamadı.</td></tr>') + '</tbody></table></div>';
   }
   var uygulanabilir = num("yeni") + num("guncelle") > 0;
   return katlaHTML({
@@ -4534,7 +4581,7 @@ function disListeBolumHTML() {
     acik: false,
     sinif: "self-start rounded-2xl border border-indigo-100 bg-indigo-50/40 p-5 mt-4",
     barSinif: "w-full flex items-center justify-between gap-3 text-left rounded-xl -mx-1 px-1 py-0.5 hover:bg-white/60 transition-colors",
-    icerik: '<p class="text-[11.5px] text-slate-500 mt-3 leading-relaxed">Okul/kurum dışı listeden öğrenci aktarın. Kolon başlıkları: <b>Ad</b>, <b>Soyad</b>, <b>Sinif</b>, <b>Ogrenci_Ceptel</b>, <b>Veli_Ceptel</b> (büyük/küçük harf, aksan ve alt çizgi farketmez; ayraç otomatik bulunur). Boş hücre mevcut değeri ezmez; sınıf programına yeni kayıt açılmaz. Aktarım tek seferde ve atomiktir.</p>' +
+    icerik: '<p class="text-[11.5px] text-slate-500 mt-3 leading-relaxed">Okul/kurum dışı listeden öğrenci aktarın. Kolon başlıkları: <b>Numara</b> (opsiyonel; baştaki sıfır korunur), <b>Ad</b>, <b>Soyad</b>, <b>Sinif</b>, <b>Ogrenci_Ceptel</b>, <b>Veli_Ceptel</b> (büyük/küçük harf, aksan ve alt çizgi farketmez; ayraç otomatik bulunur; 5 sütunlu eski format da çalışır). Eşleştirme Ad + Soyad + Sınıf ile yapılır. Boş hücre mevcut değeri ezmez; sınıf programına yeni kayıt açılmaz. Aynı numara iki kez gelirse ikinci satır hata sayılır. Aktarım tek seferde ve atomiktir.</p>' +
       '<div class="flex flex-wrap items-center gap-2 mt-3">' +
         '<input id="disListeInput" type="file" accept=".csv,text/csv" class="hidden" onchange="disListeTetik(this)" />' +
         '<button onclick="document.getElementById(\'disListeInput\').click()" class="rounded-full border-2 border-indigo-200 text-indigo-600 hover:bg-indigo-50 text-[11.5px] font-bold px-3.5 py-2 transition-colors"><i class="fa-solid fa-file-csv mr-1"></i>Dosya Seç</button>' +
@@ -9155,9 +9202,9 @@ function komutIkon(tur) {
 }
 function komutOgrenciSonuclari(q) {
   return DB.ogrenciler.filter(function (o) {
-    return !q || komutNorm(o.ad).indexOf(q) >= 0 || komutNorm(o.sinif).indexOf(q) >= 0;
+    return !q || komutNorm(o.ad).indexOf(q) >= 0 || komutNorm(o.sinif).indexOf(q) >= 0 || (o.numara && komutNorm(o.numara).indexOf(q) >= 0);
   }).slice(0, 5).map(function (o) {
-    return { tur: "ogrenci", id: o.id, baslik: o.ad, alt: (o.sinif || "Sınıf yok") + " · Öğrenci" };
+    return { tur: "ogrenci", id: o.id, baslik: o.ad, alt: (o.numara ? "No: " + o.numara + " · " : "") + (o.sinif || "Sınıf yok") + " · Öğrenci" };
   });
 }
 function komutOgretmenSonuclari(q) {

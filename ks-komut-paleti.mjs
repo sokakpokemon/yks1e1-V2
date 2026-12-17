@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 27) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-komut-paleti.mjs kosan=" + __kosan + " beklenen=26"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-komut-paleti.mjs:" + __kosan + ":27"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 30) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-komut-paleti.mjs kosan=" + __kosan + " beklenen=30"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-komut-paleti.mjs:" + __kosan + ":30"); } });
 /* ks-komut-paleti.mjs — KOMUT-PALETI regresyon süiti.
    Kapsam: Ctrl/Cmd+K kısayolu · bulanık arka planlı modal · öğrenci/öğretmen/
    ders/ödev araması · boş aramada son 3 işlem · sonuç sırası ve markup ·
@@ -65,8 +65,8 @@ t("Modal: bulanık arka plan + arama kutusu + sonuç alanı",
 
 /* ---- Kontrollü veri ---- */
 DB.ogrenciler = [
-  { id: "o1", ad: "Ali Veli", sinif: "12-A" },
-  { id: "o2", ad: "Zeynep Kaya", sinif: "11-B" }
+  { id: "o1", ad: "Ali Veli", sinif: "12-A", numara: "101" },
+  { id: "o2", ad: "Zeynep Kaya", sinif: "11-B", numara: "" }
 ];
 DB.ogretmenler = [
   { id: "t1", ad: "AYŞE K", brans: "mat", avail: { sinif: {}, musait: [] } },
@@ -99,6 +99,10 @@ t("Öğrenci adıyla arama ('ali' → Ali Veli)",
   ogrGrubu("ali").items.length === 1 && ogrGrubu("ali").items[0].id === "o1");
 t("Öğrenci sınıfıyla arama ('12-A' → Ali Veli)",
   ogrGrubu("12-A").items.length === 1 && ogrGrubu("12-A").items[0].id === "o1");
+t("Öğrenci numarasıyla arama ('101' → Ali Veli) + sonuç alt satırında 'No: 101' görünür",
+  ogrGrubu("101").items.length === 1 && ogrGrubu("101").items[0].id === "o1" && ogrGrubu("101").items[0].alt.includes("No: 101"));
+t("Numarasız öğrencide alt satırda 'No:' yok (Zeynep Kaya)",
+  ogrGrubu("zeynep").items.length === 1 && !ogrGrubu("zeynep").items[0].alt.includes("No:"));
 const ogrtGrubu = (q) => api.komutPaletiGruplari(q).find(g => g.baslik === "Öğretmenler") || { items: [] };
 t("Öğretmen adıyla arama, Türkçe harf duyarsız ('ayse' → AYŞE K)",
   ogrtGrubu("ayse").items.length === 1 && ogrtGrubu("ayse").items[0].id === "t1");
@@ -128,6 +132,7 @@ api.komutPaletiCiz();
 const sonuc = reg["komutPaletiSonuc"].innerHTML;
 t("HTML: başlık + tıklanabilir sonuç (data-komut-idx + komutPaletiSec)",
   sonuc.includes("Öğrenciler") && sonuc.includes('data-komut-idx="0"') && sonuc.includes("komutPaletiSec('ogrenci','o1')") && sonuc.includes("Ali Veli"));
+t("HTML: öğrenci sonucunda numara alt satırı görünür ('No: 101 · 12-A · Öğrenci')", sonuc.includes("No: 101 · 12-A · Öğrenci"));
 
 /* ---- Aç / kapat ---- */
 api.komutPaletiAc();

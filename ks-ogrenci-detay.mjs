@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır (catch-only dahil, kosan=beklenen manifest) */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 28) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-ogrenci-detay.mjs kosan=" + __kosan + " beklenen=28"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-ogrenci-detay.mjs:" + __kosan + ":28"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 30) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-ogrenci-detay.mjs kosan=" + __kosan + " beklenen=30"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-ogrenci-detay.mjs:" + __kosan + ":30"); } });
 /* ks-ogrenci-detay.mjs — OGRENCI-DETAY (Öğrenci Detay Sayfası) regresyon süiti.
    Kapsam: kayıt seçimi (aktif dönem + grup üyeleri) · sıralama (yeni → eski) ·
    özet sayıları ve katılım oranı · salt-okunur HTML · modal / Escape · liste göz ikonu ·
@@ -86,6 +86,12 @@ t("ogrenciDetayOzet: kaydı olmayan öğrenci oran 0", ozBos.toplam === 0 && ozB
 const detayHTML = api.ogrenciDetayIcerikHTML("o1");
 const kartlar = ["Toplam Birebir Ders", "Katıldığı Ders", "Katılmadığı Ders", "Katılım Oranı", "Öğrenci Telefonu", "Veli Telefonu"];
 t("ogrenciDetayIcerikHTML: altı özet kartı var", kartlar.every(k => detayHTML.includes(k)), kartlar.filter(k => !detayHTML.includes(k)).join(", "));
+/* OGR-NUMARA: numara yoksa başlık altında gizli; varsa başlık altında küçük metin (6 kart korunur) */
+t("ogrenciDetayIcerikHTML: numara yokken gizli (6 kart korunur)", !detayHTML.includes("Numara:") && kartlar.every(k => detayHTML.includes(k)));
+DB.ogrenciler.find(o => o.id === "o1").numara = "007";
+const detayNum = api.ogrenciDetayIcerikHTML("o1");
+t("ogrenciDetayIcerikHTML: numara varsa başlık altında görünür ('Numara: 007'), 6 kart korunur", detayNum.includes("Numara: 007") && kartlar.every(k => detayNum.includes(k)) && detayNum.indexOf("Numara: 007") < detayNum.indexOf("Toplam Birebir Ders"));
+DB.ogrenciler.find(o => o.id === "o1").numara = "";
 const sira = ["Mol", "Limit", "Kuvvet", "Türev"].map(k => detayHTML.indexOf(k));
 t("ogrenciDetayIcerikHTML: tablo en yeniden eskiye", sira.every((v, i) => v >= 0 && (i === 0 || v > sira[i - 1])), JSON.stringify(sira));
 t("ogrenciDetayIcerikHTML: ders/öğretmen/konu/durum yazılır",

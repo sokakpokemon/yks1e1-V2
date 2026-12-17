@@ -9,6 +9,8 @@ ogrenciDetayOzet: katıldı 2 · katılmadı 1
 ogrenciDetayOzet: oran %67
 ogrenciDetayOzet: kaydı olmayan öğrenci oran 0
 ogrenciDetayIcerikHTML: altı özet kartı var
+ogrenciDetayIcerikHTML: numara yokken gizli (6 kart korunur)
+ogrenciDetayIcerikHTML: numara varsa başlık altında görünür ('Numara: 007'), 6 kart korunur
 ogrenciDetayIcerikHTML: tablo en yeniden eskiye
 ogrenciDetayIcerikHTML: ders/öğretmen/konu/durum yazılır
 ogrenciDetayIcerikHTML: salt-okunur (input/select yok)

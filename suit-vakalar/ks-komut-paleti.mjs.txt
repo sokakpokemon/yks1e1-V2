@@ -7,6 +7,8 @@ Son işlemler: son planlanan ders 09.12.2026
 Son işlemler: son verilen ödev Matematik
 Öğrenci adıyla arama ('ali' → Ali Veli)
 Öğrenci sınıfıyla arama ('12-A' → Ali Veli)
+Öğrenci numarasıyla arama ('101' → Ali Veli) + sonuç alt satırında 'No: 101' görünür
+Numarasız öğrencide alt satırda 'No:' yok (Zeynep Kaya)
 Öğretmen adıyla arama, Türkçe harf duyarsız ('ayse' → AYŞE K)
 Öğretmen branş adıyla arama ('matematik' → AYŞE K)
 Ders araması öğrenci adıyla ('zeynep' → planlanan ders)
@@ -17,6 +19,7 @@ Ders araması öğretmen adıyla ('ayse' → a1)
 Eşleşmeyen arama boş sonuç döner (uydurma yok)
 Grup sırası: Öğrenciler → Öğretmenler → Dersler → Ödevler
 HTML: başlık + tıklanabilir sonuç (data-komut-idx + komutPaletiSec)
+HTML: öğrenci sonucunda numara alt satırı görünür ('No: 101 · 12-A · Öğrenci')
 Aç: modal görünür, arama temiz, sonuç 'Son İşlemler' ile dolu
 Kapat: modal gizlenir
 Escape: MODAL_IDLERI'de ve kapatma dalı bağlı
