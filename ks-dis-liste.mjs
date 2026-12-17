@@ -1,18 +1,21 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır (catch-only dahil, kosan=beklenen manifest) */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 77) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-dis-liste.mjs kosan=" + __kosan + " beklenen=77"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-dis-liste.mjs:" + __kosan + ":77"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 94) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-dis-liste.mjs kosan=" + __kosan + " beklenen=94"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-dis-liste.mjs:" + __kosan + ":94"); } });
 /* ks-dis-liste.mjs — D61-DIS-LISTE + OGR-NUMARA + OGR-ESLESME + OGR-MUKERRER süiti ("Dış Liste Yükle" toplu içe aktarma)
    Kapsam: ayraç OTOMATİK algılama (; , TAB) · başlık normalizasyonu (aksan/büyük-küçük/boşluk/
    alt çizgi duyarsız) · 6 sütunlu yeni format (Numara opsiyonel) + 5 sütunlu eski format ·
    zorunlu kolon hatası (Ad+Soyad eksik → DOSYA düzeyinde hata, HİÇBİR satır yazılmaz) ·
    satır düzeyi boş Ad → "Hatalı" · Yeni/Güncellenecek/Atlanacak/Hatalı sayaçları ·
-   OGR-ESLESME: normalizasyon (trNormalize + küçük harf + boşluk sıkıştırma + kırpma; sınıf ayırıcısız büyük harf) ·
-   Öncelik 1 numara (sayısal normal: 000001=01=1) + sınıf → mevcut kayıt güncellenir, ID korunur ·
-   Öncelik 2 normalize ad + sınıf → güncelleme · eşleşme yoksa yeni kayıt · sınıf boşsa eski davranış
-   (ad bazlı; birden fazla eşleşme → Atla) · numara: string + baştaki sıfır korunur · boş numara kabul ·
+   OGR-ESLESME: normalizasyon (trNormalize + küçük harf + boşluk sıkıştırma + kırpma) ·
+   YENİ SIRA: (0) numara (varsa + tek sahip; isim uyuşmazlığı hata) → (1) normalize ad+soyad (tek aday
+   → güncelle; birden fazla → atla/telefonla ayır) → (2) öğrenci telefonu (tel) → (3) veli telefonu
+   (veliTel/anneTel/babaTel) → (4) yeni kayıt. SINIF EŞLEŞTİRMEDE KULLANILMAZ ·
+   telNorm: rakam dışı/+90/baştaki 0 atılır · numara: string + baştaki sıfır korunur · boş numara kabul ·
    dosya içi aynı numara (001 = 1) → ikinci satır hata "Numara tekrarı (satır N)" · başka öğrencide
    kayıtlı numara (sayısal normal) → hata · boş hücre mevcut telefonu/numarayı EZMEZ · telefonlar AYNEN
-   saklanır · OGR-MUKERRER: aynı normalize ad+sınıf mükerrer planı (ders kaydı olan/eski ID tutulur,
-   numara boşsa mükerrerden kopyalanır), onay metni, rapor HTML, birleştirme + Geri Al ·
+   saklanır · OGR-MUKERRER: aynı normalize ad+soyad YA DA aynı telefonu (öğrenci/veli) paylaşan
+   kayıtlar birleşik küme (union-find) ile mükerrer sayılır; sınıf farkı (11EA1/11-EA-1) ve yazım farkı
+   engel değildir; tutulacak = ders kaydı olan/eski (ID'sizse kimlik kazanır); numara boşsa mükerrerden
+   kopyalanır; onay metni, rapor HTML, birleştirme + Geri Al ·
    ogrenciEkle/ogrenciGuncelle aynı normalizasyon + numara çakışma kuralı ·
    sinifProg'a YENİ ANAHTAR AÇILMAZ · Geri Al birebir snapshot · bölüm HTML'i idempotent ·
    önizleme tablosunda Numara sütunu · disListeTetik (csvDosyalarOku + csvParse) yolu.
@@ -44,7 +47,7 @@ let fail = 0;
 const t = (name, cond, extra) => { __kosan++; console.log((cond ? "  ✓" : "  ✗") + " " + name); if (!cond) { fail = 1; if (extra) console.log("     ↳ " + extra); } };
 const dosya = (metin, ad) => [{ ad: ad || "dis.csv", metin: metin }];
 
-const EXPORTS = "{ db: () => DB, durum: () => DIS_LISTE_ONIZLE, onizle: disListeOnizle, bolum: disListeBolumHTML, uygula: disListeUygula, vazgec: disListeVazgec, tetik: disListeTetik, ayarTab, kart: csvYonetimKartHTML, geriAl: csvGeriAl, sinifProgAnahtar: () => Object.keys(DB.sinifProg).sort().join(\",\"), numaraNorm, ogrSinifNorm, ogrAdNorm, mukerrerPlani, mukerrerOnayMetni, mukerrerTara, mukerrerBolum: mukerrerBolumHTML, mukerrerUygulaOnayli, mukerrerGeriAl, ogrenciEkle, ogrenciGuncelle, ui }";
+const EXPORTS = "{ db: () => DB, durum: () => DIS_LISTE_ONIZLE, onizle: disListeOnizle, bolum: disListeBolumHTML, uygula: disListeUygula, vazgec: disListeVazgec, tetik: disListeTetik, ayarTab, kart: csvYonetimKartHTML, geriAl: csvGeriAl, sinifProgAnahtar: () => Object.keys(DB.sinifProg).sort().join(\",\"), numaraNorm, ogrSinifNorm, ogrAdNorm, telNorm, mukerrerPlani, mukerrerOnayMetni, mukerrerTara, mukerrerBolum: mukerrerBolumHTML, mukerrerUygulaOnayli, mukerrerGeriAl, ogrenciEkle, ogrenciGuncelle, ui }";
 let api;
 try {
   api = new Function(scripts + "\n  return " + EXPORTS + ";\n")();
@@ -101,27 +104,27 @@ t("hatalı satır sayaçta 1 (say.hatali)", api.durum().say.hatali === 1);
 api.uygula();
 t("hatalı satır uygulanmadı (DB'de boş adlı kayıt yok)", db().ogrenciler.every((o) => String(o.ad).trim() !== ""), JSON.stringify(db().ogrenciler.map((o) => o.ad)));
 
-/* ================= 5) Eşleşme mantığı: Ad + Soyad + Sınıf ================= */
-console.log("5) Eşleşme mantığı (Ad + Soyad + Sınıf):");
+/* ================= 5) Eşleşme mantığı: Ad + Soyad (sınıf KULLANILMAZ) ================= */
+console.log("5) Eşleşme mantığı (Ad + Soyad; sınıf kullanılmaz):");
 api.onizle(dosya("Ad,Soyad,Sinif,Ogrenci_Ceptel,Veli_Ceptel\nAli,Veli,,,\n"));
 t("tek eşleşme (sınıf boş) → Güncellenecek (hedef id)", api.durum().satirlar[0].durum === "guncelle" && api.durum().satirlar[0].hedefId === "dl-1");
 api.onizle(dosya("Ad,Soyad,Sinif,Ogrenci_Ceptel,Veli_Ceptel\nYeni,Ogrenci,12 SAY 1,,\n"));
 t("eşleşme yok → Yeni", api.durum().satirlar[0].durum === "yeni");
 api.onizle(dosya("Ad,Soyad,Sinif,Ogrenci_Ceptel,Veli_Ceptel\nİkiz,Kaya,12 SAY 2,,\n"));
-t("aynı isim farklı sınıf (12 SAY 2) → Güncellenecek (dl-3; atla değil)", api.durum().satirlar[0].durum === "guncelle" && api.durum().satirlar[0].hedefId === "dl-3", JSON.stringify(api.durum().satirlar[0]));
+t("aynı isim iki aday (farklı sınıf), telefon boş → Atla 'belirsiz: birden fazla aday'", api.durum().satirlar[0].durum === "atla" && api.durum().satirlar[0].sebep === "belirsiz: birden fazla aday", JSON.stringify(api.durum().satirlar[0]));
 api.onizle(dosya("Ad,Soyad,Sinif,Ogrenci_Ceptel,Veli_Ceptel\nİkiz,Kaya,12 SAY 3,,\n"));
-t("aynı isim diğer sınıf (12 SAY 3) → Güncellenecek (dl-4)", api.durum().satirlar[0].durum === "guncelle" && api.durum().satirlar[0].hedefId === "dl-4", JSON.stringify(api.durum().satirlar[0]));
+t("aynı isim diğer sınıf (12 SAY 3) → yine Atla (sınıf eşleştirmesi kaldırıldı)", api.durum().satirlar[0].durum === "atla", JSON.stringify(api.durum().satirlar[0]));
 api.onizle(dosya("Ad,Soyad,Sinif,Ogrenci_Ceptel,Veli_Ceptel\nİkiz,Kaya,,,\n"));
 t("aynı isim + sınıf boş → Atla (otomatik seçim YOK)", api.durum().satirlar[0].durum === "atla", JSON.stringify(api.durum().satirlar[0]));
 
-/* ================= 5b) Numara kuralları ================= */
+/* ================= 5b) Numara kuralları (birincil + isim uyuşmazlığı hata) ================= */
 console.log("5b) Numara kuralları:");
 api.onizle(dosya("Numara,Ad,Soyad,Sinif,Ogrenci_Ceptel,Veli_Ceptel\n100,Ali,Veli,12 SAY 1,,\n"));
 t("numara aynı öğrencide kayıtlı → Güncellenecek (çakışma yok)", api.durum().satirlar[0].durum === "guncelle" && api.durum().satirlar[0].hedefId === "dl-1", JSON.stringify(api.durum().satirlar[0]));
 api.onizle(dosya("Numara,Ad,Soyad,Sinif,Ogrenci_Ceptel,Veli_Ceptel\n100,Yeni,Ogrenci,12 SAY 1,,\n"));
-t("aynı numara + aynı sınıf farklı isim → Güncellenecek (numara eşleşmesi; dl-1)", api.durum().satirlar[0].durum === "guncelle" && api.durum().satirlar[0].hedefId === "dl-1", JSON.stringify(api.durum().satirlar[0]));
+t("numara eşleşmesi + isim uyuşmazlığı → Hata (isim uyuşmuyor)", api.durum().satirlar[0].durum === "hata" && /isim uyuşmuyor/.test(api.durum().satirlar[0].sebep), JSON.stringify(api.durum().satirlar[0]));
 api.onizle(dosya("Numara,Ad,Soyad,Sinif,Ogrenci_Ceptel,Veli_Ceptel\n100,Yeni,Ogrenci,12 SAY 9,,\n"));
-t("başka öğrencide kayıtlı numara (numara+sınıf ve ad+sınıf tutmuyor) → Hata", api.durum().satirlar[0].durum === "hata" && /Numara başka öğrencide kayıtlı/.test(api.durum().satirlar[0].sebep), JSON.stringify(api.durum().satirlar[0]));
+t("başka öğrencide kayıtlı numara (isim uyuşmuyor, sınıf farklı) → Hata", api.durum().satirlar[0].durum === "hata" && /Numara başka öğrencide kayıtlı/.test(api.durum().satirlar[0].sebep), JSON.stringify(api.durum().satirlar[0]));
 api.onizle(dosya("Numara,Ad,Soyad,Sinif,Ogrenci_Ceptel,Veli_Ceptel\n001,Yeni,Ogrenci,12 SAY 1,,\n001,Başka,Ogrenci,12 SAY 1,,\n"));
 t("dosya içi aynı numara: ilk satır işlenir, ikinci satır Hata (Numara tekrarı (satır 2))", api.durum().satirlar[0].durum === "yeni" && api.durum().satirlar[1].durum === "hata" && api.durum().satirlar[1].sebep === "Numara tekrarı (satır 2)", JSON.stringify(api.durum().satirlar));
 t("numara tekrarı sayaçları: say.yeni=1 · say.hatali=1", api.durum().say.yeni === 1 && api.durum().say.hatali === 1, JSON.stringify(api.durum().say));
@@ -134,8 +137,8 @@ t("mevcut '100' numarası ile '0100' aynı numara → çakışma raporu (başka 
 api.onizle(dosya("Numara,Ad,Soyad,Sinif,Ogrenci_Ceptel,Veli_Ceptel\n000123,Yeni,Ogrenci,12 SAY 1,,\n"));
 t("numara biçimi kayıtta korunur ('000123' girildi → '000123' saklanır)", api.durum().satirlar[0].numara === "000123" && api.durum().satirlar[0].durum === "yeni");
 
-/* ================= 5c) OGR-ESLESME: normalizasyon + öncelik sırası ================= */
-console.log("5c) Eşleştirme normalizasyonu (numara + sınıf → ad + sınıf):");
+/* ================= 5c) OGR-ESLESME: normalizasyon ================= */
+console.log("5c) Eşleştirme normalizasyonu:");
 t("numaraNorm: '000001' = '01' = '1' (sayısal normal); '000' → '0'", api.numaraNorm("000001") === "1" && api.numaraNorm("01") === "1" && api.numaraNorm("1") === "1" && api.numaraNorm("000") === "0");
 t("ogrSinifNorm: '11EA1' = '11-EA-1' = '11 EA 1' (ayırıcılar atılır, büyük harf)", api.ogrSinifNorm("11EA1") === "11EA1" && api.ogrSinifNorm("11-EA-1") === "11EA1" && api.ogrSinifNorm("11 EA 1") === "11EA1");
 t("ogrAdNorm: 'AHMET YILDIZ' = 'Ahmet Yıldız' = fazla boşluklu yazım (trNormalize)", api.ogrAdNorm("AHMET YILDIZ") === api.ogrAdNorm("Ahmet Yıldız") && api.ogrAdNorm(" Ahmet   Yıldız ") === "ahmet yildiz");
@@ -149,10 +152,43 @@ t("eşleşen kayıt GÜNCELLENDİ, yeni kayıt AÇILMADI (öğrenci sayısı art
 t("ID korundu + numara '1' + telefon yazıldı + ad Excel biçimine çekildi + sınıf güncellendi", eskiSonra.id === "dl-eski-1" && eskiSonra.numara === "1" && eskiSonra.tel === "05551112233" && eskiSonra.ad === "Ahmet Yıldız" && eskiSonra.sinif === "11-EA-1", JSON.stringify(eskiSonra));
 api.geriAl();
 t("Geri Al eşleşme güncellemesini geri aldı (eski ad/sınıf/numara)", db().ogrenciler.find((o) => o.id === "dl-eski-1").ad === "AHMET YILDIZ" && db().ogrenciler.find((o) => o.id === "dl-eski-1").sinif === "11EA1" && db().ogrenciler.find((o) => o.id === "dl-eski-1").numara === "" && db().ogrenciler.length === 5);
-db().ogrenciler.push({ id: "dl-p", ad: "Ali Veli", sinif: "12 SAY 2", numara: "300", tel: "", veliTel: "", anneTel: "", babaTel: "" });
-api.onizle(dosya("Numara,Ad,Soyad,Sinif,Ogrenci_Ceptel,Veli_Ceptel\n200,Ali,Veli,12 SAY 2,,\n"));
-t("öncelik 1 (numara+sınıf → dl-2) öncelik 2'den (ad+sınıf → dl-p) önce gelir", api.durum().satirlar[0].durum === "guncelle" && api.durum().satirlar[0].hedefId === "dl-2", JSON.stringify(api.durum().satirlar[0]));
-db().ogrenciler = db().ogrenciler.filter((o) => o.id !== "dl-p");
+
+/* ================= 5d) Yeni sıra: isim → öğrenci telefonu → veli telefonu → yeni ================= */
+console.log("5d) Yeni eşleştirme sırası (isim → öğrenci tel → veli tel → yeni):");
+db().ogrenciler.push(
+  { id: "dl-t1", ad: "Deniz Yıldız", sinif: "10-A", numara: "500", tel: "05551110001", veliTel: "", anneTel: "", babaTel: "05551110009" },
+  { id: "dl-t2", ad: "Deniz Yıldız", sinif: "10-B", numara: "501", tel: "", veliTel: "05001110002", anneTel: "05001110002", babaTel: "" },
+  { id: "dl-t3", ad: "Ece Kaya", sinif: "9-A", numara: "", tel: "05559990000", veliTel: "", anneTel: "", babaTel: "" },
+  { id: "dl-t4", ad: "Ege Kaya", sinif: "9-B", numara: "", tel: "+90 555 999 00 00", veliTel: "", anneTel: "", babaTel: "" }
+);
+t("telNorm: '0555 111 22 33' = '+90 555 111 22 33' = '5551112233' (10 hane)", api.telNorm("0555 111 22 33") === "5551112233" && api.telNorm("+90 555 111 22 33") === "5551112233" && api.telNorm("5551112233") === "5551112233");
+api.onizle(dosya("Ad,Soyad,Sinif,Ogrenci_Ceptel,Veli_Ceptel\nAli,Veli,12 SAY 9,,\n"));
+t("Adım 1: isim tek aday → sınıf farklı olsa da Güncellenecek (dl-1; eşleşme ad+soyad)", api.durum().satirlar[0].durum === "guncelle" && api.durum().satirlar[0].hedefId === "dl-1" && api.durum().satirlar[0].eslesme === "ad+soyad", JSON.stringify(api.durum().satirlar[0]));
+api.onizle(dosya("Ad,Soyad,Sinif,Ogrenci_Ceptel,Veli_Ceptel\nDeniz,Yıldız,10-Z,+90 555 111 00 01,\n"));
+t("Adım 2: isim iki aday → öğrenci telefonu ile ayır (dl-t1; +90/boşluk normalize)", api.durum().satirlar[0].durum === "guncelle" && api.durum().satirlar[0].hedefId === "dl-t1" && api.durum().satirlar[0].eslesme === "öğrenci telefonu", JSON.stringify(api.durum().satirlar[0]));
+t("önizleme notu eşleşme yöntemini gösterir ('eşleşme: öğrenci telefonu')", api.bolum().includes("eşleşme: öğrenci telefonu"));
+api.onizle(dosya("Ad,Soyad,Sinif,Ogrenci_Ceptel,Veli_Ceptel\nDeniz,Yıldız,10-Z,,0500 111 00 02\n"));
+t("Adım 3: öğrenci telefonu boş → veli telefonu ile ayır (dl-t2; baştaki 0 normalize)", api.durum().satirlar[0].durum === "guncelle" && api.durum().satirlar[0].hedefId === "dl-t2" && api.durum().satirlar[0].eslesme === "veli telefonu", JSON.stringify(api.durum().satirlar[0]));
+api.onizle(dosya("Ad,Soyad,Sinif,Ogrenci_Ceptel,Veli_Ceptel\nDeniz,Yıldız,10-Z,,05551110009\n"));
+t("Adım 3: veli telefonu legacy babaTel alanını da kapsar (dl-t1)", api.durum().satirlar[0].durum === "guncelle" && api.durum().satirlar[0].hedefId === "dl-t1" && api.durum().satirlar[0].eslesme === "veli telefonu", JSON.stringify(api.durum().satirlar[0]));
+api.onizle(dosya("Ad,Soyad,Sinif,Ogrenci_Ceptel,Veli_Ceptel\nDeniz,Yıldız,10-Z,,\n"));
+t("Adım 2–3: isim iki aday + telefonlar boş → Atla 'belirsiz: birden fazla aday'", api.durum().satirlar[0].durum === "atla" && api.durum().satirlar[0].sebep.indexOf("belirsiz: birden fazla aday") === 0, JSON.stringify(api.durum().satirlar[0]));
+api.onizle(dosya("Ad,Soyad,Sinif,Ogrenci_Ceptel,Veli_Ceptel\nYeni,Kisi,9-A,05559990000,\n"));
+t("Adım 2: öğrenci telefonu iki kayıtta ortak → Atla 'belirsiz: birden fazla aday'", api.durum().satirlar[0].durum === "atla" && api.durum().satirlar[0].sebep.indexOf("belirsiz: birden fazla aday") === 0, JSON.stringify(api.durum().satirlar[0]));
+api.onizle(dosya("Ad,Soyad,Sinif,Ogrenci_Ceptel,Veli_Ceptel\nYeni,Kisi,9-A,05557770000,\n"));
+t("Adım 2: öğrenci telefonu eşleşmez, isim yok → Yeni", api.durum().satirlar[0].durum === "yeni", JSON.stringify(api.durum().satirlar[0]));
+api.onizle(dosya("Ad,Soyad,Sinif,Ogrenci_Ceptel,Veli_Ceptel\nTek,Kisi,,,\n"));
+t("Adım 4: isim + telefonlar boş → Yeni kayıt", api.durum().satirlar[0].durum === "yeni", JSON.stringify(api.durum().satirlar[0]));
+api.onizle(dosya("Numara,Ad,Soyad,Sinif,Ogrenci_Ceptel,Veli_Ceptel\n500,Deniz,Yıldız,99-Z,,\n"));
+t("numara birincil: numara+isim eşleşince sınıf farklı olsa da güncelle (dl-t1; eşleşme numara)", api.durum().satirlar[0].durum === "guncelle" && api.durum().satirlar[0].hedefId === "dl-t1" && api.durum().satirlar[0].eslesme === "numara", JSON.stringify(api.durum().satirlar[0]));
+api.onizle(dosya("Numara,Ad,Soyad,Sinif,Ogrenci_Ceptel,Veli_Ceptel\n500,Başka,Kisi,10-A,,\n"));
+t("numara + isim uyuşmazlığı → Hata (isim uyuşmuyor)", api.durum().satirlar[0].durum === "hata" && /isim uyuşmuyor/.test(api.durum().satirlar[0].sebep), JSON.stringify(api.durum().satirlar[0]));
+api.onizle(dosya("Ad,Soyad,Sinif,Ogrenci_Ceptel,Veli_Ceptel\nFarkli,Isim,10-A,,0500 111 00 02\n"));
+t("isim yok + veli telefonu tek aday → mevcut kaydı güncelle (dl-t2)", api.durum().satirlar[0].durum === "guncelle" && api.durum().satirlar[0].hedefId === "dl-t2" && api.durum().satirlar[0].eslesme === "veli telefonu", JSON.stringify(api.durum().satirlar[0]));
+api.onizle(dosya("Ad,Soyad,Sinif,Ogrenci_Ceptel,Veli_Ceptel\nFarkli,Isim,10-A,0555 111 00 01,\n"));
+t("isim yok + öğrenci telefonu tek aday → mevcut kaydı güncelle (dl-t1)", api.durum().satirlar[0].durum === "guncelle" && api.durum().satirlar[0].hedefId === "dl-t1" && api.durum().satirlar[0].eslesme === "öğrenci telefonu", JSON.stringify(api.durum().satirlar[0]));
+api.vazgec();
+db().ogrenciler = db().ogrenciler.filter((o) => ["dl-t1", "dl-t2", "dl-t3", "dl-t4"].indexOf(o.id) < 0);
 
 /* ================= 6) Kayıtlı olmayan sınıf → uyarı ================= */
 console.log("6) Sınıf kayıt defteri uyarısı:");
@@ -224,11 +260,15 @@ const ogrYedek = JSON.stringify(db().ogrenciler);
 const dersYedek = JSON.stringify(db().dersler);
 const istekYedek = JSON.stringify(db().istekler || []);
 db().ogrenciler = [
-  { id: "mk-yeni-2", ad: "Mehmet Kaya", sinif: "12.B", numara: "000123", tel: "", veliTel: "", anneTel: "", babaTel: "" },
+  { id: "mk-yeni-2", ad: "Mehmet Kaya", sinif: "9-C", numara: "000123", tel: "", veliTel: "", anneTel: "", babaTel: "" },
   { id: "mk-eski-1", ad: "MEHMET KAYA", sinif: "12-B", numara: "", tel: "0555", veliTel: "", anneTel: "", babaTel: "" },
   { id: "mk-tekil-3", ad: "Ayşe Demir", sinif: "12-B", numara: "5", tel: "", veliTel: "", anneTel: "", babaTel: "" },
   { id: "mk-eski-4", ad: "Zeynep Kaya", sinif: "11A", numara: "001", tel: "", veliTel: "", anneTel: "", babaTel: "" },
-  { id: "mk-yeni-5", ad: "ZEYNEP KAYA", sinif: "11-A", numara: "002", tel: "", veliTel: "", anneTel: "", babaTel: "" }
+  { id: "mk-yeni-5", ad: "ZEYNEP KAYA", sinif: "11-A", numara: "002", tel: "", veliTel: "", anneTel: "", babaTel: "" },
+  { ad: "AHMET YILDIZ", sinif: "11EA1", numara: "", tel: "", veliTel: "", anneTel: "", babaTel: "" },
+  { id: "mk-ah-yeni", ad: "Ahmet Yıldız", sinif: "11-EA-1", numara: "777", tel: "", veliTel: "", anneTel: "", babaTel: "" },
+  { id: "mk-tel-a", ad: "Can Demir", sinif: "10-A", numara: "", tel: "05554443322", veliTel: "", anneTel: "", babaTel: "" },
+  { id: "mk-tel-b", ad: "Cem Demir", sinif: "10-B", numara: "", tel: "+90 555 444 33 22", veliTel: "", anneTel: "", babaTel: "" }
 ];
 db().dersler = [
   { id: "mk-ders-1", ogrenciId: "mk-eski-1", ogrenciAd: "MEHMET KAYA", dersId: "mat", tarih: "2030-01-07", saat: "15:30", durum: "planlandi", donemId: db().aktifDonemId }
@@ -237,19 +277,25 @@ db().istekler = (Array.isArray(db().istekler) ? db().istekler : []).concat([
   { id: "mk-istek-1", ogrenciId: "mk-yeni-2", ogrenciAd: "Mehmet Kaya", dersId: "mat", durum: "bekliyor", olusturma: "2026-09-01", donemId: db().aktifDonemId }
 ]);
 const plan1 = api.mukerrerPlani();
-t("mükerrer planı: 2 grup · X=2 mükerrer · Y=1 numara taşınacak kayıt · Z=2 silinecek", plan1.x === 2 && plan1.y === 1 && plan1.z === 2 && plan1.plan.length === 2, JSON.stringify({ x: plan1.x, y: plan1.y, z: plan1.z }));
+t("mükerrer planı: 4 grup · X=4 mükerrer · Y=2 numara taşınacak kayıt · Z=4 silinecek", plan1.x === 4 && plan1.y === 2 && plan1.z === 4 && plan1.plan.length === 4, JSON.stringify({ x: plan1.x, y: plan1.y, z: plan1.z, g: plan1.plan.length }));
 const g1 = plan1.plan.find((g) => g.tut.id === "mk-eski-1");
-t("tutulan kayıt: ders kaydı olan ESKİ ID (mk-eski-1); mükerrer mk-yeni-2 (normalize ad+sınıf aynı)", !!g1 && g1.digerleri.length === 1 && g1.digerleri[0].id === "mk-yeni-2", JSON.stringify(g1 && { tut: g1.tut.id, diger: g1.digerleri.map((d) => d.id) }));
+t("tutulan kayıt: ders kaydı olan ESKİ ID (mk-eski-1); mükerrer mk-yeni-2 — sınıf farklı (12-B ↔ 9-C) olsa da aynı ad → bulundu", !!g1 && g1.digerleri.length === 1 && g1.digerleri[0].id === "mk-yeni-2", JSON.stringify(g1 && { tut: g1.tut.id, diger: g1.digerleri.map((d) => d.id) }));
+const gAh = plan1.plan.find((g) => g.digerleri.some((d) => d.id === "mk-ah-yeni"));
+t("yazım/format farklı (AHMET YILDIZ/11EA1 ↔ Ahmet Yıldız/11-EA-1) eski ID'siz kayıt bulundu", !!gAh && gAh.tut.ad === "AHMET YILDIZ" && !gAh.tut.id, JSON.stringify(gAh && { tut: gAh.tut.ad, diger: gAh.digerleri.map((d) => d.id) }));
+const gTel = plan1.plan.find((g) => g.digerleri.some((d) => d.id === "mk-tel-b"));
+t("aynı telefonu paylaşan farklı isimler (Can/Cem Demir; +90 farkı) mükerrer sayıldı", !!gTel && gTel.tut.id === "mk-tel-a" && gTel.digerleri.length === 1, JSON.stringify(gTel && { tut: gTel.tut.id, diger: gTel.digerleri.map((d) => d.id) }));
 t("numara boşsa mükerrerden kopyalanacak (mk-eski-1 ← '000123')", g1 && g1.numaraTasinacak === "000123", g1 && g1.numaraTasinacak);
-t("onay metni birebir: '2 mükerrer bulundu; 1 kayıt birleştirilecek (numara taşınacak), 2 kayıt silinecek.'", api.mukerrerOnayMetni() === "2 mükerrer bulundu; 1 kayıt birleştirilecek (numara taşınacak), 2 kayıt silinecek.", api.mukerrerOnayMetni());
+t("onay metni birebir: '4 mükerrer bulundu; 2 kayıt birleştirilecek (numara taşınacak), 4 kayıt silinecek.'", api.mukerrerOnayMetni() === "4 mükerrer bulundu; 2 kayıt birleştirilecek (numara taşınacak), 4 kayıt silinecek.", api.mukerrerOnayMetni());
 api.mukerrerTara();
 const mkBol = api.mukerrerBolum();
-t("rapor HTML: sayaç metni + tutulacak/silinecek satırı + Birleştir butonu", mkBol.includes("2 mükerrer bulundu; 1 kayıt birleştirilecek (numara taşınacak), 2 kayıt silinecek.") && mkBol.includes("mk-eski-1") && mkBol.includes("mk-yeni-2") && mkBol.includes("mukerrerUygula()"));
+t("rapor HTML: sayaç metni + tutulacak/silinecek satırı + neden (aynı ad/ortak telefon) + Birleştir butonu", mkBol.includes("4 mükerrer bulundu; 2 kayıt birleştirilecek (numara taşınacak), 4 kayıt silinecek.") && mkBol.includes("mk-eski-1") && mkBol.includes("mk-yeni-2") && mkBol.includes("aynı ad") && mkBol.includes("ortak telefon") && mkBol.includes("mukerrerUygula()"));
 const mkOnce = JSON.stringify(db());
 api.mukerrerUygulaOnayli();
-t("birleştirme sonrası mükerrerler silindi (3 kayıt kaldı)", db().ogrenciler.length === 3 && !db().ogrenciler.some((o) => o.id === "mk-yeni-2" || o.id === "mk-yeni-5"), JSON.stringify(db().ogrenciler.map((o) => o.id)));
+t("birleştirme sonrası mükerrerler silindi (5 kayıt kaldı; hiçbir öğrenci yanlışlıkla silinmedi)", db().ogrenciler.length === 5 && !db().ogrenciler.some((o) => ["mk-yeni-2", "mk-yeni-5", "mk-tel-b"].indexOf(o.id) >= 0) && db().ogrenciler.filter((o) => api.ogrAdNorm(o.ad) === "ahmet yildiz").length === 1 && db().ogrenciler.some((o) => o.id === "mk-tekil-3"), JSON.stringify(db().ogrenciler.map((o) => o.id)));
 t("eski kayıt tutuldu, numara mükerrerden taşındı (mk-eski-1 numara '000123')", db().ogrenciler.find((o) => o.id === "mk-eski-1").numara === "000123");
+t("ID'siz eski Ahmet kaydı korundu ve kimlik kazandı (numara '777' taşındı)", (() => { const a = db().ogrenciler.find((o) => o.ad === "AHMET YILDIZ"); return !!a && !!a.id && a.numara === "777"; })(), JSON.stringify(db().ogrenciler.find((o) => o.ad === "AHMET YILDIZ")));
 t("tutulan kaydın numarası zaten doluysa mükerrer numarası ezilmedi (mk-eski-4 numara '001')", db().ogrenciler.find((o) => o.id === "mk-eski-4").numara === "001");
+t("telefonla birleşen grupta Can Demir kaldı, Cem Demir silindi", db().ogrenciler.some((o) => o.id === "mk-tel-a") && !db().ogrenciler.some((o) => o.id === "mk-tel-b"));
 t("ders kaydı tutulan/eski ID'de (mk-eski-1) kaldı; mükerrere bağlı istek tutulan ID'ye taşındı", db().dersler.length === 1 && db().dersler[0].ogrenciId === "mk-eski-1" && db().istekler.find((x) => x.id === "mk-istek-1").ogrenciId === "mk-eski-1" && db().istekler.find((x) => x.id === "mk-istek-1").ogrenciAd === "MEHMET KAYA", JSON.stringify({ ders: db().dersler, istek: db().istekler.filter((x) => x.id === "mk-istek-1") }));
 api.mukerrerGeriAl();
 t("Geri Al birleştirme öncesi DB'yi birebir döndürdü (mükerrerler geri geldi)", JSON.stringify(db()) === mkOnce);

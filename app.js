@@ -4438,6 +4438,22 @@ function numaraNorm(deger) {
   if (/^\d+$/.test(s)) return String(parseInt(s, 10));
   return trNormalize(s);
 }
+/* OGR-TELESLESME: telefon normalizasyonu — rakam dışı atılır; +90/0090/90 ve baştaki 0 atılır.
+   "0555 111 22 33" = "+90 555 111 22 33" = "5551112233" → "5551112233". */
+function telNorm(deger) {
+  var d = String(deger == null ? "" : deger).replace(/\D/g, "");
+  if (!d) return "";
+  if (d.indexOf("0090") === 0 && d.length > 4) d = d.slice(4);
+  else if (d.indexOf("90") === 0 && d.length === 12) d = d.slice(2);
+  else if (d.charAt(0) === "0" && d.length === 11) d = d.slice(1);
+  return d;
+}
+function ogrVeliTelefonlari(o) {
+  return [o && o.veliTel, o && o.anneTel, o && o.babaTel].map(telNorm).filter(function (t) { return !!t; });
+}
+function ogrTelefonlari(o) {
+  return [telNorm(o && o.tel)].concat(ogrVeliTelefonlari(o)).filter(function (t, i, a) { return !!t && a.indexOf(t) === i; });
+}
 /* Başlık normalizasyonu: aksan (ı/İ/ş/ğ/ü/ö/ç) katlanır; boşluk ve alt çizgi atılır. */
 function disListeNorm(s) {
   /* Türkçe katlama trNormalize'dan; burada yalnız alfanümerik süzme kalır. */
@@ -4529,38 +4545,58 @@ function disListeOnizle(dosyalar) {
       satir: i + 1, ad: ad, soyad: soyad, adSoyad: (ad + " " + soyad).trim(), sinif: sinif, numara: numara,
       ogrenciCeptel: disListeHucre(r, b.indeks.ogrenciCeptel),
       veliCeptel: disListeHucre(r, b.indeks.veliCeptel),
-      uyari: false, sebep: "", hedefId: null
+      uyari: false, sebep: "", hedefId: null, eslesme: ""
     };
     if (!ad) { s.durum = "hata"; s.sebep = "Ad boş"; say.hatali++; satirlar.push(s); continue; }
-    /* OGR-ESLESME Öncelik 1: numara (sayısal normal) + sınıf (normalize) eşleşmesi → mevcut kayıt güncellenir, ID korunur. */
+    /* OGR-ESLESME (yeni sıra; sınıf KULLANILMAZ):
+       1) numara (varsa + tek sahip; isim uyuşmazlığı hata) → güncelle
+       2) normalize Ad + Soyad: tek aday → güncelle; birden fazla → telefonla ayır
+       3) öğrenci telefonu (tel) → 4) veli telefonu (veliTel/anneTel/babaTel) → 5) yeni kayıt */
     var adNorm = ogrAdNorm(s.adSoyad);
-    var sinifNorm = ogrSinifNorm(sinif);
     var numaraN = numaraNorm(numara);
-    var eslesenN = [];
+    var telN = telNorm(s.ogrenciCeptel);
+    var veliN = telNorm(s.veliCeptel);
+    var eslesen = null, eslesme = "", belirsiz = false;
     if (numaraN) {
-      eslesenN = DB.ogrenciler.filter(function (o) { return numaraNorm(o.numara) === numaraN && ogrSinifNorm(o.sinif) === sinifNorm; });
+      var numAday = DB.ogrenciler.filter(function (o) { return numaraNorm(o.numara) === numaraN; });
+      if (numAday.length === 1) {
+        if (ogrAdNorm(numAday[0].ad) === adNorm) { eslesen = numAday[0]; eslesme = "numara"; }
+        else { s.durum = "hata"; s.sebep = "Numara başka öğrencide kayıtlı (isim uyuşmuyor)"; }
+      }
     }
-    /* OGR-ESLESME Öncelik 2: normalize Ad + Soyad + Sınıf eşleşmesi. Sınıf boşsa eski davranış (ad bazlı; birden fazla eşleşme → atla). */
-    if (!eslesenN.length) {
-      eslesenN = sinif
-        ? DB.ogrenciler.filter(function (o) { return ogrAdNorm(o.ad) === adNorm && ogrSinifNorm(o.sinif) === sinifNorm; })
-        : DB.ogrenciler.filter(function (o) { return ogrAdNorm(o.ad) === adNorm; });
+    if (s.durum !== "hata") {
+      var adAday = DB.ogrenciler.filter(function (o) { return ogrAdNorm(o.ad) === adNorm; });
+      if (!eslesen && adAday.length === 1) { eslesen = adAday[0]; eslesme = "ad+soyad"; }
+      if (!eslesen) {
+        var havuz = adAday.length > 1 ? adAday : DB.ogrenciler;
+        if (adAday.length > 1) belirsiz = true;
+        if (telN) {
+          var telAday = havuz.filter(function (o) { return telNorm(o.tel) === telN; });
+          if (telAday.length === 1) { eslesen = telAday[0]; eslesme = "öğrenci telefonu"; }
+          else if (telAday.length > 1) { havuz = telAday; belirsiz = true; }
+        }
+        if (!eslesen && veliN) {
+          var veliAday = havuz.filter(function (o) { return ogrVeliTelefonlari(o).indexOf(veliN) >= 0; });
+          if (veliAday.length === 1) { eslesen = veliAday[0]; eslesme = "veli telefonu"; }
+          else if (veliAday.length > 1) belirsiz = true;
+        }
+      }
+      if (eslesen) { s.durum = "guncelle"; s.hedefId = eslesen.id; s.eslesme = eslesme; }
+      else if (belirsiz) { s.durum = "atla"; s.sebep = "belirsiz: birden fazla aday"; }
+      else { s.durum = "yeni"; }
     }
-    if (eslesenN.length > 1) { s.durum = "atla"; s.sebep = "aynı isim birden fazla kayıtta (" + eslesenN.length + ")" + (sinif ? "" : " — otomatik seçim YOK"); }
-    else if (eslesenN.length === 1) { s.durum = "guncelle"; s.hedefId = eslesenN[0].id; }
-    else { s.durum = "yeni"; }
     /* OGR-NUMARA: sayısal normal üzerinden dosya içi tekrar ('001' = '1') → ikinci satır hata; başka öğrencide kayıtlı numara → hata. */
     if (numaraN) {
       if (numaraIlkSatir[numaraN] != null) {
         s.durum = "hata"; s.sebep = "Numara tekrarı (satır " + numaraIlkSatir[numaraN] + ")";
-      } else {
+      } else if (s.durum !== "hata") {
         var numSahibi = null;
         for (var ni = 0; ni < DB.ogrenciler.length; ni++) {
           var no = DB.ogrenciler[ni];
           if (no && numaraNorm(no.numara) === numaraN) { numSahibi = no; break; }
         }
         if (numSahibi && s.durum !== "atla" && !(s.durum === "guncelle" && numSahibi.id === s.hedefId)) {
-          s.durum = "hata"; s.sebep = "Numara başka öğrencide kayıtlı (numara+sınıf veya ad+sınıf tutmuyor)";
+          s.durum = "hata"; s.sebep = "Numara başka öğrencide kayıtlı (numara+isim tutmuyor)";
         }
       }
       if (s.durum === "yeni" || s.durum === "guncelle") numaraIlkSatir[numaraN] = s.satir;
@@ -4599,7 +4635,7 @@ function disListeBolumHTML() {
         '<td class="px-2 py-1 text-slate-500">' + esc(s.sinif || "—") + '</td>' +
         '<td class="px-2 py-1"><span class="rounded-full px-2 py-0.5 text-[11px] font-bold ' + (durumRenk[s.durum] || "bg-slate-200 text-slate-600") + '">' + (durumEtiket[s.durum] || s.durum) + '</span>' +
         (s.uyari ? ' <span class="rounded-full bg-amber-100 text-amber-700 px-2 py-0.5 text-[11px] font-bold">uyarı</span>' : "") + '</td>' +
-        '<td class="px-2 py-1 text-[11px] text-slate-400">' + esc(s.sebep || "") + '</td></tr>';
+        '<td class="px-2 py-1 text-[11px] text-slate-400">' + esc((s.eslesme ? "eşleşme: " + s.eslesme : "") + (s.eslesme && s.sebep ? " · " : "") + (s.sebep || "")) + '</td></tr>';
     }).join("");
     onizleme = '<div class="mt-3 grid grid-cols-2 md:grid-cols-5 gap-2">' +
         sayac("Yeni", "yeni", "text-teal-600") + sayac("Güncellenecek", "guncelle", "text-blue-600") +
@@ -4622,7 +4658,7 @@ function disListeBolumHTML() {
     acik: false,
     sinif: "lg:col-span-3 self-start rounded-2xl border border-indigo-100 bg-indigo-50/40 p-5 mt-4",
     barSinif: "w-full flex items-center justify-between gap-3 text-left rounded-xl -mx-1 px-1 py-0.5 hover:bg-white/60 transition-colors",
-    icerik: '<p class="text-[11.5px] text-slate-500 mt-3 leading-relaxed">Okul/kurum dışı listeden öğrenci aktarın. Kolon başlıkları: <b>Numara</b> (opsiyonel; baştaki sıfır korunur), <b>Ad</b>, <b>Soyad</b>, <b>Sinif</b>, <b>Ogrenci_Ceptel</b>, <b>Veli_Ceptel</b> (büyük/küçük harf, aksan ve alt çizgi farketmez; ayraç otomatik bulunur; 5 sütunlu eski format da çalışır). Eşleştirme önce sayısal numara + sınıf, sonra normalize Ad + Soyad + Sınıf ile yapılır (sınıf boşluk/tire/nokta duyarsız; 001 = 1; eşleşen kaydın ID değeri korunur). Boş hücre mevcut değeri ezmez; sınıf programına yeni kayıt açılmaz. Aynı numara iki kez gelirse ikinci satır hata sayılır. Aktarım tek seferde ve atomiktir.</p>' +
+    icerik: '<p class="text-[11.5px] text-slate-500 mt-3 leading-relaxed">Okul/kurum dışı listeden öğrenci aktarın. Kolon başlıkları: <b>Numara</b> (opsiyonel; baştaki sıfır korunur), <b>Ad</b>, <b>Soyad</b>, <b>Sinif</b>, <b>Ogrenci_Ceptel</b>, <b>Veli_Ceptel</b> (büyük/küçük harf, aksan ve alt çizgi farketmez; ayraç otomatik bulunur; 5 sütunlu eski format da çalışır). Eşleştirme sırası: (1) sayısal numara — tek sahip ve isim aynıysa güncelle, isim uyuşmuyorsa hata; (2) normalize Ad + Soyad — tek aday varsa güncelle; (3) öğrenci telefonu (Ogrenci_Ceptel); (4) veli telefonu (Veli_Ceptel); (5) hiçbiri yoksa yeni kayıt. Sınıf eşleştirmede kullanılmaz; 001 = 1; telefonlarda boşluk/+90/baştaki 0 farketmez; eşleşen kaydın ID değeri korunur. Birden fazla aday kalan satır "belirsiz" diye atlanır. Boş hücre mevcut değeri ezmez; sınıf programına yeni kayıt açılmaz. Aynı numara iki kez gelirse ikinci satır hata sayılır. Aktarım tek seferde ve atomiktir.</p>' +
       '<div class="flex flex-wrap items-center gap-2 mt-3">' +
         '<input id="disListeInput" type="file" accept=".csv,text/csv" class="hidden" onchange="disListeTetik(this)" />' +
         '<button onclick="document.getElementById(\'disListeInput\').click()" class="rounded-full border-2 border-indigo-200 text-indigo-600 hover:bg-indigo-50 text-[11.5px] font-bold px-3.5 py-2 transition-colors"><i class="fa-solid fa-file-csv mr-1"></i>Dosya Seç</button>' +
@@ -4668,11 +4704,13 @@ function disListeVazgec() {
   disListeCiz();
 }
 
-/* ================= OGR-MUKERRER: aynı ad + sınıf mükerrerlerini birleştir (tek seferlik araç) =================
-   - Rapor: aynı normalize ad + normalize sınıf grupları; her grupta tutulacak kayıt = ders kaydı olan,
-     yoksa eski ID'li (DB.ogrenciler'de önce gelen) kayıt.
+/* ================= OGR-MUKERRER: aynı ad + soyad veya aynı telefon mükerrerlerini birleştir =================
+   - Rapor: normalize ad + soyad AYNI olan ya da normalize telefonu (öğrenci/veli) ORTAK olan kayıtlar
+     birleşik küme (union-find) ile gruplanır. Sınıf farkı (11EA1 / 11-EA-1, hatta farklı sınıf) ve
+     yazım farkı (AHMET YILDIZ / Ahmet Yıldız) engel değildir.
+   - Her grupta tutulacak kayıt = ders kaydı olan, yoksa eski (DB.ogrenciler'de önce gelen) kayıt.
    - Uygula: tutulan kaydın numarası boşsa mükerrerden kopyalanır; mükerrer silinir; ders/istek vb.
-     kayıtların ogrenciId'si tutulan ID'ye taşınır (mükerrerde ders varsa bağlantı kopmaz).
+     kayıtların ogrenciId'si tutulan ID'ye taşınır; tutulan kaydın ID'si yoksa mükerrerden alınır/üretilir.
    - Geri Al: MUKERRER_SNAPSHOT (oturum içi) ile birebir geri dönüş. */
 var MUKERRER_SNAPSHOT = null;
 var MUKERRER_RAPOR_ACIK = false;
@@ -4686,18 +4724,30 @@ function ogrDersVarMi(o) {
   });
 }
 function mukerrerPlani() {
-  var gruplar = {}, sira = [];
-  (Array.isArray(DB.ogrenciler) ? DB.ogrenciler : []).forEach(function (o, idx) {
-    if (!o || typeof o !== "object") return;
+  var liste = (Array.isArray(DB.ogrenciler) ? DB.ogrenciler : []).filter(function (o) { return o && typeof o === "object"; });
+  var parent = [];
+  liste.forEach(function (_, i) { parent[i] = i; });
+  function kok(i) { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; }
+  function birlestir(a, b) { a = kok(a); b = kok(b); if (a !== b) parent[b] = a; }
+  var adHarita = {}, telHarita = {};
+  liste.forEach(function (o, idx) {
     var adN = ogrAdNorm(o.ad);
-    if (!adN) return;
-    var k = adN + "|" + ogrSinifNorm(o.sinif);
-    if (!gruplar[k]) { gruplar[k] = []; sira.push(k); }
-    gruplar[k].push({ o: o, idx: idx });
+    if (adN) {
+      if (adHarita[adN] != null) birlestir(adHarita[adN], idx); else adHarita[adN] = idx;
+    }
+    ogrTelefonlari(o).forEach(function (t) {
+      if (telHarita[t] != null) birlestir(telHarita[t], idx); else telHarita[t] = idx;
+    });
+  });
+  var gruplar = {}, sira = [];
+  liste.forEach(function (o, idx) {
+    var r = kok(idx);
+    if (!gruplar[r]) { gruplar[r] = []; sira.push(r); }
+    gruplar[r].push({ o: o, idx: idx });
   });
   var plan = [], x = 0, y = 0;
-  sira.forEach(function (k) {
-    var g = gruplar[k];
+  sira.forEach(function (r) {
+    var g = gruplar[r];
     if (g.length < 2) return;
     g.sort(function (a, b) {
       var da = ogrDersVarMi(a.o) ? 0 : 1, db2 = ogrDersVarMi(b.o) ? 0 : 1;
@@ -4714,7 +4764,7 @@ function mukerrerPlani() {
     }
     if (tasinacak) y++;
     x += digerleri.length;
-    plan.push({ anahtar: k, tut: tut, digerleri: digerleri, numaraTasinacak: tasinacak });
+    plan.push({ anahtar: r, tut: tut, digerleri: digerleri, numaraTasinacak: tasinacak });
   });
   return { plan: plan, x: x, y: y, z: x };
 }
@@ -4730,11 +4780,11 @@ function mukerrerBolumHTML() {
       rapor = '<div class="mt-3 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-[11.5px] font-semibold text-teal-700">Mükerrer kayıt bulunamadı.</div>';
     } else {
       var satirlar = p.plan.map(function (g) {
-        var diger = g.digerleri.map(function (d) { return esc(d.ad) + " (ID: " + esc(d.id) + (disListeNumara(d.numara) ? " · No: " + esc(d.numara) : "") + ")"; }).join(", ");
+        var diger = g.digerleri.map(function (d) { return esc(d.ad) + " (ID: " + esc(d.id || "—") + (disListeNumara(d.numara) ? " · No: " + esc(d.numara) : "") + " · " + (ogrAdNorm(d.ad) === ogrAdNorm(g.tut.ad) ? "aynı ad" : "ortak telefon") + ")"; }).join(", ");
         return '<tr class="border-t border-slate-100">' +
           '<td class="px-2 py-1 font-semibold text-slate-700">' + esc(g.tut.ad) + '</td>' +
           '<td class="px-2 py-1 text-slate-500">' + esc(g.tut.sinif || "—") + '</td>' +
-          '<td class="px-2 py-1 text-[11px] text-slate-500">' + esc(g.tut.id) + (ogrDersVarMi(g.tut) ? ' <span class="rounded-full bg-teal-100 text-teal-700 px-1.5 py-0.5 text-[10px] font-bold">dersli</span>' : "") + '</td>' +
+          '<td class="px-2 py-1 text-[11px] text-slate-500">' + esc(g.tut.id || "—") + (ogrDersVarMi(g.tut) ? ' <span class="rounded-full bg-teal-100 text-teal-700 px-1.5 py-0.5 text-[10px] font-bold">dersli</span>' : "") + '</td>' +
           '<td class="px-2 py-1 text-[11px] text-slate-500">' + esc(disListeNumara(g.tut.numara) || "—") + (g.numaraTasinacak ? ' → <b class="text-teal-700">' + esc(g.numaraTasinacak) + '</b> (taşınacak)' : "") + '</td>' +
           '<td class="px-2 py-1 text-[11px] text-rose-600">' + diger + '</td></tr>';
       }).join("");
@@ -4754,7 +4804,7 @@ function mukerrerBolumHTML() {
     acik: false,
     sinif: "lg:col-span-3 self-start rounded-2xl border border-amber-100 bg-amber-50/40 p-5 mt-4",
     barSinif: "w-full flex items-center justify-between gap-3 text-left rounded-xl -mx-1 px-1 py-0.5 hover:bg-white/60 transition-colors",
-    icerik: '<p class="text-[11.5px] text-slate-500 mt-3 leading-relaxed">Aynı ad + sınıf (normalize) ile kayıtlı mükerrer öğrencileri bulur. Önce rapor gösterilir; onaydan sonra tutulan kaydın (ders kaydı olan / eski ID) numarası boşsa mükerrerden kopyalanır ve mükerrer kayıt silinir. Tutulan ID ve ders bağlantıları korunur.</p>' +
+    icerik: '<p class="text-[11.5px] text-slate-500 mt-3 leading-relaxed">Aynı normalize ad + soyadı olan ya da aynı telefonu (öğrenci/veli) paylaşan mükerrer öğrencileri bulur; sınıf farkı (11EA1 / 11-EA-1) ve yazım farkı (AHMET YILDIZ / Ahmet Yıldız) engel değildir. Önce rapor gösterilir; onaydan sonra tutulan kaydın (ders kaydı olan / eski kayıt) numarası boşsa mükerrerden kopyalanır ve mükerrer kayıt silinir. Tutulan ID ve ders bağlantıları korunur.</p>' +
       '<div class="flex flex-wrap items-center gap-2 mt-3">' +
         '<button onclick="mukerrerTara()" class="rounded-full border-2 border-amber-200 text-amber-700 hover:bg-amber-50 text-[11.5px] font-bold px-3.5 py-2 transition-colors"><i class="fa-solid fa-magnifying-glass mr-1"></i>Mükerrerleri Tara</button>' +
         '<button onclick="mukerrerUygula()" class="rounded-full bg-amber-500 hover:bg-amber-600 text-white text-[11.5px] font-bold px-3.5 py-2 shadow-sm transition-colors"><i class="fa-solid fa-code-merge mr-1"></i>Mükerrer Öğrencileri Birleştir</button>' +
@@ -4796,15 +4846,21 @@ function mukerrerUygulaOnayli() {
   var p = mukerrerPlani();
   if (!p.plan.length) { toast("Birleştirilecek mükerrer kayıt yok.", "uyari"); return; }
   MUKERRER_SNAPSHOT = JSON.stringify(DB);
-  var silId = {};
+  var silObj = [];
   p.plan.forEach(function (g) {
-    if (g.numaraTasinacak && !disListeNumara(g.tut.numara)) g.tut.numara = g.numaraTasinacak;
+    var tut = g.tut;
+    if (!tut.id) {
+      var idli = null;
+      for (var ii = 0; ii < g.digerleri.length; ii++) { if (g.digerleri[ii].id) { idli = g.digerleri[ii]; break; } }
+      tut.id = idli ? idli.id : uid();
+    }
+    if (g.numaraTasinacak && !disListeNumara(tut.numara)) tut.numara = g.numaraTasinacak;
     g.digerleri.forEach(function (d) {
-      mukerrerDersTasi(d.id, g.tut.id, g.tut.ad);
-      silId[d.id] = true;
+      if (d.id) mukerrerDersTasi(d.id, tut.id, tut.ad);
+      silObj.push(d);
     });
   });
-  DB.ogrenciler = DB.ogrenciler.filter(function (o) { return !(o && silId[o.id]); });
+  DB.ogrenciler = DB.ogrenciler.filter(function (o) { return silObj.indexOf(o) < 0; });
   MUKERRER_RAPOR_ACIK = false;
   saveDB();
   yenile();
