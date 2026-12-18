@@ -1476,7 +1476,9 @@
 
         // Birebir ders sayisi (yalniz tamamlananlar) - tek kaynak: veri.dersler
         var birebirSayisi = (veri.dersler || []).filter(function(d) {
-            return d && d.ogrenciId === ogr.id && d.durum === 'tamamlandi';
+            /* GRUP-UYESI: grup dersi üyesi de tamamlanan birebir sayısına girer. */
+            var ait = d && ((typeof window.dersOgrenciyeAitMi === "function") ? window.dersOgrenciyeAitMi(d, ogr.id) : (d.ogrenciId === ogr.id || (Array.isArray(d.ogrenciIds) && d.ogrenciIds.indexOf(ogr.id) >= 0)));
+            return ait && d.durum === 'tamamlandi';
         }).length;
 
         karneler.push({
@@ -1941,7 +1943,10 @@ window.__sysAnalizAra = function() {
     var gorusmeler = gorusmeOgrListe(ogrId);
 
     // Birebir dersler (en yeni üstte) — tek kaynak: veri.dersler
-    var birebirDersler = (veri.dersler || []).filter(function(d) { return d && d.ogrenciId === ogrId; });
+    var birebirDersler = (veri.dersler || []).filter(function(d) {
+        /* GRUP-UYESI: öğrenci detayında ana öğrenci + grup üyesi dersleri birlikte listelenir. */
+        return d && ((typeof window.dersOgrenciyeAitMi === "function") ? window.dersOgrenciyeAitMi(d, ogrId) : (d.ogrenciId === ogrId || (Array.isArray(d.ogrenciIds) && d.ogrenciIds.indexOf(ogrId) >= 0)));
+    });
     birebirDersler.sort(function(a,b){
         return String(b.tarih || "").localeCompare(String(a.tarih || "")) ||
                String(b.olusturma || "").localeCompare(String(a.olusturma || ""));

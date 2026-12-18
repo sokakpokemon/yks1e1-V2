@@ -748,6 +748,15 @@ function normalize(d) {
   if (typeof donemleriBaslat === "function") donemleriBaslat(d); /* DONEM-ILK-YAMASI: dönem/donemId eksikleri tek kapıdan (idempotent) */
   return d;
 }
+/* GRUP-UYESI: bir ders kaydı öğrenciye ait mi? Ana öğrenci (ogrenciId) ya da grup üyesi (ogrenciIds) ise evet.
+   Tüm ekranların öğrenci filtresi/sayacı bu tek yardımcıyı kullanır; kayıt veri modeline dokunmaz. */
+function dersOgrenciyeAitMi(ders, ogrenciId) {
+  if (!ders || typeof ders !== "object" || ogrenciId == null || ogrenciId === "") return false;
+  if (ders.ogrenciId === ogrenciId) return true;
+  return Array.isArray(ders.ogrenciIds) && ders.ogrenciIds.indexOf(ogrenciId) >= 0;
+}
+if (typeof window !== "undefined") window.dersOgrenciyeAitMi = dersOgrenciyeAitMi;
+
 /* ---------- Grup dersi uyumluluk katmanı ----------
    Tek okuma yardımcısı: mevcut ogrenciId alanına ASLA yazmaz, silmez, taşımaz.
    - ders.ogrenciIds (dizi) varsa → [ogrenciId, ...ogrenciIds] benzersiz, sırasını koruyan (tüm katılımcılar)
@@ -1443,9 +1452,16 @@ function dersAramaUygula(liste) {
   var q = trNormalize(ui.aramaMetni);
   if (!q) return liste;
   return liste.filter(function (l) {
-    return trNormalize(l.ogrenciAd).includes(q) ||
+    if (trNormalize(l.ogrenciAd).includes(q) ||
       trNormalize(l.ogretmenAd).includes(q) ||
-      trNormalize(l.konu).includes(q);
+      trNormalize(l.konu).includes(q)) return true;
+    /* GRUP-UYESI: grup üyesi arandığında da ders görünür (kayıt tek kez döner). */
+    var uyeler = dersOgrenciIds(l);
+    for (var i = 0; i < uyeler.length; i++) {
+      var o = (DB.ogrenciler || []).find(function (x) { return x && x.id === uyeler[i]; });
+      if (o && trNormalize(o.ad).includes(q)) return true;
+    }
+    return false;
   });
 }
 function aktif(liste) { return liste.filter(function (l) { return l.durum !== "iptal"; }); }
@@ -1692,7 +1708,11 @@ function renderOzet() {
   var c1Ad = f === "gun" ? "Bugünkü Ders" : f === "hafta" ? "Bu Haftaki Ders" : f === "ay" ? "Bu Ayki Ders" : f === "yil" ? "Bu Yılki Ders" : "Toplam Ders";
   var c3Ad = f === "gun" ? "Bugün Planlanan" : f === "hafta" ? "Bu Hafta Planlanan" : f === "ay" ? "Bu Ay Planlanan" : f === "yil" ? "Bu Yıl Planlanan" : "Bekleyen Dersler";
   var toplam = ak.length;
-  var ogrenciSay = {}; ak.forEach(function (l) { ogrenciSay[l.ogrenciId || l.ogrenciAd] = 1; });
+  var ogrenciSay = {}; ak.forEach(function (l) {
+    var kimlikler = dersOgrenciIds(l);
+    if (!kimlikler.length) kimlikler = [l.ogrenciId || l.ogrenciAd];
+    kimlikler.forEach(function (k) { if (k) ogrenciSay[k] = 1; });
+  });
   var ogrenciSayi = Object.keys(ogrenciSay).length;
   var planlanan = ak.filter(function (l) { return l.durum === "planlandi"; }).length;
   var tumArsiv = aktif(DB.dersler).length;
@@ -2368,7 +2388,7 @@ function tumSiniflar() {
 function ogrenciBirebirKayitlari(ogrenciId) {
   if (!ogrenciId) return [];
   var liste = aktifDonemKayitlari(DB.dersler).filter(function (l) {
-    return l && dersOgrenciIds(l).indexOf(ogrenciId) >= 0;
+    return l && dersOgrenciyeAitMi(l, ogrenciId);
   });
   liste.sort(function (a, b) {
     var t = String(b.tarih || "").localeCompare(String(a.tarih || ""));
@@ -2448,8 +2468,7 @@ function gecikenOdevSayisi() {
 /* ===== RİSK RADARI (TEK HESAP KAYNAĞI) =====
    Kural penceresi: son 4 hafta = 28 gün (bugün dahil). Üç kuraldan BİRİ yeterli:
    1) Devamsızlık: pencerede 2+ birebir derste "Öğrenci Gelmedi".
-      Yalnız tek öğrencili kayıtlar sayılır; grup dersinde tek katılım alanı
-      tüm üyeleri bağlamaz.
+      GRUP-UYESI: grup dersi ortak katılım kaydıyla tüm üyelerin hesabına girer.
    2) Ödev: pencerede verilen 2+ ödev "Yapılmadı"/"Eksik" VEYA teslimi geçmiş
       ve durumu hâlâ "Verildi" (bekliyor) olan ödevler.
    3) Deneme: son deneme neti, aynı türdeki bir önceki denemeden düşük.
@@ -2470,7 +2489,7 @@ function riskBaglam() {
   var bas = riskPencereBas(), dersIndex = {};
   (DB.dersler || []).forEach(function (l) {
     if (!l || !l.tarih || String(l.tarih) < bas) return;
-    if (l.ogrenciIds != null && Array.isArray(l.ogrenciIds) && l.ogrenciIds.length) return; /* grup dersi: kişi bazlı katılım yok */
+    /* GRUP-UYESI: grup dersi ortak katılım kaydıyla her üyenin risk hesabına girer. */
     dersOgrenciIds(l).forEach(function (id) {
       if (id == null || id === "") return;
       if (!dersIndex[id]) dersIndex[id] = [];
@@ -2903,7 +2922,7 @@ function ogrenciTab() {
   var listeHtml = '<div class="space-y-0.5 h-[800px] min-h-[640px] overflow-y-auto pr-1">';
   if (toplam && gosterilen) {
   gosterilenListe.forEach(function (o, i) {
-    var dersSay = DB.dersler.filter(function (l) { return (l.ogrenciId === o.id || l.ogrenciAd === o.ad) && l.durum !== "iptal"; }).length;
+    var dersSay = DB.dersler.filter(function (l) { return (dersOgrenciyeAitMi(l, o.id) || l.ogrenciAd === o.ad) && l.durum !== "iptal"; }).length;
     listeHtml += '<div class="flex items-center gap-2 px-2 py-0.5 rounded-xl border border-slate-100 hover:bg-slate-50 transition-colors">' +
       avatar(o.ad, i) +
       '<div class="flex-1 min-w-0"><div class="text-[12.5px] leading-[15px] font-bold text-slate-700 truncate">' +
@@ -9570,7 +9589,10 @@ function komutOgrenciSonuclari(q) {
   return DB.ogrenciler.filter(function (o) {
     return !q || komutNorm(o.ad).indexOf(q) >= 0 || komutNorm(o.sinif).indexOf(q) >= 0 || (o.numara && komutNorm(o.numara).indexOf(q) >= 0);
   }).slice(0, 5).map(function (o) {
-    return { tur: "ogrenci", id: o.id, baslik: o.ad, alt: (o.numara ? "No: " + o.numara + " · " : "") + (o.sinif || "Sınıf yok") + " · Öğrenci" };
+    var dersSay = (DB.dersler || []).filter(function (l) {
+      return l && l.durum !== "iptal" && (dersOgrenciyeAitMi(l, o.id) || (!!o.ad && l.ogrenciAd === o.ad));
+    }).length;
+    return { tur: "ogrenci", id: o.id, baslik: o.ad, alt: (o.numara ? "No: " + o.numara + " · " : "") + (o.sinif || "Sınıf yok") + " · Öğrenci · " + dersSay + " ders" };
   });
 }
 function komutOgretmenSonuclari(q) {
@@ -9587,7 +9609,11 @@ function komutDersSonuclari(q) {
   var kayitlar = (typeof aktifDonemKayitlari === "function") ? aktifDonemKayitlari(DB.dersler || []) : (DB.dersler || []);
   return kayitlar.slice().sort(function (a, b) { return String(b.tarih || "").localeCompare(String(a.tarih || "")); }).filter(function (l) {
     var D = DERS[l.dersId] || DERS.tur || {};
-    return komutNorm(String(l.ogrenciAd || "") + " " + String(l.ogretmenAd || "") + " " + String(l.konu || "") + " " + String(D.ad || "") + " " + String(l.tarih || "")).indexOf(q) >= 0;
+    var uyeAdlari = dersOgrenciIds(l).map(function (oid) {
+      var o = (DB.ogrenciler || []).find(function (x) { return x && x.id === oid; });
+      return o ? o.ad : "";
+    }).join(" ");
+    return komutNorm(String(l.ogrenciAd || "") + " " + uyeAdlari + " " + String(l.ogretmenAd || "") + " " + String(l.konu || "") + " " + String(D.ad || "") + " " + String(l.tarih || "")).indexOf(q) >= 0;
   }).slice(0, 5).map(function (l) {
     var D = DERS[l.dersId] || DERS.tur || {};
     return { tur: "ders", id: l.id, baslik: (D.ad || "Ders") + " · " + (l.ogrenciAd || "Grup"), alt: fmtTR(l.tarih) + " · " + (l.ogretmenAd || "Öğretmen yok") };
@@ -9746,7 +9772,11 @@ function pngAc() {
     return '<div style="background:' + renk + ';border-radius:14px;padding:12px 14px;flex:1"><div style="font-size:9px;font-weight:800;letter-spacing:.06em;color:#64748b">' + baslik.toLocaleUpperCase("tr-TR") + '</div><div style="font-size:24px;font-weight:800;color:#0f172a">' + sayi + "</div></div>";
   }
   var ogrSet = {};
-  ak.forEach(function (l) { ogrSet[l.ogrenciId || l.ogrenciAd] = 1; });
+  ak.forEach(function (l) {
+    var kimlikler = dersOgrenciIds(l);
+    if (!kimlikler.length) kimlikler = [l.ogrenciId || l.ogrenciAd];
+    kimlikler.forEach(function (k) { if (k) ogrSet[k] = 1; });
+  });
   var satirlar = "";
   if (!liste.length) satirlar = '<tr><td colspan="6" style="padding:26px;text-align:center;color:#94a3b8;font-size:12px">Bu dönemde ders kaydı yok.</td></tr>';
   liste.forEach(function (l) {
@@ -10037,7 +10067,7 @@ function karneVerisi(ogrId) {
     ? arsiv.dersler
     : ((typeof DB !== "undefined" && DB && Array.isArray(DB.dersler)) ? DB.dersler : []);
   var birebir = dersler.filter(function (d) {
-    return d && String(d.ogrenciId || "") === id && d.durum === "tamamlandi";
+    return d && dersOgrenciyeAitMi(d, id) && d.durum === "tamamlandi";
   }).length;
 
   /* Görüşmeler: tür + öncelik sayıları (öncelik yoksa "genel" — takip modülüyle aynı varsayılan). */
@@ -10360,7 +10390,14 @@ window.__karneAc = function (ogrId) {
     return '<div><label class="' + BASLIK_SINIF + '" for="rpSinif">Sınıf</label><select id="rpSinif" onchange="window.__rpFiltre(\'sinif\',this.value)" class="' + SECIM_SINIF + '">' + opt + "</select></div>";
   }
   function rpOgrenciAd(l, m) {
-    return (l.ogrenciId && m.ogr[l.ogrenciId]) || l.ogrenciAd || "—";
+    /* GRUP-UYESI: grup dersinde tüm üyeler tek hücrede görünür (kayıt tek satır). */
+    var adlar = [];
+    dersOgrenciIds(l).forEach(function (oid) {
+      var ad = (m.ogr && m.ogr[oid]) || (oid === l.ogrenciId ? l.ogrenciAd : "");
+      if (ad && adlar.indexOf(ad) < 0) adlar.push(ad);
+    });
+    if (!adlar.length && l.ogrenciAd) adlar.push(l.ogrenciAd);
+    return adlar.length ? adlar.join(", ") : "—";
   }
   function rpOgretmenAd(l, m) {
     return (l.ogretmenId && m.ogrt[l.ogretmenId]) || l.ogretmenAd || "—";
@@ -10388,15 +10425,23 @@ window.__karneAc = function (ogrId) {
       } else if (RP.durum !== "tumu" && sec !== RP.durum) return false;
       if (RP.ogrenci) {
         var oid = l.ogrenciId || idByAd[l.ogrenciAd] || "";
-        if (oid !== RP.ogrenci && (l.ogrenciAd || "") !== secilenOgrAd) return false;
+        /* GRUP-UYESI: grup üyesi filtresinde ders görünür (ana + ek üyeler). */
+        if (!dersOgrenciyeAitMi(l, RP.ogrenci) && oid !== RP.ogrenci && (l.ogrenciAd || "") !== secilenOgrAd) return false;
       }
       if (RP.ogretmen) {
         if (l.ogretmenId !== RP.ogretmen && (l.ogretmenAd || "") !== secilenOgrtAd) return false;
       }
       if (RP.sinif) {
-        var sid = l.ogrenciId || idByAd[l.ogrenciAd] || "";
-        var so = (DB.ogrenciler || []).filter(function (o) { return o && (o.id === sid || o.ad === l.ogrenciAd); })[0];
-        if (rpSinifOgr(so) !== RP.sinif) return false;
+        /* GRUP-UYESI: gruptaki herhangi bir üye seçili sınıftaysa ders görünür. */
+        var sinifUyar = dersOgrenciIds(l).some(function (oid) {
+          var uo = (DB.ogrenciler || []).filter(function (x) { return x && x.id === oid; })[0];
+          return rpSinifOgr(uo) === RP.sinif;
+        });
+        if (!sinifUyar) {
+          var sid = l.ogrenciId || idByAd[l.ogrenciAd] || "";
+          var so = (DB.ogrenciler || []).filter(function (o) { return o && (o.id === sid || o.ad === l.ogrenciAd); })[0];
+          if (rpSinifOgr(so) !== RP.sinif) return false;
+        }
       }
       if (RP.bas && (!l.tarih || l.tarih < RP.bas)) return false;
       if (RP.bit && (!l.tarih || l.tarih > RP.bit)) return false;
@@ -10409,7 +10454,7 @@ window.__karneAc = function (ogrId) {
     return { liste: liste, m: m };
   }
 
-  /* Filtreye giren kayıtlardan kişi bazlı sayım (öğretmen/öğrenci istatistiği). */
+  /* Filtreye giren kayıtlardan kişi bazlı sayım (öğretmen istatistiği). */
   function rpToplam(liste, anahtar, adFn, m) {
     var sayac = {}, adlar = {};
     liste.forEach(function (l) {
@@ -10417,6 +10462,27 @@ window.__karneAc = function (ogrId) {
       if (!k) return;
       sayac[k] = (sayac[k] || 0) + 1;
       if (!adlar[k]) adlar[k] = adFn(l, m);
+    });
+    return Object.keys(sayac).map(function (k) {
+      return { ad: adlar[k], sayi: sayac[k] };
+    }).sort(function (a, b) {
+      return b.sayi - a.sayi || a.ad.localeCompare(b.ad, "tr");
+    });
+  }
+  /* GRUP-UYESI: grup dersi öğrenci istatistiğinde her üyeye bir kez sayılır. */
+  function rpOgrenciStat(liste, m) {
+    var sayac = {}, adlar = {};
+    liste.forEach(function (l) {
+      var ids = dersOgrenciIds(l);
+      if (!ids.length) ids = [l.ogrenciId || (l.ogrenciAd ? "ad:" + l.ogrenciAd : "")];
+      ids.forEach(function (oid) {
+        if (!oid) return;
+        var adli = oid.indexOf("ad:") === 0;
+        var k = adli ? oid : "id:" + oid;
+        var ad = adli ? l.ogrenciAd : ((m.ogr && m.ogr[oid]) || (oid === l.ogrenciId ? l.ogrenciAd : "") || oid);
+        sayac[k] = (sayac[k] || 0) + 1;
+        if (!adlar[k]) adlar[k] = ad || "—";
+      });
     });
     return Object.keys(sayac).map(function (k) {
       return { ad: adlar[k], sayi: sayac[k] };
@@ -10494,7 +10560,7 @@ window.__karneAc = function (ogrId) {
       "</div>";
 
     var ogretmenStat = rpToplam(liste, function (l) { return l.ogretmenId || (l.ogretmenAd ? "ad:" + l.ogretmenAd : ""); }, rpOgretmenAd, m);
-    var ogrenciStat = rpToplam(liste, function (l) { return l.ogrenciId || (l.ogrenciAd ? "ad:" + l.ogrenciAd : ""); }, rpOgrenciAd, m);
+    var ogrenciStat = rpOgrenciStat(liste, m);
     var kartlar = '<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 mb-3">' +
       rpOzetKart("Öğretmen İstatistiği", "fa-solid fa-chalkboard-user", ogretmenStat, "Bu filtrede ders kaydı yok.") +
       rpOzetKart("Öğrenci İstatistiği", "fa-solid fa-user-graduate", ogrenciStat, "Bu filtrede ders kaydı yok.") +
@@ -10562,7 +10628,10 @@ window.__karneAc = function (ogrId) {
     var satirlar = (DB.ogrenciler || []).filter(function (o) {
       return !RP.sinif || rpSinifOgr(o) === RP.sinif;
     }).map(function (o) {
-      var ls = kayitlar.filter(function (l) { return kayitOgrId(l) === o.id; });
+      var ls = kayitlar.filter(function (l) {
+        /* GRUP-UYESI: grup üyesi dersleri öğrencinin devamsızlık hesabına girer. */
+        return dersOgrenciyeAitMi(l, o.id) || kayitOgrId(l) === o.id || (!!o.ad && l.ogrenciAd === o.ad);
+      });
       var katildi = ls.filter(function (l) { return durumBirlesik(l) === "yapildi"; }).length;
       var katilmadi = ls.filter(function (l) { return durumBirlesik(l) === "gelmedi"; }).length;
       var isaretli = katildi + katilmadi;
@@ -10675,8 +10744,13 @@ window.__karneAc = function (ogrId) {
       (Array.isArray(arsiv.dersler) ? arsiv.dersler : []).forEach(function (l) {
         if (!l || !l.tarih || !rpOzelTarihte(l.tarih)) return;
         if (RP.ozel.sadeceYapilan && durumBirlesik(l) !== "yapildi") return; /* YALNIZ-YAPILAN: Planlandı/Gelmedi çıktıya girmez */
-        satirlar.push(["Birebir Ders", l.tarih, l.saat || "", oAd[l.ogrenciId] || l.ogrenciAd || "—", sinifOf(l.ogrenciId),
-          rpOgretmenAd(l, ml), rpDersAd(l), l.konu || "", (DURUM_ETIKET[durumBirlesik(l)] || DURUM_ETIKET.planlandi)[0]]);
+        /* GRUP-UYESI: grup dersi üye başına bir satır olarak çıktıya girer. */
+        var ozelUyeler = dersOgrenciIds(l);
+        if (!ozelUyeler.length) ozelUyeler = [l.ogrenciId || ""];
+        ozelUyeler.forEach(function (oid) {
+          satirlar.push(["Birebir Ders", l.tarih, l.saat || "", oAd[oid] || (oid === l.ogrenciId ? l.ogrenciAd : "") || "—", sinifOf(oid),
+            rpOgretmenAd(l, ml), rpDersAd(l), l.konu || "", (DURUM_ETIKET[durumBirlesik(l)] || DURUM_ETIKET.planlandi)[0]]);
+        });
       });
     }
     if (RP.ozel.odev) {

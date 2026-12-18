@@ -3521,5 +3521,29 @@ export const elleVakaAdlari = {
       "kapalıyken #takipIcerik hidden; takipSekmeAc sonrası #takipSecimleri ve #takipIcerik ikisi de açık (hidden kalkar, display boş, aria-expanded=true)",
       "app.js genelBakisGit: eksik veli → takipSekmeAc('raporlar','takipBolum') · geciken ödev → takipSekmeAc('odevler','takipBolum'); #takipBolum kaydırması korunur",
       "üç index.html kopyası da takipBolumBar + hidden #takipSecimleri + hidden #takipIcerik + takipBolumAktif içerir; ks-takip-bolum.mjs test.mjs'te tam 1 kez"
+   ],
+   "ks-grup-uyesi-gorunum.mjs": [
+      "boot hatasız (app.js + yardımcı yüzeyi)",
+      "dersOgrenciyeAitMi: ana öğrenci + grup üyesi true, yabancı/boş/bozuk false",
+      "Öğrenci Detayı: 1 tekil + 5 grup → toplam 6, geçmiş 6 kayıt",
+      "Öğrenci Detayı: özet kartları grup derslerini içerir (katıldı 4 · katılmadı 2 · oran %67)",
+      "Öğrenci listesi 'N ders' sayacı: grup üyesi Zeynep 6 ders, ana öğrenci Ali 5 ders",
+      "Öğrenci arama sonuçlarında 'N ders' sayacı: 'zey' → Zeynep Kaya · 6 ders",
+      "Ders Planla/Haftalık araması: grup üyesi adıyla ders görünür (Zeynep 6 · Emre 5 grup)",
+      "Ders Planla/Haftalık: filtre yokken (tüm öğrenciler) her ders bir kez — mükerrer satır yok",
+      "Rapor Merkezi Ders Listesi: grup üyesi filtresinde ders görünür (6 kayıt + grup tarihleri)",
+      "Rapor Merkezi Ders Listesi: 'Tüm öğrenciler' filtresinde grup dersi TAM 1 kez (mükerrer yok)",
+      "Rapor Merkezi Ders Listesi sınıf filtresi: grup üyesinin sınıfı (11-B) seçilince grup dersi görünür",
+      "Rapor Merkezi Devamsızlık Raporu: grup üyesi toplam 6 · katıldı 4 · katılmadı 2 · %67",
+      "Rapor Merkezi CSV: grup üyesi filtresinde 6 ders satırı (grup dersleri + ogrenciIds dahil)",
+      "Rapor Merkezi CSV: 'Tüm öğrenciler' filtresinde grup dersi TAM 1 kez",
+      "Özel Rapor CSV: grup dersi her üye için satıra girer (Zeynep 6 satır · toplam 16 birebir satır)",
+      "Haftalık Veli Özeti: grup dersleri sayılır (toplam 6 · 4 yapıldı · 2 gelmedi · mesajda '(6 ders)')",
+      "Aylık Veli Raporu: grup dersleri görünür (6 ders · 6 işaretli · %67)",
+      "Karne: tamamlanan birebir sayısı grup derslerini içerir (6)",
+      "Komut paleti: öğrenci sonucunda ders sayısı 6 (grup dahil) · ders araması grup üyesini bulur",
+      "Risk Radarı: 2 gelmedi grup dersi grup üyelerini (Zeynep + Emre) riskli sayar",
+      "takip-sistem.js: birebir sayısı ve öğrenci detay modalı dersOgrenciyeAitMi kullanır (2 yer)",
+      "Üç kopya: app.js dersOgrenciyeAitMi + takip-sistem.js kullanımı senkron"
    ]
 };
