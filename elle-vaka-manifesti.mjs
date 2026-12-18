@@ -79,6 +79,6 @@ export const elleManifest = {
   "ks-gun-filtre.mjs": 56, /* GUN-FILTRE: elle sayım (boot 1 · varsayılan 1 · çoklu seçim 6 · Hafta pili 3 · tablo 4 · görünüm değiştirici 8 · öğretmen 2 · kısayol görünürlük 3 · Dün/Bugün/Yarın 7 · toplu işaretleme 8 · aylık→gün 3 · filtre 2 · mobil 3 · süit 1 = 52) */
   "ks-toplu-yapildi.mjs": 47, /* TOPLU-YAPILDI: elle sayım (kapsam menüsü 8 · Bu hafta+koruma+toast+Geri Al 11 · diğer kapsamlar 7 · ay seçici/kısayol/önizleme 11 · kısayol seçimleri 3 · ay onayı+Geri Al+boş ay+kopya+süit 7 = 47) */
   "ks-genel-bakis.mjs": 24 /* GENEL-BAKIS-SERIDI: elle sayım · OGRENCI-SINIF-AYRIMI: sınıf sayacı → Sınıf paneli (+1) */,
-  "ks-yonetim-accordion.mjs": 48, /* YONETIM-ACCORDION + OGRENCI-SINIF-AYRIMI: 5 panel · Öğrenci paneli arama+sınıf filtresi+sayaç+boş durum+Temizle · Sınıf paneli program (33 → 48) */
+  "ks-yonetim-accordion.mjs": 57, /* YONETIM-ACCORDION + OGRENCI-SINIF-AYRIMI: 5 panel · Öğrenci paneli arama+sınıf filtresi+sayaç+boş durum+Temizle · Sınıf paneli program (33 → 48) */
   "ks-takip-bolum.mjs": 18 /* TAKIP-BOLUM: elle sayım (index başlık+sıra+hidden 4 · kaynak/gosterAlt 3 · varsayılan kapalı 1 · aç/kapat/hatırlama 5 · etiket eşlemesi 1 · takipSekmeAc 2 (+1 master toggle içerik assertion'ı) · app.js+kopya+kayıt 2 = 18) */
 };

@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır (kosan=beklenen manifest) */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 48) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-yonetim-accordion.mjs kosan=" + __kosan + " beklenen=48"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-yonetim-accordion.mjs:" + __kosan + ":48"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 57) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-yonetim-accordion.mjs kosan=" + __kosan + " beklenen=57"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-yonetim-accordion.mjs:" + __kosan + ":57"); } });
 /* ks-yonetim-accordion.mjs — YÖNETİM ACCORDION süiti (Adım 2 + Adım 3 + ÖĞRENCİ/SINIF AYRIMI)
    Kapsam: 5 panel (Öğretmen Tanımlama · Öğrenci · Sınıf · Ek Ders · Ayarlar & Yedekleme)
    artık açılır-kapanır başlıklardır (katlaHTML deseni: gerçek <button>, aria-expanded,
@@ -80,7 +80,7 @@ const SEO = ["ogretmen", "ogrenci", "sinif", "ekders", "ayar"];
 
 console.log("1) Varsayılan durum ve kaynak sözleşmesi:");
 t("ui.sekme varsayılanı boş (hepsi kapalı)", api.ui.sekme === "", JSON.stringify(api.ui.sekme));
-t("ui.katla Yönetim anahtarları varsayılan false (5 panel: yonetim-ogretmen/ogrenci/sinif/ekders/ayar)", SEO.every((a) => api.ui.katla["yonetim-" + a] === false) && Object.keys(api.ui.katla).filter((k) => k.indexOf("yonetim-") === 0).length === 5);
+t("ui.katla Yönetim anahtarları varsayılan false (5 panel + yonetim-ogrenci-form)", SEO.every((a) => api.ui.katla["yonetim-" + a] === false) && api.ui.katla["yonetim-ogrenci-form"] === false && Object.keys(api.ui.katla).filter((k) => k.indexOf("yonetim-") === 0).length === 6);
 t("ek-ders.js pill bar kaldırıldı (onclick=\"sec(\" yok, pill kabı yok)", !/onclick="sec\(/.test(ekKaynak) && !ekKaynak.includes("rounded-full p-1 overflow-x-auto"));
 t("ek-ders.js yönetim alanını tek noktadan yazar ($(\"yonetimBolum\").innerHTML = tam 1)", (ekKaynak.match(/\$\("yonetimBolum"\)\.innerHTML =/g) || []).length === 1);
 t("ek-ders.js override'ı donemSeciciKutu üretmez", !ekKaynak.includes('id="donemSeciciKutu"'));
@@ -187,6 +187,31 @@ api.sec("sinif"); h = yb();
 t("Sınıf panelinde araç çubuğu YOK; program ızgarası + kilit düğmesi görünür", !h.includes('id="ogrListeArama"') && !h.includes('id="ogrSinifFiltre"') && !h.includes('id="o-ad"') && h.includes("Sınıf Toplu Ders Programı") && h.includes("Hücreler kilitli") && h.includes('data-cizelge-kilit-btn="1"') && h.includes('id="sinifSec"'));
 const ogrPanel = api.ogrenciTab(), sinifPanel = api.sinifTab();
 t("Her iki panel tam genişlikte (eski iki sütun xl:grid-cols-12 / xl:col-span kalktı)", !ogrPanel.includes("xl:grid-cols-12") && !ogrPanel.includes("xl:col-span") && !sinifPanel.includes("xl:grid-cols-12") && !sinifPanel.includes("xl:col-span") && ogrPanel.includes('id="ogrArac"') && sinifPanel.includes('id="sinifSec"'));
+console.log("8) Yeni Öğrenci formu (kapalı accordion) + kompakt liste:");
+api.ui.katla["yonetim-ogrenci-form"] = false; api.ogrenciFiltreTemizle(); api.sec("ogrenci"); h = yb();
+const formBarIdx = h.indexOf('id="yonetim-ogrenci-formBar"');
+const formOkIdx = h.indexOf('id="yonetim-ogrenci-formOk"');
+const formOkSinif = (h.match(/id="yonetim-ogrenci-formOk" class="([^"]*)"/) || ["", ""])[1];
+t("Yeni Öğrenci formu varsayılan kapalı accordion: button + aria-expanded=false + aria-controls + hidden + chevron + ui.katla false", formBarIdx > 0 && h.includes('id="yonetim-ogrenci-formBar" aria-expanded="false" aria-controls="yonetim-ogrenci-formIcerik"') && h.includes('<div id="yonetim-ogrenci-formIcerik" hidden>') && formOkIdx > 0 && formOkSinif.includes("rotate-180") && api.ui.katla["yonetim-ogrenci-form"] === false);
+t("Form başlığı ＋ Yeni Öğrenci + chevron ve katlaToggle bağlantısı", h.slice(formBarIdx, formOkIdx).includes("fa-plus") && h.slice(formBarIdx, formOkIdx).includes("Yeni Öğrenci") && h.includes('onclick="katlaToggle(\'yonetim-ogrenci-form\')"'));
+api.katlaToggle("yonetim-ogrenci-form");
+const acikPanel = api.ogrenciTab();
+const acikOkSinif = (acikPanel.match(/id="yonetim-ogrenci-formOk" class="([^"]*)"/) || ["", ""])[1];
+t("Başlık tıklanınca açılır: ui.katla true, panel hidden kalkar, aria-expanded=true, chevron döner", api.ui.katla["yonetim-ogrenci-form"] === true && acikPanel.includes('id="yonetim-ogrenci-formBar" aria-expanded="true" aria-controls="yonetim-ogrenci-formIcerik"') && acikPanel.includes('<div id="yonetim-ogrenci-formIcerik">') && !acikOkSinif.includes("rotate-180"));
+const formSlice = acikPanel.slice(acikPanel.indexOf('id="yonetim-ogrenci-formIcerik"'), acikPanel.indexOf('id="ogrArac"'));
+const alanSira = ["o-ad", "o-sinif", "o-numara", "o-tel", "o-veli-tel", "ogrenciEkle()"];
+t("Açık form kompakt 2 sütun: Ad|Sınıf, Numara|Öğrenci Tel, Veli Tel|Kaydet (satır sırası korunur)", formSlice.includes('grid grid-cols-1 sm:grid-cols-2 gap-2') && alanSira.every((x, i) => formSlice.indexOf(x) >= 0 && (i === 0 || formSlice.indexOf(x) > formSlice.indexOf(alanSira[i - 1]))) && formSlice.includes("Öğrenciyi Kaydet") && !formSlice.includes("md:col-span-2"));
+api.katlaToggle("yonetim-ogrenci-form");
+const kapaliPanel = api.ogrenciTab();
+t("Tekrar tıklanınca kapanır (ui.katla false + panel hidden)", api.ui.katla["yonetim-ogrenci-form"] === false && kapaliPanel.includes('<div id="yonetim-ogrenci-formIcerik" hidden>'));
+const listeBas = kapaliPanel.indexOf('id="ogrListeSayac"');
+t("Liste kapsayıcısı 16+ satır yüksekliğinde (h-[800px] ≈ 20 satır, overflow-y-auto; eski 320px kalktı)", kapaliPanel.includes('h-[800px] min-h-[640px] overflow-y-auto') && !kapaliPanel.includes("max-h-[320px]") && 800 / 40 >= 16);
+t("Sayaç tek yerde: yalnız araç çubuğunda (KAYITLI ÖĞRENCİLER başlığında rozet yok)", (kapaliPanel.match(/id="ogrListeSayac"/g) || []).length === 1 && listeBas > kapaliPanel.indexOf('id="ogrArac"') && !kapaliPanel.slice(kapaliPanel.indexOf("Kayıtlı Öğrenciler"), kapaliPanel.indexOf('id="ogrArac"')).includes("bg-slate-100"));
+const satirBas = kapaliPanel.indexOf('px-2 py-0.5 rounded-xl');
+const satirSon = kapaliPanel.indexOf('</button></div></div>', satirBas);
+const ilkSatir = kapaliPanel.slice(satirBas, satirSon + 22);
+t("Satırlar kompakt: ince dikey padding (py-0.5), iki satır (leading-[15px] + 10.5px), avatar + numara + ad + sınıf + tel + ders korunur", satirBas > 0 && ilkSatir.includes('px-2 py-0.5 rounded-xl') && ilkSatir.includes('leading-[15px]') && ilkSatir.includes('text-[10.5px]') && ilkSatir.includes("Öğrenci numarası") && ilkSatir.includes("· ") && ilkSatir.includes(" ders") && ilkSatir.includes("w-8 h-8 rounded-full") && !ilkSatir.includes("py-2.5 rounded-xl border"));
+t("İkonlar aynı 4 işlev: detay, WhatsApp, düzenle, sil — 20px (w-5 h-5), mobilde 2x2 grid, satırı büyütmez", ["ogrenciDetayAc(", "waGonder(", "ogrenciDuzenle(", "oSil("].every((x) => ilkSatir.includes(x)) && (ilkSatir.match(/w-5 h-5 rounded-full/g) || []).length === 4 && ilkSatir.includes('grid grid-cols-2 sm:flex') && !ilkSatir.includes("w-7 h-7"));
 const tsrc = readFileSync("test.mjs", "utf8");
 t("ks-yonetim-accordion.mjs test.mjs'te tam 1 kez", (tsrc.match(/ks-yonetim-accordion\.mjs/g) || []).length === 1);
 

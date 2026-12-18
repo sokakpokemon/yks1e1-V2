@@ -3442,7 +3442,7 @@ export const elleVakaAdlari = {
    "ks-yonetim-accordion.mjs": [
       "boot hatasız (ui + Yönetim accordion yardımcıları)",
       "ui.sekme varsayılanı boş (hepsi kapalı)",
-      "ui.katla Yönetim anahtarları varsayılan false (5 panel: yonetim-ogretmen/ogrenci/sinif/ekders/ayar)",
+      "ui.katla Yönetim anahtarları varsayılan false (5 panel + yonetim-ogrenci-form)",
       "ek-ders.js pill bar kaldırıldı (onclick=\"sec(\" yok, pill kabı yok)",
       "ek-ders.js yönetim alanını tek noktadan yazar ($(\"yonetimBolum\").innerHTML = tam 1)",
       "ek-ders.js override'ı donemSeciciKutu üretmez",
@@ -3487,6 +3487,15 @@ export const elleVakaAdlari = {
       "Filtreleri Temizle → arama + sınıf sıfırlanır, tüm öğrenciler (5 öğrenci)",
       "Sınıf panelinde araç çubuğu YOK; program ızgarası + kilit düğmesi görünür",
       "Her iki panel tam genişlikte (eski iki sütun xl:grid-cols-12 / xl:col-span kalktı)",
+      "Yeni Öğrenci formu varsayılan kapalı accordion: button + aria-expanded=false + aria-controls + hidden + chevron + ui.katla false",
+      "Form başlığı ＋ Yeni Öğrenci + chevron ve katlaToggle bağlantısı",
+      "Başlık tıklanınca açılır: ui.katla true, panel hidden kalkar, aria-expanded=true, chevron döner",
+      "Açık form kompakt 2 sütun: Ad|Sınıf, Numara|Öğrenci Tel, Veli Tel|Kaydet (satır sırası korunur)",
+      "Tekrar tıklanınca kapanır (ui.katla false + panel hidden)",
+      "Liste kapsayıcısı 16+ satır yüksekliğinde (h-[800px] ≈ 20 satır, overflow-y-auto; eski 320px kalktı)",
+      "Sayaç tek yerde: yalnız araç çubuğunda (KAYITLI ÖĞRENCİLER başlığında rozet yok)",
+      "Satırlar kompakt: ince dikey padding (py-0.5), iki satır (leading-[15px] + 10.5px), avatar + numara + ad + sınıf + tel + ders korunur",
+      "İkonlar aynı 4 işlev: detay, WhatsApp, düzenle, sil — 20px (w-5 h-5), mobilde 2x2 grid, satırı büyütmez",
       "ks-yonetim-accordion.mjs test.mjs'te tam 1 kez"
    ],
    "ks-takip-bolum.mjs": [

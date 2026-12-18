@@ -49,6 +49,8 @@ export async function riskSatiriHazirla(page) {
   /* Öğrenci formdan eklenir. Öğrenci ve veli telefonu AYNI: alıcı tipi hangisi
      seçilirse seçilsin numara aynı olur. */
   await page.locator("#yonetim-ogrenciBar").click();
+  /* Yeni Öğrenci formu varsayılan kapalı accordion: önce başlığa tıkla. */
+  await page.locator("#yonetim-ogrenci-formBar").click();
   await expect(page.locator("#o-ad")).toBeVisible();
   await page.fill("#o-ad", OGRENCI);
   await page.fill("#o-sinif", "12-E2E");

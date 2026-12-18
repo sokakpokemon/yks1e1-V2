@@ -44,6 +44,11 @@ test.describe("Yönetim accordion", () => {
     await page.locator("#yonetim-ogrenciBar").click();
     await expect(page.locator("#yonetim-ogrenciBar")).toHaveAttribute("aria-expanded", "true");
     await expect(page.locator("#yonetim-ogrenciIcerik")).toBeVisible();
+    /* Yeni Öğrenci formu varsayılan kapalı accordion; başlık tıklanınca açılır. */
+    await expect(page.locator("#yonetim-ogrenci-formBar")).toHaveAttribute("aria-expanded", "false");
+    await expect(page.locator("#o-ad")).toBeHidden();
+    await page.locator("#yonetim-ogrenci-formBar").click();
+    await expect(page.locator("#yonetim-ogrenci-formBar")).toHaveAttribute("aria-expanded", "true");
     await expect(page.locator("#o-ad")).toBeVisible();
     await expect(page.locator("#sinifSec")).toHaveCount(0);
 
@@ -69,6 +74,87 @@ test.describe("Yönetim accordion", () => {
     await page.locator("#yonetim-ekdersBar").click();
     await expect(page.locator("#yonetim-ekdersBar")).toHaveAttribute("aria-expanded", "false");
     await expect(page.locator("#yonetim-ekdersIcerik")).toBeHidden();
+  });
+
+  test("Öğrenci paneli: form kapalı accordion + kayıt sonrası açık/alanlar boş + 16+ satır + tek sayaç", async ({ page }) => {
+    await page.goto("/");
+    await page.waitForFunction(() => typeof DB !== "undefined" && Array.isArray(DB.ogrenciler));
+    await page.evaluate(() => {
+      DB.ogrenciler = Array.from({ length: 20 }, (_, i) => ({
+        id: "ea-" + (i + 1),
+        ad: "Öğrenci " + (i + 1),
+        sinif: i % 2 ? "11EA1" : "12-B",
+        numara: String(i + 1).padStart(3, "0"),
+        tel: "0555111" + String(1000 + i),
+        veliTel: "0555111" + String(1000 + i),
+        anneTel: "0555111" + String(1000 + i),
+        babaTel: ""
+      }));
+      DB.dersler = [];
+      yenile();
+    });
+    await page.locator("#yonetim-ogrenciBar").click();
+    await expect(page.locator("#yonetim-ogrenciIcerik")).toBeVisible();
+
+    /* 1) Form varsayılan kapalı accordion (katlaHTML) */
+    const formBar = page.locator("#yonetim-ogrenci-formBar");
+    await expect(formBar).toContainText("Yeni Öğrenci");
+    await expect(formBar).toHaveAttribute("aria-expanded", "false");
+    await expect(formBar).toHaveAttribute("aria-controls", "yonetim-ogrenci-formIcerik");
+    await expect(page.locator("#yonetim-ogrenci-formIcerik")).toBeHidden();
+    await expect(page.locator("#o-ad")).toBeHidden();
+
+    /* 2) Başlık tıklanınca açılır; kompakt 2 sütun */
+    await formBar.click();
+    await expect(formBar).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator("#yonetim-ogrenci-formIcerik")).toBeVisible();
+    await expect(page.locator("#o-ad")).toBeVisible();
+    await expect(page.locator("#o-sinif")).toBeVisible();
+    await expect(page.locator("#o-tel")).toBeVisible();
+    await expect(page.locator("#o-veli-tel")).toBeVisible();
+
+    /* 3) Kayıt sonrası form açık kalır, alanlar temizlenir */
+    await page.fill("#o-ad", "Yeni Kayıt");
+    await page.fill("#o-sinif", "12-E2E");
+    await page.fill("#o-numara", "099");
+    await page.fill("#o-tel", "05559998877");
+    await page.fill("#o-veli-tel", "05559998866");
+    await page.getByRole("button", { name: "Öğrenciyi Kaydet" }).click();
+    await expect(formBar).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator("#yonetim-ogrenci-formIcerik")).toBeVisible();
+    await expect(page.locator("#o-ad")).toBeVisible();
+    await expect(page.locator("#o-ad")).toHaveValue("");
+    await expect(page.locator("#o-sinif")).toHaveValue("");
+    await expect(page.locator("#o-numara")).toHaveValue("");
+    await expect(page.locator("#o-tel")).toHaveValue("");
+    await expect(page.locator("#o-veli-tel")).toHaveValue("");
+    await expect(page.locator("#ogrListeSayac")).toHaveText("21 öğrenci");
+    await expect(page.locator("#yonetim-ogrenciIcerik")).toContainText("Yeni Kayıt");
+
+    /* 4) Sayaç tek yerde: yalnız araç çubuğunda */
+    await expect(page.locator("#ogrListeSayac")).toHaveCount(1);
+    const baslikAlani = await page.evaluate(() => {
+      const h = [...document.querySelectorAll("#yonetim-ogrenciIcerik h4")].find((x) => x.textContent.includes("Kayıtlı Öğrenciler"));
+      return h ? h.parentElement.textContent : "";
+    });
+    expect(baslikAlani).not.toMatch(/öğrenci\s*$/);
+
+    /* 5) Liste kapsayıcısı en az 16 satır gösterir (clientHeight / satır adımı) */
+    const olcum = await page.evaluate(() => {
+      const kutu = document.querySelector("#ogrArac").nextElementSibling;
+      const satirlar = [...kutu.children];
+      const ilk = satirlar[0].getBoundingClientRect();
+      const ikinci = satirlar[1].getBoundingClientRect();
+      const adim = ikinci.top - ilk.top;
+      const kutuR = kutu.getBoundingClientRect();
+      const tamGorunen = satirlar.filter((s) => { const r = s.getBoundingClientRect(); return r.top >= kutuR.top - 0.5 && r.bottom <= kutuR.bottom + 0.5; }).length;
+      return { clientHeight: kutu.clientHeight, scrollHeight: kutu.scrollHeight, satirYuksekligi: ilk.height, adim, tamGorunen, sinif: kutu.className };
+    });
+    /* Kök index.html'de Tailwind JIT yok; sınıf sözleşmesi + ölçüm birlikte doğrulanır (dist'te overflow-y:auto ve 800px ölçüldü). */
+    expect(olcum.sinif).toContain("overflow-y-auto");
+    expect(olcum.sinif).toContain("h-[800px]");
+    expect(olcum.tamGorunen).toBeGreaterThanOrEqual(16);
+    expect(olcum.clientHeight / olcum.adim).toBeGreaterThanOrEqual(16);
   });
 
   test("şerit tıklaması accordion üzerinden çalışır: dönem rozeti → Ayarlar + Dönem Yönetimi kartı", async ({ page }) => {

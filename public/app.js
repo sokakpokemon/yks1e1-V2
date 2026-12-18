@@ -1155,7 +1155,9 @@ var ui = {
     "yonetim-ogrenci": false,
     "yonetim-sinif": false,
     "yonetim-ekders": false,
-    "yonetim-ayar": false
+    "yonetim-ayar": false,
+    /* YENI-ÖĞRENCI-FORM: Öğrenci paneli içindeki yeni öğrenci formu (varsayılan kapalı) */
+    "yonetim-ogrenci-form": false
   },
   ogrenciArama: "" /* OGRENCI-LISTE-ARAMA: Öğrenci paneli Kayıtlı Öğrenciler arama sorgusu */,
   ogrenciSinifFiltre: "" /* OGRENCI-LISTE-ARAMA: Öğrenci paneli sınıf filtresi ("" = Tüm Sınıflar, "__bos__" = Sınıfı boş) */,
@@ -2897,23 +2899,25 @@ function ogrenciTab() {
   sinifSecenekleri.forEach(function (s) { sinifOps += '<option value="' + esc(s) + '"' + (filtre === s ? " selected" : "") + ">" + esc(s) + "</option>"; });
   sinifOps += '<option value="' + OGR_SINIF_BOS + '"' + (filtre === OGR_SINIF_BOS ? " selected" : "") + '>Sınıfı boş</option>';
 
-  var listeHtml = '<div class="space-y-2 max-h-[320px] overflow-y-auto pr-1">';
+  /* Liste kapsayıcısı: ~40px satır adımıyla 800px → 1280'de ~20, 375'te 16 satır aynı anda görünür. */
+  var listeHtml = '<div class="space-y-0.5 h-[800px] min-h-[640px] overflow-y-auto pr-1">';
   if (toplam && gosterilen) {
   gosterilenListe.forEach(function (o, i) {
     var dersSay = DB.dersler.filter(function (l) { return (l.ogrenciId === o.id || l.ogrenciAd === o.ad) && l.durum !== "iptal"; }).length;
-    listeHtml += '<div class="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-slate-100 hover:bg-slate-50 transition-colors">' +
+    listeHtml += '<div class="flex items-center gap-2 px-2 py-0.5 rounded-xl border border-slate-100 hover:bg-slate-50 transition-colors">' +
       avatar(o.ad, i) +
-      '<div class="flex-1 min-w-0"><div class="text-[13px] font-bold text-slate-700 truncate">' +
-      (o.numara ? '<span class="inline-block mr-1.5 align-middle rounded-md bg-teal-50 border border-teal-200 text-teal-700 px-1.5 py-px text-[10.5px] font-extrabold" title="Öğrenci numarası">' + esc(o.numara) + "</span>" : "") +
+      '<div class="flex-1 min-w-0"><div class="text-[12.5px] leading-[15px] font-bold text-slate-700 truncate">' +
+      (o.numara ? '<span class="inline-block mr-1 align-middle rounded-md bg-teal-50 border border-teal-200 text-teal-700 px-1.5 py-px text-[10px] font-extrabold" title="Öğrenci numarası">' + esc(o.numara) + "</span>" : "") +
       esc(o.ad) + "</div>" +
-      '<div class="text-[11px] text-slate-400 flex items-center gap-1.5 flex-wrap">' +
-      (o.sinif ? '<span class="bg-slate-100 text-slate-500 font-bold rounded-full px-1.5 py-px">' + esc(o.sinif) + "</span>" : "") +
-      (o.tel ? '<span class="font-medium">' + esc(o.tel) + "</span>" : "") +
-      '<span>· ' + dersSay + " ders</span></div></div>" +
-      '<button onclick="ogrenciDetayAc(\'' + o.id + '\')" title="Öğrenci detayını görüntüle" class="w-7 h-7 rounded-full text-slate-300 hover:text-teal-600 hover:bg-teal-50 shrink-0"><i class="fa-solid fa-eye text-[11px]"></i></button>' +
-      '<button onclick="waGonder(\'' + o.id + '\')" title="WhatsApp bilgilendirmesi" class="w-7 h-7 rounded-full text-emerald-500 hover:bg-emerald-50 shrink-0"><i class="fa-brands fa-whatsapp"></i></button>' +
-      '<button onclick="ogrenciDuzenle(\'' + o.id + '\')" title="Öğrenciyi düzenle" class="w-7 h-7 rounded-full text-slate-300 hover:text-amber-500 hover:bg-amber-50 shrink-0"><i class="fa-solid fa-pen text-[11px]"></i></button>' +
-      '<button onclick="oSil(\'' + o.id + '\')" title="Öğrenciyi sil" class="w-7 h-7 rounded-full text-slate-300 hover:text-rose-500 hover:bg-rose-50 shrink-0"><i class="fa-solid fa-trash-can text-[12px]"></i></button></div>';
+      '<div class="mt-0.5 flex items-center gap-1.5 min-w-0 text-[10.5px] leading-[13px] text-slate-400">' +
+      (o.sinif ? '<span class="shrink-0 bg-slate-100 text-slate-500 font-bold rounded-full px-1.5 py-px">' + esc(o.sinif) + "</span>" : "") +
+      (o.tel ? '<span class="font-medium truncate min-w-0" title="' + esc(o.tel) + '">' + esc(o.tel) + "</span>" : "") +
+      '<span class="shrink-0 whitespace-nowrap">· ' + dersSay + " ders</span></div></div>" +
+      '<div class="grid grid-cols-2 sm:flex sm:items-center gap-0.5 sm:gap-0 shrink-0">' +
+      '<button onclick="ogrenciDetayAc(\'' + o.id + '\')" title="Öğrenci detayını görüntüle" class="w-5 h-5 rounded-full flex items-center justify-center text-slate-300 hover:text-teal-600 hover:bg-teal-50 shrink-0"><i class="fa-solid fa-eye text-[10px]"></i></button>' +
+      '<button onclick="waGonder(\'' + o.id + '\')" title="WhatsApp bilgilendirmesi" class="w-5 h-5 rounded-full flex items-center justify-center text-emerald-500 hover:bg-emerald-50 shrink-0"><i class="fa-brands fa-whatsapp text-[11px]"></i></button>' +
+      '<button onclick="ogrenciDuzenle(\'' + o.id + '\')" title="Öğrenciyi düzenle" class="w-5 h-5 rounded-full flex items-center justify-center text-slate-300 hover:text-amber-500 hover:bg-amber-50 shrink-0"><i class="fa-solid fa-pen text-[10px]"></i></button>' +
+      '<button onclick="oSil(\'' + o.id + '\')" title="Öğrenciyi sil" class="w-5 h-5 rounded-full flex items-center justify-center text-slate-300 hover:text-rose-500 hover:bg-rose-50 shrink-0"><i class="fa-solid fa-trash-can text-[10px]"></i></button></div></div>';
   });
   listeHtml += "</div>";
   }
@@ -2956,34 +2960,40 @@ function ogrenciTab() {
       '<label for="ogrSinifFiltre" class="text-[11px] font-bold text-slate-500 uppercase tracking-wide whitespace-nowrap">Sınıf:</label>' +
       '<select id="ogrSinifFiltre" onchange="ogrenciSinifFiltrele(this.value)" class="min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-semibold focus:outline-none focus:ring-2 focus:ring-teal-400/40">' + sinifOps + "</select>" +
       '<button type="button" id="ogrFiltreTemizle" onclick="ogrenciFiltreTemizle()" class="rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-teal-600 hover:bg-teal-50 transition-colors whitespace-nowrap">Filtreleri Temizle</button>' +
+      '<span id="ogrListeSayac" class="ml-auto sm:ml-1 rounded-full bg-slate-100 text-slate-500 px-2 py-0.5 text-[11px] font-bold whitespace-nowrap" style="font-variant-numeric:tabular-nums">' + esc(sayacMetin) + "</span>" +
     "</div>" +
   "</div>";
 
+  // ── Yeni Öğrenci: varsayılan kapalı accordion (katlaHTML deseni, ui.katla: yonetim-ogrenci-form) ──
+  var formIcerik = '<div class="p-4 md:p-5 pt-3">' +
+    '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
+      '<input id="o-ad" placeholder="Ad Soyad (örn. Ayşe Demir)" class="w-full min-w-0 rounded-xl border border-slate-200 px-3 py-2 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40" />' +
+      '<input id="o-sinif" list="dl-sinif" placeholder="Sınıf / Grup (örn. MEZUN SAY 1)" class="w-full min-w-0 rounded-xl border border-slate-200 px-3 py-2 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40" />' + dlSinif +
+      /* OGR-NUMARA: opsiyonel öğrenci numarası (string; baştaki sıfır korunur) */
+      '<input id="o-numara" inputmode="text" placeholder="Numara (opsiyonel, örn. 001)" class="w-full min-w-0 rounded-xl border border-slate-200 px-3 py-2 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40" />' +
+      /* D61-VELI-TEL: "Öğrenci Telefonu" + tek "Veli Telefonu" (anne/baba ikilisi kaldırıldı) */
+      '<input id="o-tel" type="tel" inputmode="tel" aria-label="Öğrenci Telefonu" placeholder="Öğrenci Telefonu" class="w-full min-w-0 rounded-xl border border-slate-200 px-3 py-2 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40" />' +
+      '<input id="o-veli-tel" type="tel" inputmode="tel" aria-label="Veli Telefonu" placeholder="Veli Telefonu" class="w-full min-w-0 rounded-xl border border-slate-200 px-3 py-2 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40" />' +
+      '<button onclick="ogrenciEkle()" class="w-full rounded-full bg-teal-500 hover:bg-teal-600 text-white text-[13px] font-bold py-2 shadow-sm transition-colors"><i class="fa-solid fa-plus mr-1.5"></i>Öğrenciyi Kaydet</button>' +
+    "</div></div>";
+  var formKatla = katlaHTML({
+    id: "yonetim-ogrenci-form",
+    acik: false,
+    sinif: "rounded-2xl border border-slate-100 overflow-hidden",
+    barSinif: "w-full flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-slate-50/60 transition-colors",
+    baslik: '<i class="fa-solid fa-plus text-teal-500 mr-1"></i>Yeni Öğrenci',
+    baslikSinif: "text-[12px] font-bold text-slate-500 uppercase tracking-wide",
+    icerik: formIcerik
+  });
+
   return '<div class="space-y-4">' +
     '<div class="rounded-2xl border border-slate-100 p-4 md:p-5">' +
-      // ── Yeni Öğrenci ──
-      '<h4 class="text-[12px] font-bold text-slate-500 uppercase tracking-wide mb-3"><i class="fa-solid fa-plus text-teal-500 mr-1"></i>Yeni Öğrenci</h4>' +
-      '<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">' +
-        '<input id="o-ad" placeholder="Ad Soyad (örn. Ayşe Demir)" class="w-full min-w-0 rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40" />' +
-        '<input id="o-sinif" list="dl-sinif" placeholder="Sınıf / Grup (örn. MEZUN SAY 1)" class="w-full min-w-0 rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40" />' + dlSinif +
-        /* OGR-NUMARA: opsiyonel öğrenci numarası (string; baştaki sıfır korunur) */
-        '<input id="o-numara" inputmode="text" placeholder="Numara (opsiyonel, örn. 001)" class="w-full min-w-0 rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40 md:col-span-2" />' +
-        /* D61-VELI-TEL: "Öğrenci Telefonu" + tek "Veli Telefonu" (anne/baba ikilisi kaldırıldı) */
-        '<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 md:col-span-2">' +
-          '<div><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wide block mb-1">Öğrenci Telefonu</label>' +
-          '<input id="o-tel" type="tel" inputmode="tel" placeholder="Öğrenci telefonu" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40" /></div>' +
-          '<div><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wide block mb-1">Veli Telefonu</label>' +
-          '<input id="o-veli-tel" type="tel" inputmode="tel" placeholder="Veli telefonu" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40" /></div>' +
-        '</div>' +
-        '<button onclick="ogrenciEkle()" class="md:col-span-2 w-full rounded-full bg-teal-500 hover:bg-teal-600 text-white text-[13px] font-bold py-2.5 shadow-sm transition-colors"><i class="fa-solid fa-plus mr-1.5"></i>Öğrenciyi Kaydet</button>' +
-      "</div>" +
+      // ── Yeni Öğrenci (kapalı accordion) ──
+      formKatla +
       // ── Düzenleme formu (koşullu) ──
       duzForm +
       // ── Kayıtlı Öğrenciler ──
-      '<div class="flex flex-wrap items-center justify-between gap-2 mt-5 mb-2">' +
-        '<h4 class="text-[12px] font-bold text-slate-500 uppercase tracking-wide"><i class="fa-solid fa-list-ul text-teal-500 mr-1"></i>Kayıtlı Öğrenciler</h4>' +
-        '<span id="ogrListeSayac" class="rounded-full bg-slate-100 text-slate-500 px-2 py-0.5 text-[11px] font-bold whitespace-nowrap" style="font-variant-numeric:tabular-nums">' + esc(sayacMetin) + "</span>" +
-      "</div>" +
+      '<h4 class="text-[12px] font-bold text-slate-500 uppercase tracking-wide mt-5 mb-2"><i class="fa-solid fa-list-ul text-teal-500 mr-1"></i>Kayıtlı Öğrenciler</h4>' +
       aracHtml +
       listeHtml +
     "</div></div>";
