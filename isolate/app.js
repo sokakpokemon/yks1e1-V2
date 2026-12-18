@@ -6840,6 +6840,11 @@ function haftalikOgrtTablo() {
     satirlar += "</tr>";
   }
 
+  /* KS-GRID-DUZEN: haftalık öğretmen çizelgesi de sabit düzen — Gün 104px, Mola 56px, 11 saat eşit. */
+  var kolGrupH = '<colgroup><col class="ks-col-ogrt">'; /* KS-GRID-DUZEN */
+  HAFTA_SLOTLARI.forEach(function (k) { kolGrupH += k.mola ? '<col class="ks-col-mola">' : '<col>'; }); /* KS-GRID-DUZEN */
+  kolGrupH += '</colgroup>'; /* KS-GRID-DUZEN */
+
   return '<div class="rounded-2xl border border-slate-100 overflow-hidden mb-4">' +
     '<div class="flex items-center justify-between gap-3 px-5 py-3.5 bg-gradient-to-r from-teal-50 to-slate-50 border-b border-slate-100" data-cizelge-baslik="1" style="display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;">' + /* CIZELGE-KILIT: başlık — justify-between + relative + işaret */
       '<div class="flex items-center gap-3" style="display:flex;align-items:center;gap:12px;min-width:0;">' + /* CIZELGE-KILIT: SOL blok */
@@ -6850,7 +6855,8 @@ function haftalikOgrtTablo() {
       /* CIZELGE-KILIT: SAĞ blok — ipucu yalnız kilit AÇIKKEN; buton inline stilli (sınıf üretimine bağımlı DEĞİL) */
       '<div style="display:flex;align-items:center;gap:8px;flex:0 0 auto;margin-left:auto;">' + (cizelgeKilit ? "" : '<span class="hidden md:inline-flex items-center gap-1.5 rounded-full bg-white border border-teal-200 text-teal-600 text-[11px] font-bold px-3 py-1.5"><i class="fa-solid fa-hand-pointer"></i> Boş + hücrelerine istek kartı bırakabilirsiniz</span>') + cizelgeKilitBtnHTML() + '</div>' + /* CIZELGE-KILIT */
     '</div>' +
-    '<div class="overflow-x-auto"><table class="w-full border-collapse">' +
+    '<div class="ks-yana-kaydir no-print" data-ks-yana-kaydir="1"><i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i><span>Saatler için yana kaydırın</span></div>' + /* KS-GRID-DUZEN */
+    '<div class="overflow-x-auto"><table class="ks-gun-grid ks-hafta-grid w-full border-collapse" style="min-width:800px">' + kolGrupH + /* KS-GRID-DUZEN */
       '<thead><tr class="bg-slate-50/80 border-b border-slate-100">' +
         '<th class="px-3 py-2 text-left border-r border-slate-100 text-[11px] font-extrabold text-slate-400 uppercase" style="min-width:100px">Gün</th>' +
         saatBaslik +
@@ -7567,6 +7573,11 @@ function gunlukTablo() {
 
   var SAAT_SLOTLARI = KISA_KOD.slice(0, 4).concat([{ no: "Mola", b: "12:00", e: "13:00", mola: true }], KISA_KOD.slice(4));
 
+  /* KS-GRID-DUZEN: sabit tablo düzeni — öğretmen 136px, Mola 56px, 11 saat kalan genişliği eşit paylaşır. */
+  var kolGrup = '<colgroup><col class="ks-col-ogrt">';
+  SAAT_SLOTLARI.forEach(function (slot) { kolGrup += slot.mola ? '<col class="ks-col-mola">' : '<col>'; });
+  kolGrup += '</colgroup>';
+
   // Tablo başlığı
   var html = '<div class="rounded-2xl border border-slate-200 overflow-hidden mb-4 bg-white">' +
     // Gün başlığı — CIZELGE-KILIT: günlük çizelgede de kilit butonu (haftalık başlık deseniyle AYNI)
@@ -7577,7 +7588,8 @@ function gunlukTablo() {
         cizelgeKilitBtnHTML() +
       '</div>' +
     '</div>' +
-    '<div class="overflow-x-auto"><table class="w-full border-collapse text-center" style="min-width:800px">';
+    '<div class="ks-yana-kaydir no-print" data-ks-yana-kaydir="1"><i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i><span>Saatler için yana kaydırın</span></div>' + /* KS-GRID-DUZEN */
+    '<div class="overflow-x-auto"><table class="ks-gun-grid w-full border-collapse text-center" style="min-width:800px">' + kolGrup;
 
   // Üst satır: numaralar ve saatler
   html += '<thead><tr class="border-b-2 border-slate-200">';

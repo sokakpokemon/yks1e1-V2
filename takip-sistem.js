@@ -5798,6 +5798,11 @@ window.__sysAnalizAra = function() {
       ogretmenler = ogretmenler.filter(function (t) { return !tumSlotKapaliMi(t, gi, tarih); });
       var slotlar = slotListesi();
 
+      /* KS-GRID-DUZEN: boş gün ızgarası da aynı sabit düzen — öğretmen 136px, Mola 56px, 11 saat eşit. */
+      var kolGrupY = '<colgroup><col class="ks-col-ogrt">';
+      slotlar.forEach(function (slot) { kolGrupY += slot.mola ? '<col class="ks-col-mola">' : '<col>'; });
+      kolGrupY += '</colgroup>';
+
       if (!ogretmenler.length) {
         return '<div class="rounded-2xl border border-slate-200 overflow-hidden mb-4 bg-white">' +
           '<div class="text-center py-3 border-b-2 border-slate-200 bg-slate-50"><h3 class="text-[16px] font-black text-slate-800 tracking-wide uppercase">' + escY(gunKisa(tarih)) + '</h3></div>' +
@@ -5808,7 +5813,8 @@ window.__sysAnalizAra = function() {
         '<div class="text-center py-3 border-b-2 border-slate-200 bg-slate-50">' +
           '<h3 class="text-[16px] font-black text-slate-800 tracking-wide uppercase">' + escY(gunKisa(tarih)) + '</h3>' +
         '</div>' +
-        '<div class="overflow-x-auto"><table class="w-full border-collapse text-center" style="min-width:800px">' +
+        '<div class="ks-yana-kaydir no-print" data-ks-yana-kaydir="1"><i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i><span>Saatler için yana kaydırın</span></div>' +
+        '<div class="overflow-x-auto"><table class="ks-gun-grid w-full border-collapse text-center" style="min-width:800px">' + kolGrupY +
         '<thead><tr class="border-b-2 border-slate-200">' +
           '<th class="px-3 py-2 border-r border-slate-200 bg-slate-50" style="min-width:120px"></th>';
 

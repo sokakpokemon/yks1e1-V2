@@ -80,7 +80,8 @@ export const manifest = {
   "ks-genel-bakis.mjs": 24 /* GENEL-BAKIS-SERIDI: Yönetim üstü kalıcı şerit · OGRENCI-SINIF-AYRIMI: sınıf sayacı → Sınıf paneli (+1) */,
   "ks-yonetim-accordion.mjs": 57, /* YONETIM-ACCORDION + OGRENCI-SINIF-AYRIMI: 5 panel (Öğretmen·Öğrenci·Sınıf·Ek Ders·Ayarlar) · Öğrenci paneli arama+sınıf filtresi+sayaç+boş durum+Temizle · Sınıf paneli program (33 → 48) */
   "ks-takip-bolum.mjs": 18, /* TAKIP-BOLUM: elle sayım (index başlık+sıra+hidden 4 · kaynak/gosterAlt 3 · varsayılan kapalı 1 · aç/kapat/hatırlama 5 · etiket eşlemesi 1 · takipSekmeAc 2 (+1 master toggle içerik assertion'ı) · app.js+kopya+kayıt 2 = 18) */
-  "ks-grup-uyesi-gorunum.mjs": 22 /* GRUP-UYESI-GORUNUM: 1 tekil + 5 grup = 6 — ortak dersOgrenciyeAitMi yardımcısı ve tüm ekranlar (detay · liste sayacı · Ders Planla arama · Rapor Merkezi/CSV/Özel Rapor · Veli haftalık+aylık · Karne · Komut paleti · Risk Radarı · takip-sistem.js · üç kopya) */
+  "ks-grup-uyesi-gorunum.mjs": 22, /* GRUP-UYESI-GORUNUM: 1 tekil + 5 grup = 6 — ortak dersOgrenciyeAitMi yardımcısı ve tüm ekranlar (detay · liste sayacı · Ders Planla arama · Rapor Merkezi/CSV/Özel Rapor · Veli haftalık+aylık · Karne · Komut paleti · Risk Radarı · takip-sistem.js · üç kopya) */
+  "ks-gun-izgara-duzen.mjs": 18 /* KS-GRID-DUZEN: gunlukTablo + haftalikOgrtTablo + bosGunTabloHTML sabit tablo düzeni · colgroup 136/56/104 · sticky ilk kolon + koyu tema · ipucu · th/td sözleşmeleri · üç kopya + damga */
 };
 
 /* Süit içi yardımcı: kosan sayacını manifest ile KENDİ sunar.

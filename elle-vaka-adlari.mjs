@@ -3545,5 +3545,25 @@ export const elleVakaAdlari = {
       "Risk Radarı: 2 gelmedi grup dersi grup üyelerini (Zeynep + Emre) riskli sayar",
       "takip-sistem.js: birebir sayısı ve öğrenci detay modalı dersOgrenciyeAitMi kullanır (2 yer)",
       "Üç kopya: app.js dersOgrenciyeAitMi + takip-sistem.js kullanımı senkron"
+   ],
+   "ks-gun-izgara-duzen.mjs": [
+      "boot hatasız (gunlukTablo + haftalikOgrtTablo)",
+      "gunlukTablo: ks-gun-grid + min-width:800px + overflow-x-auto korunur",
+      "gunlukTablo: colgroup 13 kolon — öğretmen 136px, Mola 56px, 11 saat eşit",
+      "gunlukTablo: th sayısı 13 ve sıra 1,2,3,4,Mola,5..11 korunur",
+      "gunlukTablo: th min-width 120px + 12×72px korunur",
+      "gunlukTablo: 'yana kaydır' ipucu tablodan önce ve no-print",
+      "CSS: table.ks-gun-grid table-layout fixed + width 100% + collapse",
+      "CSS: kolon oranları 136px / 56px / haftalık 104px",
+      "CSS: sticky ilk kolon th+td left 0, z-index 3/2, açık zemin + gölge",
+      "CSS: koyu temada sticky zemin ve kenarlık (#16233a / #111c2e / #26364f)",
+      "CSS: ipucu varsayılan gizli, <=851px flex",
+      "CSS: hücre içi nowrap/truncate sarma — sınıf adı ve konu okunur",
+      "haftalikOgrtTablo: ks-gun-grid ks-hafta-grid + min-width:800px + colgroup 13 + ipucu",
+      "haftalikOgrtTablo: th 13 ve sıra 1,2,3,4,Mola,5..11 korunur",
+      "bosGunTabloHTML: aynı sabit düzen + colgroup + ipucu + min-width:800px",
+      "üç kopya: app.js, takip-sistem.js, index.html byte-birebir",
+      "üç index.html: KS-GRID-DUZEN CSS bloğu ve güncel ?v= damgaları",
+      "ks-gun-izgara-duzen.mjs test.mjs'te tam 1 kez"
    ]
 };
