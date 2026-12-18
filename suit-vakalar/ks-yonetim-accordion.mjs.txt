@@ -1,17 +1,17 @@
 boot hatasız (ui + Yönetim accordion yardımcıları)
 ui.sekme varsayılanı boş (hepsi kapalı)
-ui.katla Yönetim anahtarları varsayılan false (4 panel)
+ui.katla Yönetim anahtarları varsayılan false (5 panel: yonetim-ogretmen/ogrenci/sinif/ekders/ayar)
 ek-ders.js pill bar kaldırıldı (onclick="sec(" yok, pill kabı yok)
 ek-ders.js yönetim alanını tek noktadan yazar ($("yonetimBolum").innerHTML = tam 1)
 ek-ders.js override'ı donemSeciciKutu üretmez
-4 başlık gerçek <button type="button"> ile üretilir
-4 başlık kapalı: aria-expanded=false + aria-controls + panel hidden + chevron rotate-180
-başlık tıklaması yonetimKatlaToggle'a bağlı (4 başlık)
+5 başlık gerçek <button type="button"> ile üretilir
+5 başlık kapalı: aria-expanded=false + aria-controls + panel hidden + chevron rotate-180
+başlık tıklaması yonetimKatlaToggle'a bağlı (5 başlık)
 kapalı panel içerikleri boş (yalnız açık panel çizilir)
-4 başlık sırası: Öğretmen → Öğrenci & Sınıf → Ek Ders → Ayarlar
+5 başlık sırası: Öğretmen → Öğrenci → Sınıf → Ek Ders → Ayarlar
 genelBakisVeri ekDers sayısını da tek geçişte verir (2)
 Öğretmen Tanımlama özeti: · 2 öğretmen
-Öğrenci & Sınıf özeti: · 3 öğrenci · 2 sınıf
+Öğrenci özeti: · 3 öğrenci · Sınıf özeti: · 2 sınıf
 Ek Ders özeti: · 2 kayıt
 Ayarlar özeti: · Son yedek: 2 saat önce + yeşil ton
 yedek yoksa Ayarlar özeti kırmızı: Son yedek: Hiç yedek yok
@@ -20,14 +20,29 @@ ui.sekme="ayar"; renderYonetim() → yalnız Ayarlar paneli açık ve içerik do
 yonetimKatlaToggle('yonetim-ogretmen') → ui.sekme 'ogretmen', Öğretmen açık, Ayarlar kapandı
 exclusive: başka başlığa geçince önceki kapanır (Ek Ders açık, Öğretmen kapalı)
 aynı başlığa ikinci tıklama kapatır: ui.sekme "" → hepsi kapalı
-sec('ogrenci') semantiği korunur: ui.sekme 'ogrenci', yalnız Öğrenci & Sınıf açık
-sec('ayar') → Öğrenci kapanır, yalnız Ayarlar açık
+sec('ogrenci') semantiği korunur: ui.sekme 'ogrenci', yalnız Öğrenci açık (Sınıf programı YOK)
+sec('sinif') → yalnız Sınıf paneli açık (sınıf seçici + program ızgarası, Öğrenci formu YOK)
+sec('ayar') → Öğrenci/Sınıf kapanır, yalnız Ayarlar açık
 yonetimPanelAc('ayar','donemYonetimiKart') → panel açılır + hedefe kaydırılır
 donemRozeteGit() → Ayarlar + Dönem Yönetimi kartı
 şerit: genelBakisGit('ogretmen') → Öğretmen paneli açık
-şerit: genelBakisGit('ogrenci') → Öğrenci & Sınıf paneli açık
+şerit: genelBakisGit('ogrenci') → Öğrenci paneli açık
+şerit: genelBakisGit('sinif') → Sınıf paneli açık
 şerit: genelBakisGit('arsiv') → Ayarlar paneli açık, Arşiv Güvenliği kartı içerikte
 4 dış giriş yonetimPanelAc kullanır (waTaslakDuzenle · __rpOgrenciDuzenle · komutPaletiSec · donemRozeteGit)
 katlaToggle (Ayarlar kartları) çoklu açık kalır — Yönetim exclusive'inden bağımsız
 renderYonetim (hepsi kapalı) tek geçiş: localStorage en fazla 2 okuma (LS_KEY≤1 + SON_YEDEK_KEY≤1)
+Öğrenci paneli araç çubuğu: arama + sınıf filtresi + sayaç + Temizle
+Sınıf filtresi seçenekleri: Tüm Sınıflar + mevcut sınıflar (alfabetik, tekrarsız) + en sonda Sınıfı boş
+Arama: ad/soyad eşleşmesi (Ahmet → 2 / 5, iki sınıftaki Ahmet birden)
+Arama: numara sayısal normal (001 = 1 → numarası 001 ve 1 olan iki kayıt)
+Arama: sınıf adıyla eşleşme (11EA1 → 2 / 5)
+Arama: telefon (telNorm) eşleşmesi (0555 333 44 55 → yalnız Ahmet Kaya)
+Arama: eşleşme yok → 'Eşleşen öğrenci yok' + 0 / 5
+Sınıf filtresi: 11EA1 → liste daralır (2 / 5)
+Arama + sınıf birlikte (AND): 11EA1 + Ahmet → yalnız 11EA1 içindeki Ahmet (1 / 5)
+Sınıfı boş seçeneği → yalnız sınıfı boş/atanmamış öğrenci (1 / 5)
+Filtreleri Temizle → arama + sınıf sıfırlanır, tüm öğrenciler (5 öğrenci)
+Sınıf panelinde araç çubuğu YOK; program ızgarası + kilit düğmesi görünür
+Her iki panel tam genişlikte (eski iki sütun xl:grid-cols-12 / xl:col-span kalktı)
 ks-yonetim-accordion.mjs test.mjs'te tam 1 kez

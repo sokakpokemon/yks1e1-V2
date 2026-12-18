@@ -34,7 +34,7 @@ const t = (name, cond, extra) => { __kosan++;  console.log((cond ? "  ✓" : "  
 
 let api;
 try {
-  api = new Function(scripts + "\n  return { DB, normalize, loadDB, saveDB, aktifDonemId, sinifOgrtUyumOnar, dowIdx, ogrenciTab, ui };")();
+  api = new Function(scripts + "\n  return { DB, normalize, loadDB, saveDB, aktifDonemId, sinifOgrtUyumOnar, dowIdx, sinifTab, ui };")();
   t("boot hatasız", true);
 } catch (e) {
   /* beklenmeyen catch: THROW (catch-only sayım kaldırıldı — SAYAÇ KAPISI kuralları) */
@@ -64,11 +64,11 @@ t("avail.sinif'taki her 10.SINIF slotu canonical map'te", kaynakSlotlar.every((x
 t("sinifIds['10.SINIF'] kimliği var (isim + ID katmanı uyumlu)", !!DB.sinifIds?.["10.SINIF"]);
 t("'10. SINIF' gibi alternatif anahtar üretilmiyor (isim eşleşmesi birebir)", !("10. SINIF" in DB.sinifProg));
 
-console.log("3) Grid renderi (ogrenciTab → gridTablo):");
+console.log("3) Grid renderi (sinifTab → gridTablo):");
 ui.sinifAd = "10.SINIF";
 let markup = "";
-try { markup = api.ogrenciTab(); } catch (e) { markup = ""; }
-t("ogrenciTab hatasız", markup.length > 0);
+try { markup = api.sinifTab(); } catch (e) { markup = ""; }
+t("sinifTab hatasız", markup.length > 0);
 const doluHucre = (markup.match(/Sınıf Toplu Ders Programı|bg-blue-200/g) || []).length;
 t("10.SINIF grid'i boş değil (program grid'i + dolu hücre stili markup'ta)", doluHucre >= 2, "eşleşme: " + doluHucre);
 

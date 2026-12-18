@@ -414,7 +414,7 @@ if (
   /* ---------- renderYonetim sarmalayıcı ----------
      YONETIM-ACCORDION: pill bar kaldırıldı. Yönetim alanı artık app.js'teki
      ortak Yönetim accordion'u (yonetimBolumHTML) ile çizilir; Ek Ders paneli
-     4 başlıktan biri olarak window.ekDersTab içeriğini kullanır. Bu sarmalayıcı
+     5 başlıktan biri olarak window.ekDersTab içeriğini kullanır. Bu sarmalayıcı
      defer sırasında yönetim alanının tek yazıcısı olmayı sürdürür. */
 
   var __orijinalRenderYonetim = renderYonetim;

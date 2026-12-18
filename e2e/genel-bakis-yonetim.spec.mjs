@@ -28,6 +28,15 @@ test.describe("Yönetim Genel Bakış şeridi", () => {
     expect(tasma).toBeLessThanOrEqual(1);
   });
 
+  test("sınıf sayacı Sınıf panelini açar (sınıf seçici + program ızgarası)", async ({ page }) => {
+    await page.locator("#gbSinifBtn").click();
+    await expect(page.locator("#yonetim-sinifBar")).toHaveAttribute("aria-expanded", "true");
+    await expect(page.locator("#yonetim-sinifIcerik")).toBeVisible();
+    await expect(page.locator("#sinifSec")).toBeVisible();
+    await expect(page.locator("#yeniSinifAd")).toBeVisible();
+    await expect(page.locator("#yonetim-ogrenciBar")).toHaveAttribute("aria-expanded", "false");
+  });
+
   test("hızlı aksiyon 'Yeni dönem' yeni dönemi oluşturur ve rozeti günceller", async ({ page }) => {
     await page.locator("#gbAksiyonYeniDonem").click();
     await expect(page.locator("#toastAlan")).toContainText("2027/2028 dönemi oluşturuldu");

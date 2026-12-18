@@ -184,7 +184,7 @@ function kartParentId(env, kid) {
     t("render sonrası panel hâlâ f-ogrenci altında (plan kartı içinde)", env.REGISTRY["ek-ogrenciler"] && env.REGISTRY["ek-ogrenciler"].parentNode && env.REGISTRY["ek-ogrenciler"].parentNode.id === "f-ogrenci");
 
     /* D) renderYonetim + sekme geçişleri sonrası kolon sırası korunur */
-    const sekmeler = ["ogretmen", "ogrenci", "ekders", "ayar"];
+    const sekmeler = ["ogretmen", "ogrenci", "sinif", "ekders", "ayar"];
     let tamam = true, sirTamam = true;
     for (const s of sekmeler) {
       const wIdOncesi = env.REGISTRY["ks-kart-kolon"] ? 1 : 0;

@@ -59,6 +59,7 @@ ilk boot sonrası Ayarlar'da 1,1,1,1,1 → (host=1 secici=1 btn=1 sablon=1 sablo
 3 render sonrası 1,1,1,1,1 → (host=1 secici=1 btn=1 sablon=1 sablonBtn=1)
 alt sekme (ogretmen) sonrası dönem kartı yok (0) → (host=0 secici=0 btn=0 sablon=0 sablonBtn=0)
 alt sekme (ogrenci) sonrası dönem kartı yok (0) → (host=0 secici=0 btn=0 sablon=0 sablonBtn=0)
+alt sekme (sinif) sonrası dönem kartı yok (0) → (host=0 secici=0 btn=0 sablon=0 sablonBtn=0)
 alt sekme (ekders) sonrası dönem kartı yok (0) → (host=0 secici=0 btn=0 sablon=0 sablonBtn=0)
 alt sekme (ayar) sonrası 1,1,1,1,1 → (host=1 secici=1 btn=1 sablon=1 sablonBtn=1)
 geri dönüş (Öğretmen) sonrası dönem kartı yok (0) → (host=0 secici=0 btn=0 sablon=0 sablonBtn=0)

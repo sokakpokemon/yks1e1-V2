@@ -1134,7 +1134,7 @@ function seedDB() {
 // ===== SECTION: ARAYÜZ DURUMU VE GENEL KONTROLLER =====
 // ---------- Arayüz durumu ----------
 var ui = {
-  filtre: "hafta", anchor: todayKey(), sekme: "" /* YONETIM-ACCORDION: "" = Yönetim'de hepsi kapalı; "ogretmen"|"ogrenci"|"ekders"|"ayar" = yalnız o panel açık (tek doğruluk kaynağı) */,
+  filtre: "hafta", anchor: todayKey(), sekme: "" /* YONETIM-ACCORDION: "" = Yönetim'de hepsi kapalı; "ogretmen"|"ogrenci"|"sinif"|"ekders"|"ayar" = yalnız o panel açık (tek doğruluk kaynağı) */,
   sablonKaynak: "", sablonHedef: "" /* SABLON-SECIM-KORUMA: sekme geçişinde seçim hatırlanır */,
   editId: null, aktifIstekId: null, ogrId: null, sinifAd: null, analizAcik: false, istekFiltre: "",
   /* KATLA: açılır-kapanır bölüm durumu (id → açık mı). Varsayılan her bölüm için burada açıkça yazılır. */
@@ -1153,9 +1153,12 @@ var ui = {
     /* YONETIM-ACCORDION: Yönetim ana panelleri (exclusive; ui.sekme'den senkronlanır) */
     "yonetim-ogretmen": false,
     "yonetim-ogrenci": false,
+    "yonetim-sinif": false,
     "yonetim-ekders": false,
     "yonetim-ayar": false
   },
+  ogrenciArama: "" /* OGRENCI-LISTE-ARAMA: Öğrenci paneli Kayıtlı Öğrenciler arama sorgusu */,
+  ogrenciSinifFiltre: "" /* OGRENCI-LISTE-ARAMA: Öğrenci paneli sınıf filtresi ("" = Tüm Sınıflar, "__bos__" = Sınıfı boş) */,
   ogrArama: "" /* OGRETMEN-ARAMA: Öğretmen Tanımlama listesi arama sorgusu (ad/soyad) */,
   seciliDurum: null, seciliOgrId: null,
   ekOgrenciIds: null /* GRUP PANEL: secili ek ogrenci id dizisi (sinirsiz; 10+ yalnizca uyari) */,
@@ -1962,7 +1965,7 @@ function genelBakisSeridiHTML(v) {
     '<button type="button" id="gbDonemRozet" onclick="genelBakisGit(\'donem\')" title="Aktif dönem — Ayarlar › Dönem Yönetimi" class="inline-flex items-center gap-1.5 rounded-full bg-teal-50 border border-teal-100 hover:bg-teal-100 px-2.5 py-1 text-[11px] font-bold text-teal-700 transition-colors whitespace-nowrap"><i class="fa-solid fa-layer-group text-[10px]"></i><span id="gbDonemRozetYazi">' + esc(v.donemAd) + '</span></button>' +
     sayacBtn("gbOgrenciBtn", "gbOgrenciSayac", "Öğrenci", v.ogrenci, "ogrenci", "fa-solid fa-user-graduate") +
     sayacBtn("gbOgretmenBtn", "gbOgretmenSayac", "Öğretmen", v.ogretmen, "ogretmen", "fa-solid fa-chalkboard-user") +
-    sayacBtn("gbSinifBtn", "gbSinifSayac", "Sınıf", v.sinif, "ogrenci", "fa-solid fa-school") +
+    sayacBtn("gbSinifBtn", "gbSinifSayac", "Sınıf", v.sinif, "sinif", "fa-solid fa-school") +
     '<button type="button" id="gbEksikVeliBtn" onclick="genelBakisGit(\'eksik-numara\')" title="Rapor Merkezi › Eksik Numaralar" class="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 hover:bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-700 transition-colors"><i class="fa-solid fa-phone-slash text-[10px]"></i>Eksik veli numarası: <span id="gbEksikVeliSayi" style="font-variant-numeric:tabular-nums">' + v.eksikVeli + '</span></button>' +
     '<button type="button" id="gbGecikenOdevBtn" onclick="genelBakisGit(\'odevler\')" title="Ödevler alt sekmesi" class="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 text-[11px] font-bold text-rose-600 transition-colors"><i class="fa-regular fa-clock text-[10px]"></i>Geciken ödev: <span id="gbGecikenOdevSayi" style="font-variant-numeric:tabular-nums">' + v.gecikenOdev + '</span></button>' +
     '<button type="button" id="gbSonYedekBtn" onclick="genelBakisGit(\'arsiv\')" title="Ayarlar › Arşiv Güvenliği" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ' + v.sonYedek.sinif + '"><i class="fa-solid fa-database text-[10px]"></i>Son yedek: <span id="gbSonYedekYazi">' + esc(v.sonYedek.etiket) + '</span></button>' +
@@ -1978,7 +1981,7 @@ function genelBakisGit(hedef) {
   /* YONETIM-ACCORDION: şerit tıklamaları yonetimPanelAc üzerinden ilgili paneli açar */
   if (hedef === "donem") { yonetimPanelAc("ayar", "donemYonetimiKart"); return; }
   if (hedef === "arsiv") { yonetimPanelAc("ayar", "arsivGuvenligiKart"); return; }
-  if (hedef === "ogretmen" || hedef === "ogrenci" || hedef === "ekders" || hedef === "ayar") { yonetimPanelAc(hedef); return; }
+  if (hedef === "ogretmen" || hedef === "ogrenci" || hedef === "sinif" || hedef === "ekders" || hedef === "ayar") { yonetimPanelAc(hedef); return; }
   if (hedef === "eksik-numara") {
     try { if (window.__rpDurum) { window.__rpDurum.bolum = "numara"; window.__rpDurum.donem = "buDonem"; } } catch (e) {}
     /* TAKIP-BOLUM: derin bağlantı → çubuk açılır + Rapor Merkezi sekmesi + #takipBolum kaydırması */
@@ -2009,11 +2012,11 @@ function genelBakisGit(hedef) {
    2) VERİ YÖNETİMİ SEKMELERİ
    ================================================================ */
 // ===== SECTION: YÖNETİM — ÖĞRETMEN · ÖĞRENCİ · AYAR =====
-/* YONETIM-ACCORDION: Yönetim'in 4 alanı açılır-kapanır başlıklardır (exclusive accordion).
-   ui.sekme tek doğruluk kaynağıdır: "ogretmen"|"ogrenci"|"ekders"|"ayar" → yalnız o panel açık;
+/* YONETIM-ACCORDION: Yönetim'in 5 alanı açılır-kapanır başlıklardır (exclusive accordion).
+   ui.sekme tek doğruluk kaynağıdır: "ogretmen"|"ogrenci"|"sinif"|"ekders"|"ayar" → yalnız o panel açık;
    "" (veya null) → hepsi kapalı. Yalnız AÇIK panelin içeriği çizilir; kapalı panel boştur
    (mevcut "tek panel DOM'da" değişmezi korunur). Genel Bakış şeridi accordion'ın dışındadır. */
-var YONETIM_PANELLERI = ["ogretmen", "ogrenci", "ekders", "ayar"];
+var YONETIM_PANELLERI = ["ogretmen", "ogrenci", "sinif", "ekders", "ayar"];
 function yonetimKatlaDurumSenkron() {
   if (!ui.katla || typeof ui.katla !== "object") ui.katla = {};
   for (var i = 0; i < YONETIM_PANELLERI.length; i++) {
@@ -2037,6 +2040,7 @@ function yonetimEkDersTabHTML() {
 function yonetimPanelIcerik(ad) {
   if (ad === "ogretmen") return ogretmenTab();
   if (ad === "ogrenci") return ogrenciTab();
+  if (ad === "sinif") return sinifTab();
   if (ad === "ekders") return yonetimEkDersTabHTML();
   if (ad === "ayar") return ayarTab();
   return "";
@@ -2059,7 +2063,8 @@ function yonetimAccordionHTML(v) {
   var ozet = function (metin, sinif) { return '<span class="text-[11.5px] font-semibold whitespace-nowrap ' + (sinif || "text-slate-400") + '">· ' + metin + '</span>'; };
   var paneller = [
     { ad: "ogretmen", baslik: "Öğretmen Tanımlama", ikon: "fa-solid fa-chalkboard-user", ozet: ozet(v.ogretmen + " öğretmen") },
-    { ad: "ogrenci", baslik: "Öğrenci & Sınıf", ikon: "fa-solid fa-user-graduate", ozet: ozet(v.ogrenci + " öğrenci · " + v.sinif + " sınıf") },
+    { ad: "ogrenci", baslik: "Öğrenci", ikon: "fa-solid fa-user-graduate", ozet: ozet(v.ogrenci + " öğrenci") },
+    { ad: "sinif", baslik: "Sınıf", ikon: "fa-solid fa-school", ozet: ozet(v.sinif + " sınıf") },
     { ad: "ekders", baslik: "Ek Ders", ikon: "fa-solid fa-layer-group", ozet: ozet(v.ekDers + " kayıt") },
     { ad: "ayar", baslik: "Ayarlar & Yedekleme", ikon: "fa-solid fa-gear", ozet: ozet("Son yedek: " + esc(v.sonYedek.etiket), tonSinif) }
   ];
@@ -2084,7 +2089,7 @@ function yonetimAccordionHTML(v) {
   return html;
 }
 function yonetimBolumHTML() {
-  /* Yönetim alanının tek üreticisi: şerit (dışarıda, kalıcı) + başlık + 4 accordion paneli. */
+  /* Yönetim alanının tek üreticisi: şerit (dışarıda, kalıcı) + başlık + 5 accordion paneli. */
   yonetimKatlaDurumSenkron();
   var v = genelBakisVeri(); /* tek geçiş: hem şerit hem başlık özetleri bu değerden beslenir */
   return genelBakisSeridiHTML(v) +
@@ -2818,15 +2823,83 @@ function ogrenciDetayKapat() {
 katlaAcinca("detay-deneme", function () {
   try { if (typeof window.__dsOgrGrafikCiz === "function") window.__dsOgrGrafikCiz(); } catch (e) {}
 });
+/* ---- Öğrenci paneli: arama + sınıf filtresi yardımcıları ---- */
+var OGR_SINIF_BOS = "__bos__";
+function ogrenciListeSiniflar() {
+  var set = {};
+  (DB && Array.isArray(DB.ogrenciler) ? DB.ogrenciler : []).forEach(function (o) {
+    var s = String((o && o.sinif) || "").trim();
+    if (s) set[s] = 1;
+  });
+  return Object.keys(set).sort(function (a, b) { return a.localeCompare(b, "tr"); });
+}
+function ogrenciListeEslesir(o, arama) {
+  var hamMetin = String(arama == null ? "" : arama).trim();
+  var q = trNormalize(hamMetin);
+  if (!q) return true;
+  var ad = trNormalize(((o && o.ad) || "") + " " + ((o && o.soyad) || ""));
+  var sinif = trNormalize(o && o.sinif);
+  if (ad.indexOf(q) >= 0 || sinif.indexOf(q) >= 0) return true;
+  if (!/^[\d\s()+\-./]+$/.test(hamMetin)) return false;
+  var qNumara = numaraNorm(hamMetin);
+  var oNumara = numaraNorm(o && o.numara);
+  if (qNumara && oNumara && (/^\d+$/.test(qNumara) ? oNumara === qNumara : oNumara.indexOf(qNumara) >= 0)) return true;
+  var qRakam = hamMetin.replace(/\D/g, "");
+  if (!qRakam) return false;
+  var hamTel = [o && o.tel, o && o.veliTel, o && o.anneTel, o && o.babaTel].map(function (x) { return String(x == null ? "" : x).replace(/\D/g, ""); });
+  if (hamTel.some(function (x) { return x.indexOf(qRakam) >= 0; })) return true;
+  var qTel = telNorm(hamMetin);
+  return !!(qTel && ogrTelefonlari(o).some(function (t) { return t.indexOf(qTel) >= 0; }));
+}
+function ogrenciListeSuz(liste) {
+  var arama = ui.ogrenciArama || "";
+  var filtre = ui.ogrenciSinifFiltre || "";
+  return (liste || []).filter(function (o) {
+    if (filtre === OGR_SINIF_BOS) { if (String((o && o.sinif) || "").trim()) return false; }
+    else if (filtre && trNormalize(o && o.sinif) !== trNormalize(filtre)) return false;
+    return ogrenciListeEslesir(o, arama);
+  });
+}
+function ogrenciListeAra(v) {
+  ui.ogrenciArama = v == null ? "" : String(v);
+  renderYonetim();
+  var el = null;
+  try { el = document.getElementById("ogrListeArama"); } catch (e) { el = null; }
+  if (el) {
+    try { if (typeof el.focus === "function") el.focus(); } catch (e1) {}
+    try { if (typeof el.setSelectionRange === "function") { var n = String(el.value || "").length; el.setSelectionRange(n, n); } } catch (e2) {}
+  }
+}
+function ogrenciSinifFiltrele(v) {
+  ui.ogrenciSinifFiltre = v == null ? "" : String(v);
+  renderYonetim();
+}
+function ogrenciFiltreTemizle() {
+  ui.ogrenciArama = "";
+  ui.ogrenciSinifFiltre = "";
+  renderYonetim();
+}
 function ogrenciTab() {
   var siniflar = tumSiniflar();
-  if (!ui.sinifAd || siniflar.indexOf(ui.sinifAd) < 0) ui.sinifAd = siniflar[0] || null;
-
   var dlSinif = '<datalist id="dl-sinif">' + siniflar.map(function (s) { return '<option value="' + esc(s) + '"></option>'; }).join("") + "</datalist>";
 
-  // ─── Öğrenci listesi ───
-  var listeHtml = '<div class="space-y-2 max-h-[260px] overflow-y-auto pr-1">';
-  DB.ogrenciler.forEach(function (o, i) {
+  // ─── Öğrenci listesi (arama + sınıf filtresi AND) ───
+  var arama = ui.ogrenciArama || "";
+  var filtre = ui.ogrenciSinifFiltre || "";
+  var sinifSecenekleri = ogrenciListeSiniflar();
+  if (filtre && filtre !== OGR_SINIF_BOS && sinifSecenekleri.indexOf(filtre) < 0) { ui.ogrenciSinifFiltre = filtre = ""; }
+  var toplam = DB.ogrenciler.length;
+  var gosterilenListe = ogrenciListeSuz(DB.ogrenciler);
+  var gosterilen = gosterilenListe.length;
+  var filtreliMi = !!String(arama).trim() || !!filtre;
+  var sayacMetin = filtreliMi ? (gosterilen + " / " + toplam + " öğrenci") : (toplam + " öğrenci");
+  var sinifOps = '<option value=""' + (filtre === "" ? " selected" : "") + '>Tüm Sınıflar</option>';
+  sinifSecenekleri.forEach(function (s) { sinifOps += '<option value="' + esc(s) + '"' + (filtre === s ? " selected" : "") + ">" + esc(s) + "</option>"; });
+  sinifOps += '<option value="' + OGR_SINIF_BOS + '"' + (filtre === OGR_SINIF_BOS ? " selected" : "") + '>Sınıfı boş</option>';
+
+  var listeHtml = '<div class="space-y-2 max-h-[320px] overflow-y-auto pr-1">';
+  if (toplam && gosterilen) {
+  gosterilenListe.forEach(function (o, i) {
     var dersSay = DB.dersler.filter(function (l) { return (l.ogrenciId === o.id || l.ogrenciAd === o.ad) && l.durum !== "iptal"; }).length;
     listeHtml += '<div class="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-slate-100 hover:bg-slate-50 transition-colors">' +
       avatar(o.ad, i) +
@@ -2843,7 +2916,9 @@ function ogrenciTab() {
       '<button onclick="oSil(\'' + o.id + '\')" title="Öğrenciyi sil" class="w-7 h-7 rounded-full text-slate-300 hover:text-rose-500 hover:bg-rose-50 shrink-0"><i class="fa-solid fa-trash-can text-[12px]"></i></button></div>';
   });
   listeHtml += "</div>";
-  if (!DB.ogrenciler.length) listeHtml = '<p class="text-[12px] text-slate-400 text-center py-6">Henüz öğrenci yok.</p>';
+  }
+  if (!toplam) listeHtml = '<p class="text-[12px] text-slate-400 text-center py-6">Henüz öğrenci yok.</p>';
+  else if (!gosterilen) listeHtml = '<p id="ogrListeBos" class="text-[12px] text-slate-400 text-center py-6">Eşleşen öğrenci yok.</p>';
 
   // ─── Öğrenciyi Düzenle formu (sadece düzenleme modunda görünür) ───
   var duzO = ui.ogrenciDuzenleId ? DB.ogrenciler.find(function(x){return x.id===ui.ogrenciDuzenleId;}) : null;
@@ -2874,6 +2949,49 @@ function ogrenciTab() {
       '</div>' +
     '</div>';
   }
+
+  var aracHtml = '<div id="ogrArac" class="flex flex-col sm:flex-row sm:items-center gap-2 mb-3">' +
+    '<input type="text" id="ogrListeArama" value="' + esc(arama) + '" oninput="ogrenciListeAra(this.value)" placeholder="Öğrenci ara..." autocomplete="off" class="flex-1 min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40" />' +
+    '<div class="flex items-center gap-1.5 flex-wrap sm:flex-nowrap shrink-0">' +
+      '<label for="ogrSinifFiltre" class="text-[11px] font-bold text-slate-500 uppercase tracking-wide whitespace-nowrap">Sınıf:</label>' +
+      '<select id="ogrSinifFiltre" onchange="ogrenciSinifFiltrele(this.value)" class="min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-semibold focus:outline-none focus:ring-2 focus:ring-teal-400/40">' + sinifOps + "</select>" +
+      '<button type="button" id="ogrFiltreTemizle" onclick="ogrenciFiltreTemizle()" class="rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-teal-600 hover:bg-teal-50 transition-colors whitespace-nowrap">Filtreleri Temizle</button>' +
+    "</div>" +
+  "</div>";
+
+  return '<div class="space-y-4">' +
+    '<div class="rounded-2xl border border-slate-100 p-4 md:p-5">' +
+      // ── Yeni Öğrenci ──
+      '<h4 class="text-[12px] font-bold text-slate-500 uppercase tracking-wide mb-3"><i class="fa-solid fa-plus text-teal-500 mr-1"></i>Yeni Öğrenci</h4>' +
+      '<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">' +
+        '<input id="o-ad" placeholder="Ad Soyad (örn. Ayşe Demir)" class="w-full min-w-0 rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40" />' +
+        '<input id="o-sinif" list="dl-sinif" placeholder="Sınıf / Grup (örn. MEZUN SAY 1)" class="w-full min-w-0 rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40" />' + dlSinif +
+        /* OGR-NUMARA: opsiyonel öğrenci numarası (string; baştaki sıfır korunur) */
+        '<input id="o-numara" inputmode="text" placeholder="Numara (opsiyonel, örn. 001)" class="w-full min-w-0 rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40 md:col-span-2" />' +
+        /* D61-VELI-TEL: "Öğrenci Telefonu" + tek "Veli Telefonu" (anne/baba ikilisi kaldırıldı) */
+        '<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 md:col-span-2">' +
+          '<div><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wide block mb-1">Öğrenci Telefonu</label>' +
+          '<input id="o-tel" type="tel" inputmode="tel" placeholder="Öğrenci telefonu" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40" /></div>' +
+          '<div><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wide block mb-1">Veli Telefonu</label>' +
+          '<input id="o-veli-tel" type="tel" inputmode="tel" placeholder="Veli telefonu" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40" /></div>' +
+        '</div>' +
+        '<button onclick="ogrenciEkle()" class="md:col-span-2 w-full rounded-full bg-teal-500 hover:bg-teal-600 text-white text-[13px] font-bold py-2.5 shadow-sm transition-colors"><i class="fa-solid fa-plus mr-1.5"></i>Öğrenciyi Kaydet</button>' +
+      "</div>" +
+      // ── Düzenleme formu (koşullu) ──
+      duzForm +
+      // ── Kayıtlı Öğrenciler ──
+      '<div class="flex flex-wrap items-center justify-between gap-2 mt-5 mb-2">' +
+        '<h4 class="text-[12px] font-bold text-slate-500 uppercase tracking-wide"><i class="fa-solid fa-list-ul text-teal-500 mr-1"></i>Kayıtlı Öğrenciler</h4>' +
+        '<span id="ogrListeSayac" class="rounded-full bg-slate-100 text-slate-500 px-2 py-0.5 text-[11px] font-bold whitespace-nowrap" style="font-variant-numeric:tabular-nums">' + esc(sayacMetin) + "</span>" +
+      "</div>" +
+      aracHtml +
+      listeHtml +
+    "</div></div>";
+}
+
+function sinifTab() {
+  var siniflar = tumSiniflar();
+  if (!ui.sinifAd || siniflar.indexOf(ui.sinifAd) < 0) ui.sinifAd = siniflar[0] || null;
 
   // ─── Sınıf ekleme alanı ───
   var sinifEkleHtml = '<div class="flex gap-2 mb-3">' +
@@ -2907,35 +3025,11 @@ function ogrenciTab() {
     prog = '<div class="rounded-2xl border border-dashed border-slate-200 flex items-center justify-center text-[12.5px] text-slate-400 py-16 text-center px-6">Henüz sınıf yok.<br>Yukarıdaki alandan yeni sınıf ekleyin.</div>';
   }
 
-  return '<div class="grid grid-cols-1 xl:grid-cols-12 gap-4">' +
-    '<div class="xl:col-span-4 rounded-2xl border border-slate-100 p-4">' +
-      // ── Yeni Öğrenci ──
-      '<h4 class="text-[12px] font-bold text-slate-500 uppercase tracking-wide mb-3"><i class="fa-solid fa-plus text-teal-500 mr-1"></i>Yeni Öğrenci</h4>' +
-      '<div class="space-y-2.5">' +
-        '<input id="o-ad" placeholder="Ad Soyad (örn. Ayşe Demir)" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40" />' +
-        '<input id="o-sinif" list="dl-sinif" placeholder="Sınıf / Grup (örn. MEZUN SAY 1)" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40" />' + dlSinif +
-        /* OGR-NUMARA: opsiyonel öğrenci numarası (string; baştaki sıfır korunur) */
-        '<input id="o-numara" inputmode="text" placeholder="Numara (opsiyonel, örn. 001)" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40" />' +
-        /* D61-VELI-TEL: "Öğrenci Telefonu" + tek "Veli Telefonu" (anne/baba ikilisi kaldırıldı) */
-        '<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">' +
-          '<div><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wide block mb-1">Öğrenci Telefonu</label>' +
-          '<input id="o-tel" type="tel" inputmode="tel" placeholder="Öğrenci telefonu" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40" /></div>' +
-          '<div><label class="text-[11px] font-bold text-slate-500 uppercase tracking-wide block mb-1">Veli Telefonu</label>' +
-          '<input id="o-veli-tel" type="tel" inputmode="tel" placeholder="Veli telefonu" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-teal-400/40" /></div>' +
-        '</div>' +
-        '<button onclick="ogrenciEkle()" class="w-full rounded-full bg-teal-500 hover:bg-teal-600 text-white text-[13px] font-bold py-2.5 shadow-sm transition-colors"><i class="fa-solid fa-plus mr-1.5"></i>Öğrenciyi Kaydet</button>' +
-      "</div>" +
-      // ── Düzenleme formu (koşullu) ──
-      duzForm +
-      // ── Kayıtlı Öğrenciler ──
-      '<h4 class="text-[12px] font-bold text-slate-500 uppercase tracking-wide mt-4 mb-2"><i class="fa-solid fa-list-ul text-teal-500 mr-1"></i>Kayıtlı Öğrenciler <span class="text-slate-300">(' + DB.ogrenciler.length + ')</span></h4>' +
-      listeHtml +
-    "</div>" +
-    '<div class="xl:col-span-8">' +
-      '<div class="flex items-center justify-between gap-3 mb-2 flex-wrap px-1"><h4 class="text-[12px] font-bold text-slate-500 uppercase tracking-wide"><i class="fa-solid fa-calendar-week text-teal-500 mr-1"></i>Sınıf Programı</h4>' + sinifSecHtml + "</div>" +
-      sinifEkleHtml +
-      prog +
-    "</div></div>";
+  return '<div>' +
+    '<div class="flex items-center justify-between gap-3 mb-3 flex-wrap px-1"><h4 class="text-[12px] font-bold text-slate-500 uppercase tracking-wide"><i class="fa-solid fa-calendar-week text-teal-500 mr-1"></i>Sınıf Programı</h4>' + sinifSecHtml + "</div>" +
+    sinifEkleHtml +
+    prog +
+  "</div>";
 }
 function ogrenciEkle() {
   var ad = $("o-ad").value.trim();
@@ -6197,7 +6291,7 @@ function planla() {
 
   var o = DB.ogrenciler.find(function (x) { return kucuk(x.ad) === kucuk(ogrenciAd); });
   /* OTOMATIK-KAYIT-KAPALI: öğrenci yoksa oluşturulmaz; planlama reddedilir */
-  if (!o) { hataKart(["Bu isimde öğrenci bulunamadı. Lütfen önce Öğrenci & Sınıf sekmesinden ekleyin."]); return; }
+  if (!o) { hataKart(["Bu isimde öğrenci bulunamadı. Lütfen önce Öğrenci panelinden ekleyin."]); return; }
   /* GRUP PANEL: ana öğrenci grup listesinde iki kez olamaz (ana değişse bile) */
   grupOgrenciIds = grupOgrenciIds.filter(function (oid) { return oid !== o.id; });
   grupModu = grupOgrenciIds.length >= 1; /* D32-GRUP-2UYE: ana çıkarıldıktan sonra ≥1 ek = grup */
@@ -10803,7 +10897,7 @@ window.__karneAc = function (ogrId) {
   window.__rpOgrenciDuzenle = function (id) {
     var varMi = (DB.ogrenciler || []).some(function (o) { return o.id === id; });
     if (!varMi) { toast("Öğrenci bulunamadı.", "hata"); return; }
-    /* YONETIM-ACCORDION: Öğrenci & Sınıf paneli kapalıysa düzenleme formu basılmaz:
+    /* YONETIM-ACCORDION: Öğrenci paneli kapalıysa düzenleme formu basılmaz:
        önce form id'sini işaretle, sonra yonetimPanelAc paneli açar ve forma kaydırır. */
     ui.ogrenciDuzenleId = id;
     yonetimPanelAc("ogrenci", "d-ad");

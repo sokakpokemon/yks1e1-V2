@@ -21,19 +21,19 @@ export const manifest = {
   "ks-donem-secici.mjs": 77,
   "ks-excel-csv.mjs": 85,
   "ks-donem-olusturma.mjs": 86,
-  "ks-donem-secici-gorunum.mjs": 48, /* DONEM-YONETIMI-TASIMA: +4 (üst çubuk dönem rozeti: statik header + karta gidiş + dönem değişiminde güncelleme) */
+  "ks-donem-secici-gorunum.mjs": 51, /* DONEM-YONETIMI-TASIMA: +4 (üst çubuk dönem rozeti: statik header + karta gidiş + dönem değişiminde güncelleme) · OGRENCI-SINIF-AYRIMI: Sınıf sekmesi geçişi +3 */
   "ks-donem-secici-dom.mjs": 22,
   "ks-sinifprog-csv.mjs": 57,
-  "ks-sablon-kopya.mjs": 72,
+  "ks-sablon-kopya.mjs": 73, /* OGRENCI-SINIF-AYRIMI: Sınıf sekmesi geçişi +1 */
   "ks-render-sahipligi.mjs": 30,
-  "ks-d1-render-refactor.mjs": 45,
+  "ks-d1-render-refactor.mjs": 48, /* OGRENCI-SINIF-AYRIMI: Sınıf sekmesi snapshot'ları +3 */
   "ks-kapali-gorunum.mjs": 19,
   "ks-ek-ders-donem.mjs": 58,
   "ks-ekders-gorunum.mjs": 51,
   "ks-ekders-ozet-csv.mjs": 43,
   "ks-birebir-gorunum.mjs": 34,
   "ks-sinif-ogretmen-uyum.mjs": 33,
-  "ks-sinif-prog-uyum-onar.mjs": 36,
+  "ks-sinif-prog-uyum-onar.mjs": 36, /* OGRENCI-SINIF-AYRIMI: grid render artık sinifTab() üzerinden */
   "ks-sinif-prog-etiket.mjs": 24,
   "ks-kart-sirasi.mjs": 33,
   "ks-kart-kolon.mjs": 56,
@@ -77,8 +77,8 @@ export const manifest = {
   "ks-risk-radari.mjs": 25, /* RISK-RADARI: 3 kural (devamsızlık · ödev · net düşüşü) · 4 haftalık pencere · boş durum · rozetler · Detay/Mesaj (+ wa.me URL üretimi) · riske özel mesaj metni (3) · son mesaj rozeti · sınıf filtresi · neden sayısına göre sıralama · tek kez toast · kart yerleşimi */
   "ks-gun-filtre.mjs": 56, /* GUN-FILTRE: çoklu gün seçimi · sayaç · Hafta pili · Dün/Bugün/Yarın sınır geçişi · toplu işaretleme · tek günde tarihli tablo · öğretmen gizleme · aylık→gün · mobil şerit */
   "ks-toplu-yapildi.mjs": 47, /* TOPLU-YAPILDI: kapsam menüsü · koruma kuralı · toast + Geri Al · ay çoklu seçim/kısayollar · ay önizleme sayıları */
-  "ks-genel-bakis.mjs": 23 /* GENEL-BAKIS-SERIDI: Yönetim üstü kalıcı şerit (dönem rozeti · sayaçlar · uyarılar · hızlı aksiyonlar · tek geçişli hesap · tıklama yönlendirmeleri · üç index.html) */,
-  "ks-yonetim-accordion.mjs": 33, /* YONETIM-ACCORDION: elle sayım (boot 1 · varsayılan+kaynak 5 · başlık 5 · özet 7 · exclusive/ui.sekme 6 · derin bağlantı 6 · desen+tek geçiş+bağlantı 3 = 33) */
+  "ks-genel-bakis.mjs": 24 /* GENEL-BAKIS-SERIDI: Yönetim üstü kalıcı şerit · OGRENCI-SINIF-AYRIMI: sınıf sayacı → Sınıf paneli (+1) */,
+  "ks-yonetim-accordion.mjs": 48, /* YONETIM-ACCORDION + OGRENCI-SINIF-AYRIMI: 5 panel (Öğretmen·Öğrenci·Sınıf·Ek Ders·Ayarlar) · Öğrenci paneli arama+sınıf filtresi+sayaç+boş durum+Temizle · Sınıf paneli program (33 → 48) */
   "ks-takip-bolum.mjs": 18, /* TAKIP-BOLUM: elle sayım (index başlık+sıra+hidden 4 · kaynak/gosterAlt 3 · varsayılan kapalı 1 · aç/kapat/hatırlama 5 · etiket eşlemesi 1 · takipSekmeAc 2 (+1 master toggle içerik assertion'ı) · app.js+kopya+kayıt 2 = 18) */
 };
 

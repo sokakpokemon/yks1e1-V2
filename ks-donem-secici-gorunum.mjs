@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır (catch-only dahil, kosan=beklenen manifest) */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 48) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-donem-secici-gorunum.mjs kosan=" + __kosan + " beklenen=48"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-donem-secici-gorunum.mjs:" + __kosan + ":48"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 51) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-donem-secici-gorunum.mjs kosan=" + __kosan + " beklenen=51"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-donem-secici-gorunum.mjs:" + __kosan + ":51"); } });
 /* ks-donem-secici-gorunum.mjs — DONEM-SECICI-UI-YAMASI süiti (GERÇEK DOM semantiği)
    Test edilen davranış: dönem kontrolü kalıcı host (#donem-ui-host) + sabit kimlikli
    select (#donem-secici) + buton (#yeni-donem-btn); ek-ders.js renderYonetim override'ı
@@ -147,7 +147,7 @@ t("3+ render sonrası duplicate yok", uc1(o), ozet(o));
 
 /* 6..8) Alt sekme geçişlerinde host/selector/buton kaybolmaz */
 console.log("6-8) Alt sekme geçişleri:");
-for (const s of [["ogretmen", "Öğretmen"], ["ogrenci", "Öğrenci"], ["ekders", "Ek Ders"], ["ayar", "Ayarlar"], ["ogretmen", "Tekrar Öğretmen"]]) {
+for (const s of [["ogretmen", "Öğretmen"], ["ogrenci", "Öğrenci"], ["sinif", "Sınıf"], ["ekders", "Ek Ders"], ["ayar", "Ayarlar"], ["ogretmen", "Tekrar Öğretmen"]]) {
   b.api.sec(s[0]); await b.flush();
   o = olc(b.BODY);
   const ayarMi = s[0] === "ayar";

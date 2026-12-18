@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır (catch-only dahil, kosan=beklenen manifest) */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 72) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-sablon-kopya.mjs kosan=" + __kosan + " beklenen=72"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-sablon-kopya.mjs:" + __kosan + ":72"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 73) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-sablon-kopya.mjs kosan=" + __kosan + " beklenen=73"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-sablon-kopya.mjs:" + __kosan + ":73"); } });
 /* ks-sablon-kopya.mjs — SABLON-KOPYA-YAMASI regresyon süiti
    Kapsam:
     1) boot; dolu kaynak programla kurulum
@@ -345,7 +345,7 @@ const skOzet = (o) => "(host=" + o.host + " secici=" + o.secici + " btn=" + o.bt
     await b.flush(5);
     o = sablonOlc(b.BODY);
     t("3 render sonrası 1,1,1,1,1", skOk(o), skOzet(o));
-    for (const s of ["ogretmen", "ogrenci", "ekders", "ayar"]) {
+    for (const s of ["ogretmen", "ogrenci", "sinif", "ekders", "ayar"]) {
       b.api.sec(s); await b.flush(5);
       o = sablonOlc(b.BODY);
       const ayarMi = s === "ayar";

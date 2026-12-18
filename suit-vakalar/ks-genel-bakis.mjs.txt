@@ -8,11 +8,12 @@ son yedek 2 saat önce · yeşil ton (yesil)
 yedek yoksa 'Hiç yedek yok' + kırmızı ton
 dönem rozeti aktif dönem adını gösterir ve Dönem Yönetimi'ne götürür (genelBakisGit('donem'))
 üç sayaç butonu ve değerleri (öğrenci 4 · öğretmen 2 · sınıf 3)
-sayaç tıklama hedefleri: öğrenci→ogrenci · öğretmen→ogretmen · sınıf→ogrenci
+sayaç tıklama hedefleri: öğrenci→ogrenci · öğretmen→ogretmen · sınıf→sinif
 uyarılar: eksik veli 2 → eksik-numara · geciken ödev 2 → odevler · son yedek yeşil → arsiv
 hızlı aksiyonlar mevcut fonksiyonları çağırır (yedekAl · dosyaYukle · yeniDonemOlustur · donemRozeteGit)
 genelBakisVeri localStorage'ı en fazla 2 kez okur (ödev listesi 1 + son yedek 1)
-öğrenci sayacı → Öğrenci & Sınıf · öğretmen sayacı → Öğretmen Tanımlama
+öğrenci sayacı → Öğrenci · öğretmen sayacı → Öğretmen Tanımlama
+sınıf sayacı → Sınıf paneli (sinifSec + program ızgarası)
 dönem rozeti → Ayarlar (Dönem Yönetimi kartı render edilir)
 eksik veli → Rapor Merkezi › Eksik Numaralar (RP.bolum=numara + gosterAlt('raporlar'))
 geciken ödev → Ödevler alt sekmesi (gosterAlt('odevler'))

@@ -439,7 +439,7 @@ console.log("9) Süit kaydı ve dosya bütünlüğü:");
 const sha = (s) => createHash("sha256").update(s).digest("hex");
 t("bu süit test.mjs'te tam 1 kez", (readFileSync("test.mjs", "utf8").match(/ks-gunluk-ders-tasi\.mjs/g) || []).length === 1);
 t("haftalık süit hâlâ test.mjs'te tam 1 kez", (readFileSync("test.mjs", "utf8").match(/ks-ders-tasi\.mjs/g) || []).length === 1);
-t("ek-ders.js değişmedi (bilinen hash)", sha(readFileSync("ek-ders.js", "utf8")) === "7860c671b57dc9657cfbfd1c6f183ba5fb11279b43149cfa12eafa16eea9f6a3");
+t("ek-ders.js değişmedi (bilinen hash)", sha(readFileSync("ek-ders.js", "utf8")) === "12e96757006e6f85bac5b5b5473377fac251240e2c79e8a4719ef2b714d428c0");
 t("EK-DERS-GORUNUM mark sayısı 5 (değişmedi)", kez("EK-DERS-GORUNUM") === 5);
 t("haftalık süitteki stale günlük assert güncellendi (draggable DEĞİL → birebir draggable)",
   readFileSync("ks-ders-tasi.mjs", "utf8").includes("günlük tablo birebir hücresi draggable"));

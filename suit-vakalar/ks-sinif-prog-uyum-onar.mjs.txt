@@ -9,7 +9,7 @@ DB.sinifProg === DB.sinifProgDonemler[aktifDonemId]
 avail.sinif'taki her 10.SINIF slotu canonical map'te
 sinifIds['10.SINIF'] kimliği var (isim + ID katmanı uyumlu)
 '10. SINIF' gibi alternatif anahtar üretilmiyor (isim eşleşmesi birebir)
-ogrenciTab hatasız
+sinifTab hatasız
 10.SINIF grid'i boş değil (program grid'i + dolu hücre stili markup'ta)
 in-memory sinifProg === persisted.sinifProg (deep-equal)
 in-memory sinifProgDonemler === persisted (deep-equal)

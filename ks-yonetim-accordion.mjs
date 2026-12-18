@@ -1,13 +1,15 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır (kosan=beklenen manifest) */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 33) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-yonetim-accordion.mjs kosan=" + __kosan + " beklenen=33"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-yonetim-accordion.mjs:" + __kosan + ":33"); } });
-/* ks-yonetim-accordion.mjs — YÖNETİM ACCORDION süiti (Adım 2 + Adım 3)
-   Kapsam: 4 panel (Öğretmen Tanımlama · Öğrenci & Sınıf · Ek Ders · Ayarlar & Yedekleme)
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 48) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-yonetim-accordion.mjs kosan=" + __kosan + " beklenen=48"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-yonetim-accordion.mjs:" + __kosan + ":48"); } });
+/* ks-yonetim-accordion.mjs — YÖNETİM ACCORDION süiti (Adım 2 + Adım 3 + ÖĞRENCİ/SINIF AYRIMI)
+   Kapsam: 5 panel (Öğretmen Tanımlama · Öğrenci · Sınıf · Ek Ders · Ayarlar & Yedekleme)
    artık açılır-kapanır başlıklardır (katlaHTML deseni: gerçek <button>, aria-expanded,
    aria-controls, chevron, hidden panel) · varsayılan ui.sekme = "" (hepsi kapalı) ·
    exclusive davranış (yonetimKatlaToggle; bir açılınca diğerleri kapanır) ·
    başlık özetleri genelBakisVeri() tek geçişinden · ui.sekme / sec(ad) semantiği korunur ·
    yonetimPanelAc derin bağlantı yardımcısı · Genel Bakış şeridi accordion dışında kalır ·
-   ek-ders.js pill bar kaldırıldı · katlaToggle (Ayarlar kartları) bozulmadı. */
+   ek-ders.js pill bar kaldırıldı · katlaToggle (Ayarlar kartları) bozulmadı ·
+   Öğrenci paneli: arama kutusu + sınıf filtresi (Tüm Sınıflar / mevcut sınıflar / Sınıfı boş)
+   AND birlikte çalışır; sayaç (N / toplam), boş durum mesajı, Filtreleri Temizle. */
 import { readFileSync } from "node:fs";
 const html = readFileSync("index.html", "utf8");
 const appKaynak = readFileSync("app.js", "utf8");
@@ -41,7 +43,7 @@ global.Chart = function () { this.destroy = () => {}; };
 let fail = 0;
 const t = (name, cond, extra) => { __kosan++; console.log((cond ? "  ✓ " : "  ✗ ") + name); if (!cond) { fail = 1; if (extra !== undefined) console.log("     ↳ " + extra); } };
 
-const EXPORTS = "{ DB, ui, renderYonetim, yonetimBolumHTML, yonetimAccordionHTML, yonetimPanelAc, yonetimKatlaToggle, yonetimKatlaDurumSenkron, sec, genelBakisVeri, genelBakisSeridiHTML, genelBakisGit, donemRozeteGit, katlaHTML, katlaToggle, ayarTab, ogretmenTab, ogrenciTab, DERSLER, LS_KEY, SON_YEDEK_KEY }";
+const EXPORTS = "{ DB, ui, renderYonetim, yonetimBolumHTML, yonetimAccordionHTML, yonetimPanelAc, yonetimKatlaToggle, yonetimKatlaDurumSenkron, sec, genelBakisVeri, genelBakisSeridiHTML, genelBakisGit, donemRozeteGit, katlaHTML, katlaToggle, ayarTab, ogretmenTab, ogrenciTab, sinifTab, ogrenciListeAra, ogrenciSinifFiltrele, ogrenciFiltreTemizle, ogrenciListeSiniflar, ogrenciListeSuz, DERSLER, LS_KEY, SON_YEDEK_KEY }";
 let api;
 try {
   api = new Function(scripts + "\n  return " + EXPORTS + ";\n")();
@@ -74,11 +76,11 @@ const yb = () => ids.yonetimBolum ? (ids.yonetimBolum.innerHTML || "") : "";
 const BAR = (a) => 'id="yonetim-' + a + 'Bar"';
 const panelAcik = (h, a) => h.includes('id="yonetim-' + a + 'Bar" aria-expanded="true"') && h.includes('<div id="yonetim-' + a + 'Icerik">');
 const panelKapali = (h, a) => h.includes('id="yonetim-' + a + 'Bar" aria-expanded="false"') && h.includes('<div id="yonetim-' + a + 'Icerik" hidden></div>');
-const SEO = ["ogretmen", "ogrenci", "ekders", "ayar"];
+const SEO = ["ogretmen", "ogrenci", "sinif", "ekders", "ayar"];
 
 console.log("1) Varsayılan durum ve kaynak sözleşmesi:");
 t("ui.sekme varsayılanı boş (hepsi kapalı)", api.ui.sekme === "", JSON.stringify(api.ui.sekme));
-t("ui.katla Yönetim anahtarları varsayılan false (4 panel)", SEO.every((a) => api.ui.katla["yonetim-" + a] === false));
+t("ui.katla Yönetim anahtarları varsayılan false (5 panel: yonetim-ogretmen/ogrenci/sinif/ekders/ayar)", SEO.every((a) => api.ui.katla["yonetim-" + a] === false) && Object.keys(api.ui.katla).filter((k) => k.indexOf("yonetim-") === 0).length === 5);
 t("ek-ders.js pill bar kaldırıldı (onclick=\"sec(\" yok, pill kabı yok)", !/onclick="sec\(/.test(ekKaynak) && !ekKaynak.includes("rounded-full p-1 overflow-x-auto"));
 t("ek-ders.js yönetim alanını tek noktadan yazar ($(\"yonetimBolum\").innerHTML = tam 1)", (ekKaynak.match(/\$\("yonetimBolum"\)\.innerHTML =/g) || []).length === 1);
 t("ek-ders.js override'ı donemSeciciKutu üretmez", !ekKaynak.includes('id="donemSeciciKutu"'));
@@ -86,18 +88,18 @@ t("ek-ders.js override'ı donemSeciciKutu üretmez", !ekKaynak.includes('id="don
 console.log("2) Accordion başlıkları (kapalı varsayılan):");
 api.renderYonetim();
 let h = yb();
-t("4 başlık gerçek <button type=\"button\"> ile üretilir", SEO.every((a) => h.includes('<button type="button" ' + BAR(a))) && (h.match(/<button type="button" id="yonetim-[a-z]+Bar"/g) || []).length === 4);
-t("4 başlık kapalı: aria-expanded=false + aria-controls + panel hidden + chevron rotate-180", SEO.every((a) => h.includes(BAR(a) + ' aria-expanded="false" aria-controls="yonetim-' + a + 'Icerik"') && panelKapali(h, a) && new RegExp('id="yonetim-' + a + 'Ok" class="[^"]*rotate-180').test(h)));
-t("başlık tıklaması yonetimKatlaToggle'a bağlı (4 başlık)", SEO.every((a) => h.includes('onclick="yonetimKatlaToggle(\'yonetim-' + a + '\')"')));
-t("kapalı panel içerikleri boş (yalnız açık panel çizilir)", ["donemYonetimiKart", "o-ad", "ek-formKart", "ogrAramaInput"].every((x) => !h.includes('id="' + x + '"')));
-t("4 başlık sırası: Öğretmen → Öğrenci & Sınıf → Ek Ders → Ayarlar", h.indexOf(BAR("ogretmen")) < h.indexOf(BAR("ogrenci")) && h.indexOf(BAR("ogrenci")) < h.indexOf(BAR("ekders")) && h.indexOf(BAR("ekders")) < h.indexOf(BAR("ayar")));
+t("5 başlık gerçek <button type=\"button\"> ile üretilir", SEO.every((a) => h.includes('<button type="button" ' + BAR(a))) && (h.match(/<button type="button" id="yonetim-[a-z]+Bar"/g) || []).length === 5);
+t("5 başlık kapalı: aria-expanded=false + aria-controls + panel hidden + chevron rotate-180", SEO.every((a) => h.includes(BAR(a) + ' aria-expanded="false" aria-controls="yonetim-' + a + 'Icerik"') && panelKapali(h, a) && new RegExp('id="yonetim-' + a + 'Ok" class="[^"]*rotate-180').test(h)));
+t("başlık tıklaması yonetimKatlaToggle'a bağlı (5 başlık)", SEO.every((a) => h.includes('onclick="yonetimKatlaToggle(\'yonetim-' + a + '\')"')));
+t("kapalı panel içerikleri boş (yalnız açık panel çizilir)", ["donemYonetimiKart", "o-ad", "sinifSec", "yeniSinifAd", "ek-formKart", "ogrAramaInput"].every((x) => !h.includes('id="' + x + '"')));
+t("5 başlık sırası: Öğretmen → Öğrenci → Sınıf → Ek Ders → Ayarlar", h.indexOf(BAR("ogretmen")) < h.indexOf(BAR("ogrenci")) && h.indexOf(BAR("ogrenci")) < h.indexOf(BAR("sinif")) && h.indexOf(BAR("sinif")) < h.indexOf(BAR("ekders")) && h.indexOf(BAR("ekders")) < h.indexOf(BAR("ayar")));
 
 console.log("3) Başlık özetleri (genelBakisVeri tek geçişi):");
 const v = api.genelBakisVeri();
 const ozetAl = (a) => { const i = h.indexOf(BAR(a)); return i < 0 ? "" : h.slice(i, h.indexOf("</button>", i)); };
 t("genelBakisVeri ekDers sayısını da tek geçişte verir (2)", v.ekDers === 2 && v.ogretmen === 2 && v.ogrenci === 3 && v.sinif === 2, JSON.stringify({ ekDers: v.ekDers, ogretmen: v.ogretmen, ogrenci: v.ogrenci, sinif: v.sinif }));
 t("Öğretmen Tanımlama özeti: · 2 öğretmen", ozetAl("ogretmen").includes("· 2 öğretmen"));
-t("Öğrenci & Sınıf özeti: · 3 öğrenci · 2 sınıf", ozetAl("ogrenci").includes("· 3 öğrenci · 2 sınıf"));
+t("Öğrenci özeti: · 3 öğrenci · Sınıf özeti: · 2 sınıf", ozetAl("ogrenci").includes("· 3 öğrenci") && !ozetAl("ogrenci").includes("sınıf") && ozetAl("sinif").includes("· 2 sınıf"));
 t("Ek Ders özeti: · 2 kayıt", ozetAl("ekders").includes("· 2 kayıt"));
 t("Ayarlar özeti: · Son yedek: 2 saat önce + yeşil ton", ozetAl("ayar").includes("Son yedek: 2 saat önce") && ozetAl("ayar").includes("text-emerald-700"));
 delete store[api.SON_YEDEK_KEY];
@@ -116,9 +118,11 @@ t("exclusive: başka başlığa geçince önceki kapanır (Ek Ders açık, Öğr
 const t3 = api.yonetimKatlaToggle("yonetim-ekders"); h = yb();
 t("aynı başlığa ikinci tıklama kapatır: ui.sekme \"\" → hepsi kapalı", t3 === false && api.ui.sekme === "" && SEO.every((a) => panelKapali(h, a)) && !h.includes('id="ek-formKart"'));
 api.sec("ogrenci"); h = yb();
-t("sec('ogrenci') semantiği korunur: ui.sekme 'ogrenci', yalnız Öğrenci & Sınıf açık", api.ui.sekme === "ogrenci" && panelAcik(h, "ogrenci") && h.includes('id="o-ad"') && SEO.filter((a) => a !== "ogrenci").every((a) => panelKapali(h, a)));
+t("sec('ogrenci') semantiği korunur: ui.sekme 'ogrenci', yalnız Öğrenci açık (Sınıf programı YOK)", api.ui.sekme === "ogrenci" && panelAcik(h, "ogrenci") && h.includes('id="o-ad"') && h.includes('id="ogrListeArama"') && !h.includes('id="sinifSec"') && SEO.filter((a) => a !== "ogrenci").every((a) => panelKapali(h, a)));
+api.sec("sinif"); h = yb();
+t("sec('sinif') → yalnız Sınıf paneli açık (sınıf seçici + program ızgarası, Öğrenci formu YOK)", api.ui.sekme === "sinif" && panelAcik(h, "sinif") && h.includes('id="sinifSec"') && h.includes('id="yeniSinifAd"') && !h.includes('id="o-ad"') && !h.includes('id="ogrListeArama"') && SEO.filter((a) => a !== "sinif").every((a) => panelKapali(h, a)));
 api.sec("ayar"); h = yb();
-t("sec('ayar') → Öğrenci kapanır, yalnız Ayarlar açık", api.ui.sekme === "ayar" && panelAcik(h, "ayar") && panelKapali(h, "ogrenci") && h.includes('id="donemYonetimiKart"'));
+t("sec('ayar') → Öğrenci/Sınıf kapanır, yalnız Ayarlar açık", api.ui.sekme === "ayar" && panelAcik(h, "ayar") && panelKapali(h, "ogrenci") && panelKapali(h, "sinif") && h.includes('id="donemYonetimiKart"'));
 
 console.log("5) Derin bağlantılar (yonetimPanelAc):");
 scrolled.length = 0;
@@ -130,7 +134,9 @@ t("donemRozeteGit() → Ayarlar + Dönem Yönetimi kartı", api.ui.sekme === "ay
 api.genelBakisGit("ogretmen"); h = yb();
 t("şerit: genelBakisGit('ogretmen') → Öğretmen paneli açık", api.ui.sekme === "ogretmen" && panelAcik(h, "ogretmen"));
 api.genelBakisGit("ogrenci"); h = yb();
-t("şerit: genelBakisGit('ogrenci') → Öğrenci & Sınıf paneli açık", api.ui.sekme === "ogrenci" && panelAcik(h, "ogrenci"));
+t("şerit: genelBakisGit('ogrenci') → Öğrenci paneli açık", api.ui.sekme === "ogrenci" && panelAcik(h, "ogrenci") && h.includes('id="o-ad"') && !h.includes('id="sinifSec"'));
+api.genelBakisGit("sinif"); h = yb();
+t("şerit: genelBakisGit('sinif') → Sınıf paneli açık", api.ui.sekme === "sinif" && panelAcik(h, "sinif") && h.includes('id="sinifSec"'));
 api.genelBakisGit("arsiv"); h = yb();
 t("şerit: genelBakisGit('arsiv') → Ayarlar paneli açık, Arşiv Güvenliği kartı içerikte", api.ui.sekme === "ayar" && panelAcik(h, "ayar") && h.includes('id="arsivGuvenligiKart"'));
 t("4 dış giriş yonetimPanelAc kullanır (waTaslakDuzenle · __rpOgrenciDuzenle · komutPaletiSec · donemRozeteGit)", appKaynak.includes('yonetimPanelAc("ayar", "waSablonKart")') && appKaynak.includes('yonetimPanelAc("ogrenci", "d-ad")') && appKaynak.includes('yonetimPanelAc("ogretmen")') && appKaynak.includes('yonetimPanelAc("ayar", "donemYonetimiKart")'));
@@ -142,6 +148,45 @@ t("katlaToggle (Ayarlar kartları) çoklu açık kalır — Yönetim exclusive'i
 api.ui.sekme = ""; lsOku.length = 0;
 api.renderYonetim();
 t("renderYonetim (hepsi kapalı) tek geçiş: localStorage en fazla 2 okuma (LS_KEY≤1 + SON_YEDEK_KEY≤1)", lsOku.filter((k) => k === api.LS_KEY).length <= 1 && lsOku.filter((k) => k === api.SON_YEDEK_KEY).length <= 1, lsOku.join(","));
+console.log("7) Öğrenci paneli arama + sınıf filtresi:");
+api.DB.ogrenciler = [
+  { id: "a1", ad: "Ahmet Yıldız", sinif: "11EA1", numara: "001", tel: "05551112233", veliTel: "05551112233", anneTel: "05551112233", babaTel: "" },
+  { id: "a2", ad: "Ayşe Demir", sinif: "11EA1", numara: "002", tel: "", veliTel: "05552223344", anneTel: "05552223344", babaTel: "" },
+  { id: "a3", ad: "Ahmet Kaya", sinif: "12-B", numara: "012", tel: "05553334455", veliTel: "", anneTel: "", babaTel: "" },
+  { id: "a4", ad: "Mehmet Can", sinif: "", numara: "", tel: "", veliTel: "05554445566", anneTel: "05554445566", babaTel: "" },
+  { id: "a5", ad: "Zeynep Kaya", sinif: "12-B", numara: "1", tel: "", veliTel: "", anneTel: "", babaTel: "" }
+];
+api.DB.sinifProg = { "11EA1": [], "12-B": [] };
+api.ui.ogrenciArama = ""; api.ui.ogrenciSinifFiltre = "";
+api.sec("ogrenci"); h = yb();
+const secAl = () => { const i = h.indexOf('id="ogrSinifFiltre"'); return i < 0 ? "" : h.slice(i, h.indexOf("</select>", i)); };
+const gorunur = (html, id) => html.includes("ogrenciDuzenle('" + id + "')");
+t("Öğrenci paneli araç çubuğu: arama + sınıf filtresi + sayaç + Temizle", h.includes('id="ogrListeArama"') && h.includes('placeholder="Öğrenci ara..."') && h.includes('id="ogrSinifFiltre"') && h.includes('id="ogrFiltreTemizle"') && h.includes('Filtreleri Temizle') && h.includes('id="ogrListeSayac"') && h.includes('>5 öğrenci<'));
+const secOps = secAl().replace(/ selected/g, "");
+const opSira = ['<option value="">Tüm Sınıflar</option>', '<option value="11EA1">11EA1</option>', '<option value="12-B">12-B</option>', '<option value="__bos__">Sınıfı boş</option>'];
+t("Sınıf filtresi seçenekleri: Tüm Sınıflar + mevcut sınıflar (alfabetik, tekrarsız) + en sonda Sınıfı boş", opSira.every((x) => secOps.includes(x)) && (secOps.match(/<option /g) || []).length === 4 && opSira.every((x, i) => i === 0 || secOps.indexOf(x) > secOps.indexOf(opSira[i - 1])));
+api.ogrenciListeAra("Ahmet"); h = yb();
+t("Arama: ad/soyad eşleşmesi (Ahmet → 2 / 5, iki sınıftaki Ahmet birden)", h.includes('>2 / 5 öğrenci<') && gorunur(h, "a1") && gorunur(h, "a3") && !gorunur(h, "a2") && !gorunur(h, "a4") && !gorunur(h, "a5"));
+api.ogrenciListeAra("001"); h = yb();
+t("Arama: numara sayısal normal (001 = 1 → numarası 001 ve 1 olan iki kayıt)", h.includes('>2 / 5 öğrenci<') && gorunur(h, "a1") && gorunur(h, "a5") && !gorunur(h, "a2") && !gorunur(h, "a3"));
+api.ogrenciListeAra("11EA1"); h = yb();
+t("Arama: sınıf adıyla eşleşme (11EA1 → 2 / 5)", h.includes('>2 / 5 öğrenci<') && gorunur(h, "a1") && gorunur(h, "a2") && !gorunur(h, "a3") && !gorunur(h, "a5"));
+api.ogrenciListeAra("0555 333 44 55"); h = yb();
+t("Arama: telefon (telNorm) eşleşmesi (0555 333 44 55 → yalnız Ahmet Kaya)", h.includes('>1 / 5 öğrenci<') && gorunur(h, "a3") && !gorunur(h, "a1") && !gorunur(h, "a4"));
+api.ogrenciListeAra("zzzz"); h = yb();
+t("Arama: eşleşme yok → 'Eşleşen öğrenci yok' + 0 / 5", h.includes("Eşleşen öğrenci yok") && h.includes('>0 / 5 öğrenci<') && !gorunur(h, "a1") && !gorunur(h, "a2"));
+api.ogrenciFiltreTemizle(); api.ogrenciSinifFiltrele("11EA1"); h = yb();
+t("Sınıf filtresi: 11EA1 → liste daralır (2 / 5)", api.ui.ogrenciSinifFiltre === "11EA1" && h.includes('>2 / 5 öğrenci<') && gorunur(h, "a1") && gorunur(h, "a2") && !gorunur(h, "a3") && !gorunur(h, "a4") && h.includes('value="11EA1" selected'));
+api.ogrenciListeAra("Ahmet"); h = yb();
+t("Arama + sınıf birlikte (AND): 11EA1 + Ahmet → yalnız 11EA1 içindeki Ahmet (1 / 5)", h.includes('>1 / 5 öğrenci<') && gorunur(h, "a1") && !gorunur(h, "a3") && !gorunur(h, "a2"));
+api.ogrenciFiltreTemizle(); api.ogrenciSinifFiltrele("__bos__"); h = yb();
+t("Sınıfı boş seçeneği → yalnız sınıfı boş/atanmamış öğrenci (1 / 5)", h.includes('>1 / 5 öğrenci<') && gorunur(h, "a4") && !gorunur(h, "a1") && !gorunur(h, "a2"));
+api.ogrenciSinifFiltrele("11EA1"); api.ogrenciListeAra("Ahmet"); api.ogrenciFiltreTemizle(); h = yb();
+t("Filtreleri Temizle → arama + sınıf sıfırlanır, tüm öğrenciler (5 öğrenci)", api.ui.ogrenciArama === "" && api.ui.ogrenciSinifFiltre === "" && h.includes('>5 öğrenci<') && ["a1", "a2", "a3", "a4", "a5"].every((id) => gorunur(h, id)) && h.includes('value="" selected'));
+api.sec("sinif"); h = yb();
+t("Sınıf panelinde araç çubuğu YOK; program ızgarası + kilit düğmesi görünür", !h.includes('id="ogrListeArama"') && !h.includes('id="ogrSinifFiltre"') && !h.includes('id="o-ad"') && h.includes("Sınıf Toplu Ders Programı") && h.includes("Hücreler kilitli") && h.includes('data-cizelge-kilit-btn="1"') && h.includes('id="sinifSec"'));
+const ogrPanel = api.ogrenciTab(), sinifPanel = api.sinifTab();
+t("Her iki panel tam genişlikte (eski iki sütun xl:grid-cols-12 / xl:col-span kalktı)", !ogrPanel.includes("xl:grid-cols-12") && !ogrPanel.includes("xl:col-span") && !sinifPanel.includes("xl:grid-cols-12") && !sinifPanel.includes("xl:col-span") && ogrPanel.includes('id="ogrArac"') && sinifPanel.includes('id="sinifSec"'));
 const tsrc = readFileSync("test.mjs", "utf8");
 t("ks-yonetim-accordion.mjs test.mjs'te tam 1 kez", (tsrc.match(/ks-yonetim-accordion\.mjs/g) || []).length === 1);
 

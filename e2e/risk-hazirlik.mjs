@@ -48,7 +48,8 @@ export async function riskSatiriHazirla(page) {
 
   /* Öğrenci formdan eklenir. Öğrenci ve veli telefonu AYNI: alıcı tipi hangisi
      seçilirse seçilsin numara aynı olur. */
-  await page.getByRole("button", { name: "Öğrenci & Sınıf" }).click();
+  await page.locator("#yonetim-ogrenciBar").click();
+  await expect(page.locator("#o-ad")).toBeVisible();
   await page.fill("#o-ad", OGRENCI);
   await page.fill("#o-sinif", "12-E2E");
   await page.fill("#o-tel", TEL);

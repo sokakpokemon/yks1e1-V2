@@ -16,6 +16,9 @@ boot hatasız
 [sekme:ogrenci] beşli id sayımı 0×5 → (donem-ui-host=0 donem-secici=0 yeni-donem-btn=0 sablon-kopya-ui=0 sablon-kopyala-btn=0)
 [sekme:ogrenci] dönem kartı yok (başka sekme)
 [sekme:ogrenci] aktif dönem seçimi korunur → null ≟ donem-2026-2027
+[sekme:sinif] beşli id sayımı 0×5 → (donem-ui-host=0 donem-secici=0 yeni-donem-btn=0 sablon-kopya-ui=0 sablon-kopyala-btn=0)
+[sekme:sinif] dönem kartı yok (başka sekme)
+[sekme:sinif] aktif dönem seçimi korunur → null ≟ donem-2026-2027
 [sekme:ekders] beşli id sayımı 0×5 → (donem-ui-host=0 donem-secici=0 yeni-donem-btn=0 sablon-kopya-ui=0 sablon-kopyala-btn=0)
 [sekme:ekders] dönem kartı yok (başka sekme)
 [sekme:ekders] aktif dönem seçimi korunur → null ≟ donem-2026-2027

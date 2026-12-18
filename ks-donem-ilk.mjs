@@ -155,7 +155,7 @@ t("ikinci yedek döngüsünde dönem alanları yine aynı", JSON.stringify(donem
 console.log("11) UI/HTML/ek-ders.js değişmiyor:");
 const sha = (s) => createHash("sha256").update(s).digest("hex");
 const ekders = readFileSync("ek-ders.js", "utf8");
-t("ek-ders.js SHA-256 değişmedi", sha(ekders) === "7860c671b57dc9657cfbfd1c6f183ba5fb11279b43149cfa12eafa16eea9f6a3", sha(ekders));
+t("ek-ders.js SHA-256 değişmedi", sha(ekders) === "12e96757006e6f85bac5b5b5473377fac251240e2c79e8a4719ef2b714d428c0", sha(ekders));
 t("ek-ders.js yama içermiyor (donemleriBaslat yok)", !ekders.includes("donemleriBaslat") && !ekders.includes("DONEM-ILK"));
 t("index.html yama içermiyor (donemleriBaslat yok)", !html.includes("donemleriBaslat") && !html.includes("DONEM-ILK"));
 

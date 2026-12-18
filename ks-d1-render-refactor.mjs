@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır (catch-only dahil, kosan=beklenen manifest) */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 45) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-d1-render-refactor.mjs kosan=" + __kosan + " beklenen=45"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-d1-render-refactor.mjs:" + __kosan + ":45"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 48) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-d1-render-refactor.mjs kosan=" + __kosan + " beklenen=48"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-d1-render-refactor.mjs:" + __kosan + ":48"); } });
 /* ks-d1-render-refactor.mjs — D1 RENDER SAHİPLİĞİ ÇATIŞMASI KAPANIŞ SÜİTİ (GERÇEK DOM semantiği)
    TEK İŞ: ek-ders.js renderYonetim override'ı + yonetimBolum.innerHTML sahiplik çatışmasının
    D0 kalıcı-host sınırıyla çözüldüğünü KOD DOKUNUŞU OLMADAN kanıtlar (madde F).
@@ -150,7 +150,7 @@ async function akis(b) {
   snaps.push(["ilk boot", snapshot(b)]);
   b.api.renderYonetim(); b.api.renderYonetim(); b.api.renderYonetim(); await b.flush(5);
   snaps.push(["3 render", snapshot(b)]);
-  for (const s of ["ogretmen", "ogrenci", "ekders", "ayar"]) { b.api.sec(s); await b.flush(5); snaps.push(["sekme:" + s, snapshot(b)]); }
+  for (const s of ["ogretmen", "ogrenci", "sinif", "ekders", "ayar"]) { b.api.sec(s); await b.flush(5); snaps.push(["sekme:" + s, snapshot(b)]); }
   b.api.sec("ogretmen"); await b.flush(5);
   snaps.push(["tekrar:ogretmen", snapshot(b)]);
   return snaps;

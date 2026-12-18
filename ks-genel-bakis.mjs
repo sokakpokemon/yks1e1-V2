@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır (kosan=beklenen manifest) */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 23) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-genel-bakis.mjs kosan=" + __kosan + " beklenen=23"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-genel-bakis.mjs:" + __kosan + ":23"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 24) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-genel-bakis.mjs kosan=" + __kosan + " beklenen=24"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-genel-bakis.mjs:" + __kosan + ":24"); } });
 /* ks-genel-bakis.mjs — GENEL-BAKIS-SERIDI süiti (Yönetim üstü kalıcı şerit)
    Kapsam: dönem rozeti · sayaçlar (öğrenci/öğretmen/sınıf) · veri sağlığı uyarıları
    (eksik veli numarası · geciken ödev · son yedek yeşil/kırmızı) · hızlı aksiyonlar
@@ -88,7 +88,7 @@ store[api.SON_YEDEK_KEY] = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
 const h = api.genelBakisSeridiHTML();
 t("dönem rozeti aktif dönem adını gösterir ve Dönem Yönetimi'ne götürür (genelBakisGit('donem'))", h.includes('id="gbDonemRozet"') && h.includes('onclick="genelBakisGit(\'donem\')"') && h.includes(">" + api.aktifDonemAdi() + "<"));
 t("üç sayaç butonu ve değerleri (öğrenci 4 · öğretmen 2 · sınıf 3)", h.includes('id="gbOgrenciSayac" style="font-variant-numeric:tabular-nums" class="text-slate-900">4<') && h.includes('id="gbOgretmenSayac" style="font-variant-numeric:tabular-nums" class="text-slate-900">2<') && h.includes('id="gbSinifSayac" style="font-variant-numeric:tabular-nums" class="text-slate-900">3<'));
-t("sayaç tıklama hedefleri: öğrenci→ogrenci · öğretmen→ogretmen · sınıf→ogrenci", h.includes("id=\"gbOgrenciBtn\" onclick=\"genelBakisGit('ogrenci')\"") && h.includes("id=\"gbOgretmenBtn\" onclick=\"genelBakisGit('ogretmen')\"") && h.includes("id=\"gbSinifBtn\" onclick=\"genelBakisGit('ogrenci')\""));
+t("sayaç tıklama hedefleri: öğrenci→ogrenci · öğretmen→ogretmen · sınıf→sinif", h.includes("id=\"gbOgrenciBtn\" onclick=\"genelBakisGit('ogrenci')\"") && h.includes("id=\"gbOgretmenBtn\" onclick=\"genelBakisGit('ogretmen')\"") && h.includes("id=\"gbSinifBtn\" onclick=\"genelBakisGit('sinif')\""));
 t("uyarılar: eksik veli 2 → eksik-numara · geciken ödev 2 → odevler · son yedek yeşil → arsiv", h.includes('id="gbEksikVeliSayi" style="font-variant-numeric:tabular-nums">2<') && h.includes("id=\"gbEksikVeliBtn\" onclick=\"genelBakisGit('eksik-numara')\"") && h.includes('id="gbGecikenOdevSayi" style="font-variant-numeric:tabular-nums">2<') && h.includes("id=\"gbGecikenOdevBtn\" onclick=\"genelBakisGit('odevler')\"") && h.includes("id=\"gbSonYedekBtn\" onclick=\"genelBakisGit('arsiv')\"") && h.includes("text-emerald-700") && h.includes(">2 saat önce<"));
 t("hızlı aksiyonlar mevcut fonksiyonları çağırır (yedekAl · dosyaYukle · yeniDonemOlustur · donemRozeteGit)", h.includes('id="gbAksiyonYedek" onclick="yedekAl()"') && h.includes("id=\"gbAksiyonYukle\" onclick=\"document.getElementById('dosyaYukle').click()\"") && h.includes('id="gbAksiyonYeniDonem" onclick="yeniDonemOlustur()"') && h.includes('id="gbAksiyonKopya" onclick="donemRozeteGit()"'));
 
@@ -104,9 +104,13 @@ api.genelBakisGit("ogrenci");
 const s1 = api.ui.sekme;
 api.genelBakisGit("ogretmen");
 const s2 = api.ui.sekme;
+api.genelBakisGit("sinif");
+const s4 = api.ui.sekme;
+const hSinif = ids.yonetimBolum.innerHTML;
 api.genelBakisGit("donem");
 const s3 = api.ui.sekme;
-t("öğrenci sayacı → Öğrenci & Sınıf · öğretmen sayacı → Öğretmen Tanımlama", s1 === "ogrenci" && s2 === "ogretmen", s1 + "/" + s2);
+t("öğrenci sayacı → Öğrenci · öğretmen sayacı → Öğretmen Tanımlama", s1 === "ogrenci" && s2 === "ogretmen", s1 + "/" + s2);
+t("sınıf sayacı → Sınıf paneli (sinifSec + program ızgarası)", s4 === "sinif" && hSinif.includes('id="sinifSec"') && hSinif.includes("Sınıf Toplu Ders Programı") && !hSinif.includes('id="o-ad"'), String(s4));
 t("dönem rozeti → Ayarlar (Dönem Yönetimi kartı render edilir)", s3 === "ayar" && (ids.yonetimBolum ? ids.yonetimBolum.innerHTML.includes('id="donemYonetimiKart"') : false) === true);
 api.genelBakisGit("eksik-numara");
 t("eksik veli → Rapor Merkezi › Eksik Numaralar (RP.bolum=numara + gosterAlt('raporlar'))", global.window.__rpDurum.bolum === "numara" && gosterCagri.includes("raporlar"));

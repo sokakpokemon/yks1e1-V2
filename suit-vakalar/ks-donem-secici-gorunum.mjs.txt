@@ -14,6 +14,9 @@ boot hatasız (TypeError yok)
 Öğrenci: dönem kartı yok (host 0) → (host=0 secici=0 btn=0)
 Öğrenci: selector 0
 Öğrenci: buton 0
+Sınıf: dönem kartı yok (host 0) → (host=0 secici=0 btn=0)
+Sınıf: selector 0
+Sınıf: buton 0
 Ek Ders: dönem kartı yok (host 0) → (host=0 secici=0 btn=0)
 Ek Ders: selector 0
 Ek Ders: buton 0
