@@ -11,7 +11,7 @@ export const elleManifest = {
   "ks-test-render.mjs": 14,
   "ks-durum-fn.mjs": 20,
   "ks-grup-uyum.mjs": 41,
-  "ks-panel-secim.mjs": 35,
+  "ks-panel-secim.mjs": 36,
   "ks-grup-gorunum.mjs": 53, /* D55-RAPOR-EMOJI: 51 + 2 (PNG raporu tablo başlıkları: 7 <th> emoji ÖNEKLİ birebir + başlık METİNLERİ önek öncesiyle AYNI) */
   "ks-istekten-grup.mjs": 32,
   "ks-grup-istegi.mjs": 68,
@@ -36,7 +36,7 @@ export const elleManifest = {
   "ks-sinif-ogretmen-uyum.mjs": 33,
   "ks-sinif-prog-uyum-onar.mjs": 36, /* OGRENCI-SINIF-AYRIMI: grid render artık sinifTab() üzerinden */
   "ks-sinif-prog-etiket.mjs": 24,
-  "ks-kart-sirasi.mjs": 33,
+  "ks-kart-sirasi.mjs": 36,
   "ks-kart-kolon.mjs": 56,
   "ks-brans-ders-kurali.mjs": 54,
   "ks-excel-ui-kontrol.mjs": 34,

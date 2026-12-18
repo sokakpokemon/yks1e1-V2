@@ -22,8 +22,8 @@ ilk boot'ta #grup-ozet de DOM'da (null değil)
 ikinci boot da çökmeden tamamlanır
 2. renderFormDestek çağrısı çökmez
 panel idempotent: insertAdjacentHTML yalnızca 1 kez çağrıldı
-özet boşken ipucu metni dolu
-5 kişilik sabit sınır kaldırıldı (sayaç id yok, 'sınır yok' ipucu var)
+özet boşken ipucu satırı yok (kapalı panelde yalnız başlık + buton)
+5 kişilik sabit sınır kaldırıldı (sayaç id yok, 'sınır yok' ipucu artık yok)
 A: tam 1 kayıt oluştu (kopya değil)
 A: kayıtta ogrenciIds = [Zeynep, Emir]
 A: uyumluluk: ogrenciId alanı dolu (eski okuyucular için)

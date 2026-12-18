@@ -159,8 +159,8 @@ function kartParentId(env, kid) {
     t("Plan formu f-tarih DOM'da", !!env.REGISTRY["f-tarih"]);
     t("Plan formu f-saat DOM'da", !!env.REGISTRY["f-saat"]);
     t("Planlama butonu btnPlan DOM'da", !!env.REGISTRY["btnPlan"]);
-    t("hizliOgr anchor DOM'da ve dolduruldu", !!env.REGISTRY["hizliOgr"] && (env.REGISTRY["hizliOgr"].innerHTML.includes("hizliSec") || env.REGISTRY["hizliOgr"].innerHTML.includes("Öğretmenler")));
-    t("hizliOgr plan kartının İÇİNDE (statik)", idxPlan !== -1 && html.indexOf('id="hizliOgr"') > idxPlan && html.indexOf('id="hizliOgr"') < idxSolKapa);
+    t("Hızlı öğretmen kaldırıldı (hizliOgr anchor/DOM yok, hizliSec kaynakta yok)", !env.REGISTRY["hizliOgr"] && !html.includes('id="hizliOgr"') && !appKaynak.includes("hizliSec"));
+    t("Plan kartında hızlı öğretmen bloğu/başlığı yok", idxPlan !== -1 && html.indexOf('id="hizliOgr"') === -1 && !html.slice(idxPlan, idxSolKapa).includes("Hızlı öğretmen"));
     t("Grup paneli (#ek-ogrenciler) DOM'da", !!env.REGISTRY["ek-ogrenciler"]);
     t("Grup paneli f-ogrenci'ye inject edildi (plan kartı içinde)", env.REGISTRY["ek-ogrenciler"] && env.REGISTRY["ek-ogrenciler"].parentNode && env.REGISTRY["ek-ogrenciler"].parentNode.id === "f-ogrenci");
     t("Grup paneli plan kartı DIŞINA taşınmadı", !(env.REGISTRY["ek-ogrenciler"] && env.REGISTRY["ek-ogrenciler"].parentNode && (env.REGISTRY["ek-ogrenciler"].parentNode.id === "ks-kart-kolon-sag" || env.REGISTRY["ek-ogrenciler"].parentNode.id === "havuzBolum")));

@@ -851,7 +851,7 @@ function grupPanelGovdeHTML() {
      DÖNGÜ-18 kırpmasız liste düzeni korunur; gerçek taşma doğrulaması tarayıcıdadır (jsdom ölçmez). */
   return '<div class="flex flex-col sm:flex-row gap-2">' +
       '<div class="relative flex-1 min-w-0">' +
-        '<input id="grup-panel-arama" type="text" autocomplete="off" placeholder="Öğrenci ara..." value="' + esc(ui.panelSecim.arama) + '" oninput="grupPanelAra(this.value)" class="w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-teal-400/40" />' +
+        '<input id="grup-panel-arama" type="text" autocomplete="off" placeholder="Grup öğrencisi ara..." value="' + esc(ui.panelSecim.arama) + '" oninput="grupPanelAra(this.value)" class="w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-teal-400/40" />' +
         '<i class="fa-solid fa-magnifying-glass absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-300 pointer-events-none"></i>' +
       "</div>" +
       '<select id="grup-panel-sinif" onchange="grupPanelSinifSec(this.value)" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-medium text-slate-600 focus:outline-none focus:ring-2 focus:ring-teal-400/40">' + sinifOps + "</select>" +
@@ -5842,23 +5842,11 @@ function renderFormDestek() {
   var saatSec = $("f-saat");
   if (saatSec && !saatSec.options.length) saatSec.innerHTML = ksSeceneklerHTML(saatSec.value || "15:30");
 
-  var sayac = {};
-  DB.dersler.filter(function (l) { return l.durum !== "iptal"; }).forEach(function (l) {
-    sayac[l.ogretmenId || l.ogretmenAd] = (sayac[l.ogretmenId || l.ogretmenAd] || 0) + 1;
-  });
-  var hizli = DB.ogretmenler.slice().sort(function (a, b) { return (sayac[b.id] || 0) - (sayac[a.id] || 0); }).slice(0, 5);
-  var pill = "";
-  hizli.forEach(function (t) {
-    pill += '<button onclick="hizliSec(\'' + esc(t.ad).replace(/'/g, "\\'") + '\')" class="rounded-full border border-slate-200 bg-white hover:border-teal-300 hover:bg-teal-50 text-[11.5px] font-semibold text-slate-600 px-3 py-1 transition-colors">' + esc(t.ad) + "</button>";
-  });
-  if (!hizli.length) pill = '<span class="text-[11px] text-slate-300 italic">Öğretmen eklemek için Öğretmenler sekmesini kullanın</span>';
-  $("hizliOgr").innerHTML = pill;
-
   /* GRUP PANEL v2 — chip yerine: arama + sınıf filtresi + checkbox listesi */
   var ekPanel = '<div id="ek-ogrenciler" class="no-print rounded-2xl border border-slate-100 bg-slate-50/60 p-3 mt-2">' +
     '<div class="flex items-center justify-between gap-2">' +
       '<span class="text-[11px] font-bold text-slate-400 normal-case tracking-normal"><i class="fa-solid fa-user-group mr-1"></i>Grup Öğrencileri</span>' +
-      '<button type="button" onclick="grupPanelToggle()" class="text-[11px] font-bold text-teal-600 hover:text-teal-700 flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-teal-50 transition-colors"><i id="grup-panel-ok" class="fa-solid fa-chevron-down text-[11px] transition-transform"></i><span id="grup-panel-ok-yazi">Öğrenci Seç</span></button>' +
+      '<button type="button" onclick="grupPanelToggle()" class="text-[11px] font-bold text-teal-600 hover:text-teal-700 flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-teal-50 transition-colors"><i id="grup-panel-ok" class="fa-solid fa-chevron-down text-[11px] transition-transform"></i><span id="grup-panel-ok-yazi">＋ Grup Öğrencisi Ekle</span></button>' +
     '</div>' +
     '<div id="grup-ozet" class="mt-2"></div>' +
     '<div id="grup-panel-govde" class="hidden mt-2 pt-2 border-t border-slate-200/70"></div>' +
@@ -5998,7 +5986,7 @@ function grupPanelOzetCiz() {
   }).join("");
   var ic;
   if (!toplam) {
-    ic = '<span class="text-[11.5px] text-slate-400 italic">Grup dersi için öğrenci seçin (sınır yok)</span>';
+    ic = "";
   } else {
     ic = '<span class="text-[12px] font-bold text-slate-600"><i class="fa-solid fa-circle-check text-teal-500 mr-1"></i>' + toplam + " öğrenci seçildi</span>" +
       (chipler ? '<span id="grup-ozet-chips" class="flex flex-wrap items-center gap-1.5 mt-1.5">' + chipler + "</span>" : "");
@@ -6020,7 +6008,7 @@ function grupPanelCiz() {
   grupPanelOzetCiz();
   var okEl = $("grup-panel-ok"), okYazi = $("grup-panel-ok-yazi");
   if (okEl) okEl.className = "fa-solid fa-chevron-" + (ui.panelSecim.acik ? "up" : "down") + " text-[11px] transition-transform";
-  if (okYazi) okYazi.textContent = ui.panelSecim.acik ? "Kapat" : "Öğrenci Seç";
+  if (okYazi) okYazi.textContent = ui.panelSecim.acik ? "Kapat" : "＋ Grup Öğrencisi Ekle";
   /* ISTEK-GRUP-ISTEGI-YAMASI-v2 (B): kapalıyken markup KORUNUR (yalnızca gizlenir) — arama kutusu id'si DOM'da kalır;
      liste her durumda güncel seçimle çizilir */
   /* ISTEK-GRUP-ISTEGI-YAMASI-v3 (B-düzeltme): kapalıyken markup BOŞALTILIR (v2 öncesi davranış;
@@ -6031,7 +6019,6 @@ function grupPanelCiz() {
   grupPanelListeCiz();
 }
 
-function hizliSec(ad) { $("f-ogretmen").value = ad; }
 /* GUN-SERIT: Tarih alanının altındaki hızlı seçim şeridi — bugünden başlayan 7 gün.
    İlk iki buton "Bugün (Paz 6)" / "Yarın (Pzt 7)", kalan 5 gün "Sal 8" biçiminde.
    Tıklama yalnız #f-tarih değerini yazar (gg.aa.yyyy karşılığı YYYY-MM-DD); seçili hap yeşil. */
@@ -6269,7 +6256,7 @@ function planla() {
   var hatalar = [];
   if (!ogrenciAd) hatalar.push("Öğrenci adı yazın.");
   if (!dersId) hatalar.push("Ders seçin.");
-  if (!ogretmenAd) hatalar.push("Öğretmen adı yazın veya hızlı öğretmen seçin.");
+  if (!ogretmenAd) hatalar.push("Öğretmen seçin.");
   if (!tarih) hatalar.push("Tarih seçin.");
   if (!saat) hatalar.push("Saat seçin.");
   else {

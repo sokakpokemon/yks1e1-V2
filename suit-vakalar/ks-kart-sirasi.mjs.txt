@@ -12,8 +12,11 @@ Ortak Grup İsteği butonu duruyor
 filtre çipleri render oluyor
 plan formu alanları DOM'da (f-ogrenci/f-ders/f-konu/f-ogretmen/f-tarih/f-saat)
 Birebir Dersi Planla butonu duruyor (statik planKart bloğu)
-hizliOgr anchor planKart İÇİNDE (statik)
-hizliOgr dolduruldu (hızlı öğretmen butonları)
+Hızlı öğretmen kaldırıldı (planKart statikte hizliOgr/Hızlı öğretmen yok, app.js'te hizliSec yok)
+Başlık düz h2 (yeşil rozet yok) + aksiyon butonu ayrı: 'Birebir Ders Planla' ≠ 'Birebir Dersi Planla'
+Grid 2 satır × 3 sütun: lg:grid-cols-12 + 6× lg:col-span-4, lg:grid-cols-7 yok
+Tarih kısayolları (#gunSerit) grid dışında tam genişlik satırda (Tarih hücresinde değil, f-saat hücresinden sonra)
+Etiketler sade: uppercase tracking-wide yok, min-h-[18px] ×6, 'Ders Saati' başlık düzeni; alt satırda yoksay solda + Kaydet sağda
 grup paneli (#ek-ogrenciler) plan kartına inject oldu
 planKart statik bloğunda havuz markup'ı YOK (çapraz yazım yok)
 havuzBolum içinde plan formu alanları YOK (çapraz yazım yok)

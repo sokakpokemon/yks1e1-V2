@@ -18,8 +18,8 @@ Plan formu f-ogretmen DOM'da
 Plan formu f-tarih DOM'da
 Plan formu f-saat DOM'da
 Planlama butonu btnPlan DOM'da
-hizliOgr anchor DOM'da ve dolduruldu
-hizliOgr plan kartının İÇİNDE (statik)
+Hızlı öğretmen kaldırıldı (hizliOgr anchor/DOM yok, hizliSec kaynakta yok)
+Plan kartında hızlı öğretmen bloğu/başlığı yok
 Grup paneli (#ek-ogrenciler) DOM'da
 Grup paneli f-ogrenci'ye inject edildi (plan kartı içinde)
 Grup paneli plan kartı DIŞINA taşınmadı

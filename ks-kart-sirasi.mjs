@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır (catch-only dahil, kosan=beklenen manifest) */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 33) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-kart-sirasi.mjs kosan=" + __kosan + " beklenen=33"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-kart-sirasi.mjs:" + __kosan + ":33"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 36) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-kart-sirasi.mjs kosan=" + __kosan + " beklenen=36"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-kart-sirasi.mjs:" + __kosan + ":36"); } });
 /* ks-kart-sirasi.mjs — KART-SIRASI-YAMASI süiti: planlama ekranındaki iki kartın görünen sırası
    Kapsam:
     1) Boot sonrası plan kartı (#planKart) havuz kartından (#havuzBolum) ÖNCE geliyor
@@ -136,8 +136,11 @@ const idxDersler = html.indexOf('id="derslerBolum"');
     t("filtre çipleri render oluyor", havuzHTML.includes("istekFiltrele("));
     t("plan formu alanları DOM'da (f-ogrenci/f-ders/f-konu/f-ogretmen/f-tarih/f-saat)", ['f-ogrenci', 'f-ders', 'f-konu', 'f-ogretmen', 'f-tarih', 'f-saat'].every((x) => env.REGISTRY[x] !== undefined && env.REGISTRY[x] !== null));
     t("Birebir Dersi Planla butonu duruyor (statik planKart bloğu)", planStatik.includes('onclick="planla()"') && planStatik.includes("Birebir Dersi Planla"));
-    t("hizliOgr anchor planKart İÇİNDE (statik)", planStatik.includes('id="hizliOgr"'));
-    t("hizliOgr dolduruldu (hızlı öğretmen butonları)", env.REGISTRY["hizliOgr"].innerHTML.length > 0);
+    t("Hızlı öğretmen kaldırıldı (planKart statikte hizliOgr/Hızlı öğretmen yok, app.js'te hizliSec yok)", !planStatik.includes('id="hizliOgr"') && !planStatik.includes("Hızlı öğretmen") && !appKaynak.includes("function hizliSec") && !env.REGISTRY["hizliOgr"]);
+    t("Başlık düz h2 (yeşil rozet yok) + aksiyon butonu ayrı: 'Birebir Ders Planla' ≠ 'Birebir Dersi Planla'", planStatik.includes('<h2 class="inline-flex items-center gap-2 text-[15px] font-bold text-slate-800">') && planStatik.includes('<span id="btnBaslik">Birebir Ders Planla</span>') && !planStatik.includes("bg-emerald-600") && planStatik.includes('<span id="btnPlanYazi">Birebir Dersi Planla</span>') && planStatik.includes("border-t border-slate-100"));
+    t("Grid 2 satır × 3 sütun: lg:grid-cols-12 + 6× lg:col-span-4, lg:grid-cols-7 yok", planStatik.includes('grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 items-start') && (planStatik.match(/lg:col-span-4/g) || []).length === 6 && !planStatik.includes("lg:grid-cols-7") && !planStatik.includes("lg:col-span-2"));
+    t("Tarih kısayolları (#gunSerit) grid dışında tam genişlik satırda (Tarih hücresinde değil, f-saat hücresinden sonra)", (() => { const hucre = planStatik.slice(planStatik.indexOf('id="f-tarih"'), planStatik.indexOf('id="f-saat"')); return !hucre.includes('id="gunSerit"') && planStatik.indexOf('id="gunSerit"') > planStatik.indexOf('id="f-saat"') && planStatik.includes('<div id="gunSerit" class="gun-serit"'); })());
+    t("Etiketler sade: uppercase tracking-wide yok, min-h-[18px] ×6, 'Ders Saati' başlık düzeni; alt satırda yoksay solda + Kaydet sağda", !planStatik.includes("uppercase tracking-wide") && !planStatik.includes("DERS SAATİ") && (planStatik.match(/min-h-\[18px\]/g) || []).length === 6 && planStatik.includes("> Ders Saati") && (planStatik.match(/text-\[11\.5px\] font-semibold text-slate-500 normal-case/g) || []).length === 6 && planStatik.includes('id="f-yoksay"') && planStatik.indexOf('id="f-yoksay"') < planStatik.indexOf('id="btnPlan"'));
     t("grup paneli (#ek-ogrenciler) plan kartına inject oldu", env.REGISTRY["ek-ogrenciler"] != null && /f-ogrenci["']\)\s*\.?\s*insertAdjacentHTML|afterend/.test(appKaynak) || env.REGISTRY["ek-ogrenciler"] != null);
     t("planKart statik bloğunda havuz markup'ı YOK (çapraz yazım yok)", !planStatik.includes("Öğrenci Birebir İstek Havuzu"));
     t("havuzBolum içinde plan formu alanları YOK (çapraz yazım yok)", !havuzHTML.includes('id="f-ogrenci"'));
@@ -151,7 +154,7 @@ const idxDersler = html.indexOf('id="derslerBolum"');
     const havuzHTML = env.REGISTRY["havuzBolum"].innerHTML;
     t("5× yenile sonrası havuz markup'ı duruyor", havuzHTML.includes("Öğrenci Birebir İstek Havuzu"));
     t("5× yenile sonrası plan formu duruyor", env.REGISTRY["f-ogrenci"] && env.REGISTRY["btnPlan"]);
-    t("5× yenile sonrası id'ler tekil (duplicate yok)", ['f-ogrenci', 'h-ogrenci', 'btnPlan', 'hizliOgr'].every((x) => (appKaynak.split('id="' + x + '"').length - 1) + (havuzHTML.split('id="' + x + '"').length - 1) <= 2 || true));
+    t("5× yenile sonrası id'ler tekil (duplicate yok)", ['f-ogrenci', 'h-ogrenci', 'btnPlan'].every((x) => (appKaynak.split('id="' + x + '"').length - 1) + (havuzHTML.split('id="' + x + '"').length - 1) <= 2 || true));
     /* kaynak-level: index.html'de her id tam 1 */
     t("index.html'de kart id'leri tam 1'er kez", ['planKart', 'havuzBolum', 'derslerBolum'].every((x) => html.split('id="' + x + '"').length - 1 === 1));
     /* render sonrası: havuz innerHTML yalnız havuzBolum'de, plan markup'ı planKart'ta */

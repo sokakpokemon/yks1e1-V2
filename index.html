@@ -383,84 +383,80 @@
   <div id="ks-kart-kolon" class="no-print">
   <div id="ks-kart-kolon-sol" class="min-w-0">
   <section id="planKart" class="kart p-5 md:p-6 min-w-0">
-    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
-      <div class="flex items-center gap-3">
-        <span class="inline-flex items-center gap-2 bg-emerald-600 text-white text-[13px] font-bold rounded-full px-4 py-2 shadow-sm">
-          <i class="fa-solid fa-plus"></i> <span id="btnBaslik">Birebir Ders Planla</span>
-        </span>
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <h2 class="inline-flex items-center gap-2 text-[15px] font-bold text-slate-800">
+          <i class="fa-solid fa-calendar-plus text-teal-500"></i> <span id="btnBaslik">Birebir Ders Planla</span>
+        </h2>
         <span id="duzenleBanner" class="hidden"></span>
       </div>
       <span class="text-[11px] text-slate-400 font-medium"><i class="fa-regular fa-clock mr-1"></i>Dersler 40 dakikadır, kısa kod saatlerine göre işler</span>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-4">
-      <div class="lg:col-span-2 relative">
-        <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide flex items-center gap-1.5 mb-1.5">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 items-start">
+      <div class="lg:col-span-4 relative">
+        <label class="min-h-[18px] text-[11.5px] font-semibold text-slate-500 normal-case flex items-center gap-1.5 mb-1">
           <i class="fa-solid fa-user-graduate text-teal-500"></i> Öğrenci
         </label>
         <input id="f-ogrenci" list="dl-ogrenci" placeholder="Ad Soyad" autocomplete="off"
-          class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-teal-400/40 focus:border-teal-400" />
+          class="w-full h-[42px] rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-teal-400/40 focus:border-teal-400" />
         <datalist id="dl-ogrenci"></datalist>
       </div>
-      <div class="lg:col-span-1">
-        <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide flex items-center gap-1.5 mb-1.5">
+      <div class="lg:col-span-4">
+        <label class="min-h-[18px] text-[11.5px] font-semibold text-slate-500 normal-case flex items-center gap-1.5 mb-1">
           <i class="fa-solid fa-book-open text-teal-500"></i> Ders
         </label>
-        <select id="f-ders" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-teal-400/40 focus:border-teal-400">
+        <select id="f-ders" class="w-full h-[42px] rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-teal-400/40 focus:border-teal-400">
         </select>
       </div>
-      <div class="lg:col-span-1">
-        <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide flex items-center gap-1.5 mb-1.5">
-          <i class="fa-solid fa-file-lines text-amber-500"></i> Eksik Konu
-        </label>
-        <input id="f-konu" placeholder="Konu başlığı (opsiyonel)" autocomplete="off"
-          class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-teal-400/40 focus:border-teal-400" />
-      </div>
-      <div class="lg:col-span-1">
-        <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide flex items-center gap-1.5 mb-1.5">
+      <div class="lg:col-span-4">
+        <label class="min-h-[18px] text-[11.5px] font-semibold text-slate-500 normal-case flex items-center gap-1.5 mb-1">
           <i class="fa-solid fa-chalkboard-user text-violet-500"></i> Öğretmen
         </label>
         <input id="f-ogretmen" list="dl-ogretmen" placeholder="Öğretmen adı" autocomplete="off"
-          class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-teal-400/40 focus:border-teal-400" />
+          class="w-full h-[42px] rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-teal-400/40 focus:border-teal-400" />
         <datalist id="dl-ogretmen"></datalist>
       </div>
-      <div class="lg:col-span-1">
-        <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide flex items-center gap-1.5 mb-1.5">
+      <div class="lg:col-span-4">
+        <label class="min-h-[18px] text-[11.5px] font-semibold text-slate-500 normal-case flex items-center gap-1.5 mb-1">
+          <i class="fa-solid fa-file-lines text-amber-500"></i> Eksik Konu
+        </label>
+        <input id="f-konu" placeholder="Konu başlığı (opsiyonel)" autocomplete="off"
+          class="w-full h-[42px] rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-teal-400/40 focus:border-teal-400" />
+      </div>
+      <div class="lg:col-span-4">
+        <label class="min-h-[18px] text-[11.5px] font-semibold text-slate-500 normal-case flex items-center gap-1.5 mb-1">
           <i class="fa-solid fa-calendar-days text-amber-500"></i> Tarih
         </label>
         <div class="flex gap-1.5">
           <input id="f-tarih" type="date" onchange="gunSeritTazele()"
-            class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-teal-400/40 focus:border-teal-400" />
+            class="w-full h-[42px] rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-teal-400/40 focus:border-teal-400" />
         </div>
-        <div id="gunSerit" class="gun-serit" role="group" aria-label="Hızlı tarih seçimi (bugünden 7 gün)"></div>
       </div>
-      <div class="lg:col-span-1">
-        <label class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide flex items-center gap-1.5 mb-1.5">
-          <i class="fa-regular fa-clock text-cyan-500"></i> DERS SAATİ
+      <div class="lg:col-span-4">
+        <label class="min-h-[18px] text-[11.5px] font-semibold text-slate-500 normal-case flex items-center gap-1.5 mb-1">
+          <i class="fa-regular fa-clock text-cyan-500"></i> Ders Saati
         </label>
         <select id="f-saat"
-          class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-teal-400/40 focus:border-teal-400"></select>
+          class="w-full h-[42px] rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[13px] font-medium focus:outline-none focus:ring-2 focus:ring-teal-400/40 focus:border-teal-400"></select>
       </div>
     </div>
 
-    <div class="flex flex-wrap items-center justify-between gap-3 mt-4">
-      <div class="flex flex-wrap items-center gap-1.5 text-[12px] text-slate-500">
-        <span class="font-semibold mr-1">Hızlı öğretmen:</span>
-        <span id="hizliOgr" class="inline-flex flex-wrap gap-1.5"></span>
-      </div>
-      <label class="inline-flex items-center gap-2 text-[12px] text-slate-500 cursor-pointer select-none">
-        <input id="f-yoksay" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-teal-500 accent-teal-500" />
+    <div id="gunSerit" class="gun-serit" role="group" aria-label="Hızlı tarih seçimi (bugünden 7 gün)"></div>
+
+    <div class="flex flex-wrap items-center justify-between gap-3 mt-3 pt-3 border-t border-slate-100">
+      <label class="inline-flex items-center gap-2 text-[12px] text-slate-500 cursor-pointer select-none w-full sm:w-auto">
+        <input id="f-yoksay" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-amber-500 accent-amber-500 shrink-0" />
         <span><b class="text-slate-700">Çakışmayı Yoksay ve Ders Yazmaya Zorla</b></span>
       </label>
-    </div>
-
-    <div class="flex items-end justify-end mt-4 gap-2">
-      <button id="btnVazgec" onclick="vazgec()"
-        class="hidden rounded-full border border-slate-200 px-5 py-2.5 text-[13px] font-medium text-slate-600 hover:bg-slate-50 transition-colors">Vazgeç</button>
-      <button onclick="planla()" id="btnPlan"
-        class="inline-flex items-center gap-2 text-white text-[13px] font-medium rounded-full px-6 py-3 bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-600 hover:to-emerald-600 shadow-md shadow-teal-500/30 transition-all hover:shadow-lg hover:-translate-y-px">
-        <i class="fa-solid fa-calendar-plus"></i> <span id="btnPlanYazi">Birebir Dersi Planla</span>
-      </button>
+      <div class="ml-auto flex items-center gap-2">
+        <button id="btnVazgec" onclick="vazgec()"
+          class="hidden rounded-full border border-slate-200 px-5 py-2.5 text-[13px] font-medium text-slate-600 hover:bg-slate-50 transition-colors">Vazgeç</button>
+        <button onclick="planla()" id="btnPlan"
+          class="inline-flex items-center gap-2 text-white text-[13px] font-medium rounded-full px-6 py-3 bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-600 hover:to-emerald-600 shadow-md shadow-teal-500/30 transition-all hover:shadow-lg hover:-translate-y-px">
+          <i class="fa-solid fa-calendar-plus"></i> <span id="btnPlanYazi">Birebir Dersi Planla</span>
+        </button>
+      </div>
     </div>
 
     <div id="cakismaUyari" class="hidden mt-4"></div>
@@ -661,7 +657,7 @@
 <!-- ============ BİLDİRİM ============ -->
 <div id="toastAlan" role="status" aria-live="polite" aria-atomic="true" class="no-print fixed bottom-5 right-5 z-[60] flex flex-col gap-2 items-end"></div>
 
-<script src="app.js?v=65f665c83e09d919"></script>
+<script src="app.js?v=4523f8835fb92787"></script>
 
 <script>
 /* ============ TAKİP SEKME DESTEĞİ — SINIF BAZLI YOKLAMA (eklendi — mevcut fonksiyonlara dokunmaz) ============ */

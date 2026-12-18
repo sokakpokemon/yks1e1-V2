@@ -106,8 +106,8 @@ console.log("6) Gerçek tarayıcı DOM simülasyonu (bilinmeyen id → null):");
   t("2. renderFormDestek çağrısı çökmez", !render2Err);
   if (render2Err) console.log(render2Err.stack.split("\n").slice(0, 5).join("\n"));
   t("panel idempotent: insertAdjacentHTML yalnızca 1 kez çağrıldı", insertSay === 1);
-  t("özet boşken ipucu metni dolu", (reg["grup-ozet"] || { innerHTML: "" }).innerHTML.includes("Grup dersi"));
-  t("5 kişilik sabit sınır kaldırıldı (sayaç id yok, 'sınır yok' ipucu var)", !reg["ek-ogrenci-sayac"] && (reg["grup-ozet"] || { innerHTML: "" }).innerHTML.includes("sınır yok"));
+  t("özet boşken ipucu satırı yok (kapalı panelde yalnız başlık + buton)", (reg["grup-ozet"] || { innerHTML: "yok" }).innerHTML === "");
+  t("5 kişilik sabit sınır kaldırıldı (sayaç id yok, 'sınır yok' ipucu artık yok)", !reg["ek-ogrenci-sayac"] && !(reg["grup-ozet"] || { innerHTML: "" }).innerHTML.includes("sınır yok"));
 }
 
 /* 7) Senaryolar: grup kayıt (A), isimli çakışma (B), birebir akış (C) — gerçek form DOM'u simülasyonu */
