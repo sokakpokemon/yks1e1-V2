@@ -83,6 +83,7 @@ export const manifest = {
   "ks-grup-uyesi-gorunum.mjs": 22, /* GRUP-UYESI-GORUNUM: 1 tekil + 5 grup = 6 — ortak dersOgrenciyeAitMi yardımcısı ve tüm ekranlar (detay · liste sayacı · Ders Planla arama · Rapor Merkezi/CSV/Özel Rapor · Veli haftalık+aylık · Karne · Komut paleti · Risk Radarı · takip-sistem.js · üç kopya) */
   "ks-gun-izgara-duzen.mjs": 18, /* KS-GRID-DUZEN: gunlukTablo + haftalikOgrtTablo + bosGunTabloHTML sabit tablo düzeni · colgroup 136/56/104 · sticky ilk kolon + koyu tema · ipucu · th/td sözleşmeleri · üç kopya + damga */
   "ks-gun-izgara-okunurluk.mjs": 35, /* KS-GRID-OKUNURLUK: adSoyadAyir + iki satır ad/soyad (ortak birebirHucreHTML) · sınıf kodu bloğu + nowrap/ellipsis · Mola boş nötr şerit · boş hücre + kilit/hover/aria · üç kopya + damga */
+  "ks-gun-izgara-hizalama.mjs": 34, /* KS-GRID-HIZALA: ortalama + padding · gün başlığı iki satır (gün + kısa tarih) · saat başlığı korunur · renk lejantı · kilit rozeti aria-pressed + FontAwesome · sticky thead · Kopyala/İndir PNG (mock akış) · üç kopya + damga */
   "ks-rp-ogrenci-combo.mjs": 24 /* RP-OGR-COMBO: Rapor Merkezi › Ders Listesi öğrenci filtresi aramalı seçici — arama · seçim · temizleme · AND · CSV · klavye/Esc/dış tıklama · üç kopya */
 };
 

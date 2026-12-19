@@ -160,9 +160,9 @@ t("CSS: ad en çok 2 satır (line-clamp) + soyad tek satır → en çok 3 satır
 
 /* ---------- 4) Hizalama + Mola ---------- */
 console.log("4) Hizalama ve Mola kolonu (üç ızgara):");
-t("CSS: ks-adsoyad sola hizalı (text-align: left) — günlük + haftalık aynı",
-  html.includes("table.ks-gun-grid td .ks-adsoyad { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; text-align: left; }") &&
-  html.includes("table.ks-gun-grid td .ks-konu { white-space: normal; overflow-wrap: anywhere; text-align: left; }") &&
+t("CSS: ks-adsoyad ortaya hizalı (text-align: center) — günlük + haftalık aynı",
+  html.includes("table.ks-gun-grid td .ks-adsoyad { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }") &&
+  html.includes("table.ks-gun-grid td .ks-konu { white-space: normal; overflow-wrap: anywhere; text-align: center; }") &&
   ciftG.startsWith('<div class="ks-adsoyad min-w-0"'));
 const giThead = gi.slice(0, gi.indexOf("</thead>")), giBody = gi.slice(gi.indexOf("<tbody>"));
 t("gunlukTablo: Mola gövde hücreleri boş nötr şerit (tbody'de Mola metni YOK; başlıkta Mola / 12:00 / 13:00 VAR)",

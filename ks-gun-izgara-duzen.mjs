@@ -62,14 +62,14 @@ DB.ekDersler = [];
 DB.ogretmenler.forEach((x) => { x.avail = { sinif: {}, musait: [] }; });
 ui.filtre = "gun"; ui.anchor = P0; ui.gunSecim = P0; ui.haftalikOgrtId = null;
 const g = gunlukTablo();
-const thead = g.slice(0, g.indexOf("</thead>"));
+const thead = g.slice(g.indexOf("<thead"), g.indexOf("</thead>")); /* KS-GRID-HIZALA: lejant "Mola" metni thead'den önce gelir */
 const colBlok = (g.match(/<colgroup>[\s\S]*?<\/colgroup>/) || [""])[0];
 const cols = colBlok.match(/<col\b[^>]*>/g) || [];
 const sira = (thead.match(/>(1|2|3|4|Mola|5|6|7|8|9|10|11)</g) || []).map((x) => x.slice(1, -1));
 const BEKLENEN_SIRA = ["1", "2", "3", "4", "Mola", "5", "6", "7", "8", "9", "10", "11"];
 
 t("gunlukTablo: ks-gun-grid + min-width:800px + overflow-x-auto korunur",
-  g.includes('<div class="overflow-x-auto"><table class="ks-gun-grid w-full border-collapse text-center" style="min-width:800px">'));
+  g.includes('<div class="ks-tablo-kaydir overflow-x-auto"><table class="ks-gun-grid w-full border-collapse text-center" style="min-width:800px">'));
 t("gunlukTablo: colgroup 13 kolon — öğretmen 136px, Mola 56px, 11 saat eşit",
   cols.length === 13 && cols[0].includes('class="ks-col-ogrt"') && cols[5].includes('class="ks-col-mola"') &&
   cols.filter((c) => !c.includes("ks-col-")).length === 11 && cols.filter((c) => c.includes("ks-col-mola")).length === 1,
@@ -88,25 +88,25 @@ t("CSS: kolon oranları 136px / 56px / haftalık 104px",
   html.includes("table.ks-gun-grid col.ks-col-ogrt { width: 136px; }") &&
   html.includes("table.ks-gun-grid col.ks-col-mola { width: 56px; }") &&
   html.includes("table.ks-hafta-grid col.ks-col-ogrt { width: 104px; }"));
-t("CSS: sticky ilk kolon th+td left 0, z-index 3/2, açık zemin + gölge",
+t("CSS: sticky ilk kolon th+td left 0, z-index 4/2, açık zemin + gölge",
   /table\.ks-gun-grid th:first-child,\s*table\.ks-gun-grid td:first-child\s*\{[^}]*position:\s*sticky[^}]*left:\s*0[^}]*box-shadow:/.test(html) &&
-  /table\.ks-gun-grid thead th:first-child\s*\{[^}]*z-index:\s*3[^}]*background-color:\s*#f8fafc\s*!important/.test(html) &&
+  /table\.ks-gun-grid thead th:first-child\s*\{[^}]*z-index:\s*4[^}]*background-color:\s*#f8fafc\s*!important/.test(html) &&
   /table\.ks-gun-grid tbody td:first-child\s*\{[^}]*z-index:\s*2[^}]*background-color:\s*#ffffff/.test(html));
 t("CSS: koyu temada sticky zemin ve kenarlık (#16233a / #111c2e / #26364f)",
   html.includes('html[data-tema="koyu"] table.ks-gun-grid thead th { background-color: #16233a !important; border-right-color: #26364f !important; }') &&
   html.includes('html[data-tema="koyu"] table.ks-gun-grid tbody td:first-child { background-color: #111c2e !important; border-right-color: #26364f !important; }'));
 t("CSS: ipucu varsayılan gizli, <=851px flex",
   /\.ks-yana-kaydir\s*\{[^}]*display:\s*none/.test(html) && /@media \(max-width: 851px\)\s*\{\s*\.ks-yana-kaydir\s*\{\s*display:\s*flex;\s*\}\s*\}/.test(html));
-t("CSS: hücre içi — ad/soyad dikey, sınıf kodu nowrap + ellipsis (ortadan kırılma YOK)",
-  html.includes("table.ks-gun-grid td .ks-adsoyad { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; text-align: left; }") &&
-  html.includes("table.ks-gun-grid td .ks-adsoyad .ks-ad { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; max-width: 100%; overflow: hidden; white-space: normal; overflow-wrap: anywhere; }") &&
-  html.includes("table.ks-gun-grid td .ks-adsoyad .ks-soyad { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }") &&
+t("CSS: hücre içi — ad/soyad dikey + ortada, sınıf kodu nowrap + ellipsis (ortadan kırılma YOK)",
+  html.includes("table.ks-gun-grid td .ks-adsoyad { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }") &&
+  html.includes("table.ks-gun-grid td .ks-adsoyad .ks-ad { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; max-width: 100%; overflow: hidden; white-space: normal; overflow-wrap: anywhere; text-align: center; }") &&
+  html.includes("table.ks-gun-grid td .ks-adsoyad .ks-soyad { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }") &&
   html.includes("table.ks-gun-grid td .truncate.whitespace-nowrap { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }") &&
   !html.includes("td .birebir-etiket span.whitespace-nowrap") && !html.includes("table.ks-gun-grid td { overflow-wrap: anywhere; }"));
 
 ui.filtre = "hafta"; ui.anchor = P0; ui.gunSecim = ""; ui.haftalikOgrtId = T.id;
 const h = haftalikOgrtTablo();
-const hThead = h.slice(0, h.indexOf("</thead>"));
+const hThead = h.slice(h.indexOf("<thead"), h.indexOf("</thead>")); /* KS-GRID-HIZALA: lejant "Mola" metni thead'den önce gelir */
 const hCols = ((h.match(/<colgroup>[\s\S]*?<\/colgroup>/) || [""])[0].match(/<col\b[^>]*>/g) || []);
 const hSira = (hThead.match(/>(1|2|3|4|Mola|5|6|7|8|9|10|11)</g) || []).map((x) => x.slice(1, -1));
 t("haftalikOgrtTablo: ks-gun-grid ks-hafta-grid + min-width:800px + colgroup 13 + ipucu",

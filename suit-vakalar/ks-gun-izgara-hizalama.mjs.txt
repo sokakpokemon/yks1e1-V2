@@ -1,0 +1,34 @@
+boot hatasız (gunlukTablo + haftalikOgrtTablo + yardımcılar)
+CSS: tbody td yatay+dikey ortalı (text-align: center + vertical-align: middle)
+CSS: padding azaltıldı (thead 4px 3px · tbody 3px 2px · ilk kolon 6px 4px)
+CSS: ad/soyad ve konu ortada (align-items: center + text-align: center)
+colgroup oranları korunur (136px / 104px / 56px) — dengeleme gerekmedi
+kisaTarihTR: "2030-01-07" → "7 Ocak" (yıl yok)
+gunlukTablo: gün başlığı iki satır (gün adı + kısa tarih, data-gun-tarih)
+haftalikOgrtTablo: gün hücresi iki satır (Pazartesi + 7 Ocak)
+haftalikOgrtTablo: 7 gün hücresinde gün adı + kısa tarih (yan yana değil alt alta; yıl yok)
+bosGunTabloHTML kaynağı: gün başlığı iki satır (kisaTarihY + data-gun-tarih)
+gunlukTablo saat başlığı yapısı değişmedi (13 th, kolon başına 3 satır, sıra 1..4,Mola,5..11)
+haftalikOgrtTablo saat başlığı yapısı değişmedi (13 th, kolon başına 3 satır, sıra 1..4,Mola,5..11)
+renk lejantı üç ızgarada (Birebir ders · Sınıf dersi · Ek ders · Mola)
+lejant renk noktaları kart renkleriyle uyumlu (mavi · gül · amber · nötr gri)
+lejant mobilde (i) butonuyla katlanır (ks-lejant-btn + >=768px her zaman açık)
+kilit rozeti: aria-pressed + FontAwesome kilit ikonu + eylem fiili (Kilitle / Kilidi aç; emoji yok)
+kilit notu: localStorage + neden kilitli tek cümle (kilitli/açık) — üç ızgarada görünür
+thead sticky CSS: thead th position sticky + top 0 + z-index 3; ilk th z-index 4
+.ks-tablo-kaydir kaydırma kabı CSS + üç ızgarada sınıf
+gunlukTablo: Kopyala + İndir butonları (aria-label, type=button)
+haftalikOgrtTablo: Kopyala + İndir butonları (aria-label, type=button)
+bosGunTabloHTML kaynağı: Kopyala + İndir butonları (izgaraAksiyonHTML)
+kart kökü data-izgara-kart + data-izgara-tarih (günlük · haftalık · boş)
+butonlar klavye erişilebilir: type=button + aria-label (kaynak)
+izgaraDosyaAdi: yks-izgara-<tarih>.png
+PNG: kartın tamamı alınır (kaydırma kabı açılır, scroll sıfır, width/height = scrollWidth/scrollHeight, açık zemin #ffffff)
+PNG: üretim sonrası kaydırma kabı eski haline döner (maxHeight/overflow/scroll)
+Kopyala: PNG panoya yazılır (Clipboard API) + toast "Görsel panoya kopyalandı"
+Kopyala yedeği: Clipboard API yokken execCommand("copy") + toast başarı
+İndir: yks-izgara-<tarih>.png indirilir (a.download + click) + toast
+İndir hata: PNG üretilemezse hata toast + kaydırma kabı geri yüklenir
+Kopyala hata: panoya yazılamazsa hata toast
+üç kopya (app.js + takip-sistem.js + index.html) byte-birebir ve güncel damga + KS-GRID-HIZALA
+bu süit test.mjs'te tam 1 kez

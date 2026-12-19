@@ -16,7 +16,7 @@ uzun sınıf kodu 1 kademe küçük (ks-sinif-uzun → 10px): 11SAYCAL uzun, 11 
 CSS: overflow-wrap:anywhere YALNIZ .ks-ad üzerinde (td geneli + sınıf kodu + soyad YOK)
 CSS: sınıf kodu ve chip nowrap + ellipsis (ortadan kırılmaz)
 CSS: ad en çok 2 satır (line-clamp) + soyad tek satır → en çok 3 satır
-CSS: ks-adsoyad sola hizalı (text-align: left) — günlük + haftalık aynı
+CSS: ks-adsoyad ortaya hizalı (text-align: center) — günlük + haftalık aynı
 gunlukTablo: Mola gövde hücreleri boş nötr şerit (tbody'de Mola metni YOK; başlıkta Mola / 12:00 / 13:00 VAR)
 haftalikOgrtTablo: Mola gövde hücreleri boş nötr şerit (tbody'de Mola metni YOK; başlıkta Mola / 12:00 / 13:00 VAR)
 üç ızgara: Mola gövdesi boş (ks-mola-td; günlük + haftalık + bosGunTabloHTML kaynağı)

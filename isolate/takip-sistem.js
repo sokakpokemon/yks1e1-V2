@@ -5741,6 +5741,16 @@ window.__sysAnalizAra = function() {
       return adlar[new Date(y, m - 1, g).getDay()] || "";
     }
 
+    /* KS-GRID-HIZALA (A seçeneği): kısa tarih — "15 Aralık" (yıl yok); app.js kisaTarihTR varsa o kullanılır. */
+    function kisaTarihY(key) {
+      if (typeof window.kisaTarihTR === "function") return window.kisaTarihTR(key);
+      var aylar = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+      var p = String(key || "").split("-");
+      var y = parseInt(p[0], 10), m = parseInt(p[1], 10), g = parseInt(p[2], 10);
+      if (!y || !m || !g) return "";
+      return g + " " + aylar[m - 1];
+    }
+
     /* app.js ile AYNI görsel slot sırası: 1-4, Mola (12:00-13:00), 5-11. */
     function slotListesi() {
       var k = Array.isArray(window.KISA_KOD) ? window.KISA_KOD : [];
@@ -5824,12 +5834,21 @@ window.__sysAnalizAra = function() {
           '<div class="py-12 text-center"><p class="text-[13px] font-semibold text-slate-500">Bu gün için aktif öğretmen yok</p><p class="text-[11.5px] text-slate-400 mt-1">Tüm öğretmenlerin saatleri Kapalı.</p></div></div>';
       }
 
-      var html = '<div class="rounded-2xl border border-slate-200 overflow-hidden mb-4 bg-white">' +
-        '<div class="text-center py-3 border-b-2 border-slate-200 bg-slate-50">' +
-          '<h3 class="text-[16px] font-black text-slate-800 tracking-wide uppercase">' + escY(gunKisa(tarih)) + '</h3>' +
+      var html = '<div class="rounded-2xl border border-slate-200 overflow-hidden mb-4 bg-white" data-izgara-kart="bos" data-izgara-tarih="' + escY(tarih) + '">' +
+        '<div class="flex items-center justify-between gap-3 px-5 py-3 border-b-2 border-slate-200 bg-slate-50" data-cizelge-baslik="1" style="flex-wrap:wrap;">' +
+          '<div class="text-center flex-1" style="min-width:96px;">' +
+            '<h3 class="text-[16px] font-black text-slate-800 tracking-wide uppercase">' + escY(gunKisa(tarih)) + '</h3>' +
+            '<div class="ks-gun-tarih text-[10.5px] font-semibold text-slate-400" data-gun-tarih="1">' + escY(kisaTarihY(tarih)) + '</div>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;flex:0 0 auto;margin-left:auto;">' +
+            (typeof window.izgaraAksiyonHTML === "function" ? window.izgaraAksiyonHTML() : "") +
+          '</div>' +
+        '</div>' +
+        '<div class="ks-izgara-altbilgi no-print" data-izgara-altbilgi="1" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:6px 14px;border-bottom:1px solid #e2e8f0;">' +
+          (typeof window.ksLejantHTML === "function" ? window.ksLejantHTML() : "") +
         '</div>' +
         '<div class="ks-yana-kaydir no-print" data-ks-yana-kaydir="1"><i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i><span>Saatler için yana kaydırın</span></div>' +
-        '<div class="overflow-x-auto"><table class="ks-gun-grid w-full border-collapse text-center" style="min-width:800px">' + kolGrupY +
+        '<div class="ks-tablo-kaydir overflow-x-auto"><table class="ks-gun-grid w-full border-collapse text-center" style="min-width:800px">' + kolGrupY +
         '<thead><tr class="border-b-2 border-slate-200">' +
           '<th class="px-3 py-2 border-r border-slate-200 bg-slate-50" style="min-width:120px"></th>';
 

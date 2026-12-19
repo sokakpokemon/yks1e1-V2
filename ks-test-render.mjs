@@ -78,7 +78,8 @@ const _gunSeed = (() => { const d = new Date(api.ui.anchor + "T12:00:00"); d.set
 api.ui.gunSecim = _gunSeed;
 const dhtml = gunlukTablo();
 t("Mola sütunu var", dhtml.includes("Mola"));
-const thead = dhtml.slice(0, dhtml.indexOf("</thead>"));
+/* KS-GRID-HIZALA: lejant metni ("Mola") thead'den ÖNCE gelir — başlık dilimi <thead> ile başlar. */
+const thead = dhtml.slice(dhtml.indexOf("<thead"), dhtml.indexOf("</thead>"));
 t("12 slot sütunu (11 ders + Mola)", (dhtml.match(/border-r border-slate-200 /g)||[]).length >= 12 || thead.split("</th>").length - 1 === 13);
 const molaIdx = thead.indexOf("Mola");
 const k4Idx = thead.indexOf(">4<");
