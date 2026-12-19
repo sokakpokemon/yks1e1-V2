@@ -344,7 +344,8 @@ function ksSugListeHTML(items, tip) {
    "SONER AÇIKGÖZ" → "Soner Açıkgöz"; İ/ı bozulmaz; DB ASLA değişmez. */
 function gorselAd(ad) {
   return String(ad || "").trim().split(/\s+/)
-    .map(function (w) { return w ? w.toLocaleLowerCase("tr-TR").replace(/(^|\u2019)([\u00e7\u011f\u0131\u00f6\u015f\u00fc\u00e2\u00e0-\u00ff\u0259a-z])/g, function (_m, p, c) { return p + c.toLocaleUpperCase("tr-TR"); }) : w; })
+    /* KS-GRID-OKUNURLUK: tireli soyisimde tire sonrası harf de büyür ("AYDIN-ÖZTÜRK" → "Aydın-Öztürk"). */
+    .map(function (w) { return w ? w.toLocaleLowerCase("tr-TR").replace(/(^|[\u2019\-])([\u00e7\u011f\u0131\u00f6\u015f\u00fc\u00e2\u00e0-\u00ff\u0259a-z])/g, function (_m, p, c) { return p + c.toLocaleUpperCase("tr-TR"); }) : w; })
     .join(" ");
 }
 
@@ -366,6 +367,24 @@ function kisaAdlik(ad) {
     return parcalar.slice(0, -1).join(" ") + " " + soyad.charAt(0).toLocaleUpperCase("tr-TR") + ".";
   }
   return tam;
+}
+
+/* ---------- KS-GRID-OKUNURLUK: çizelge hücrelerinde "ad üstte / soyad altta" + sınıf kodu kendi bloğunda ----------
+   Veri modeli ad birleşiktir (ayrı soyad alanı YOK); görsel ad gorselAd() ile normalize edilir.
+   Kural: son kelime = soyad ("Mehmet Ali Kızılırmak" → ad "Mehmet Ali", soyad "Kızılırmak").
+   Tek kelimeli ad → soyad boş döner (ikinci satır HİÇ açılmaz, ölü boşluk olmaz).
+   Tireli soyad ("Aydın-Öztürk") son kelimedir → tek blok kalır (CSS nowrap; tireden kırılmaz). */
+function adSoyadAyir(ad) {
+  var tam = gorselAd(ad);
+  var parcalar = tam.split(/\s+/).filter(function (p) { return p; });
+  if (parcalar.length < 2) return { ad: parcalar.length ? parcalar[0] : "", soyad: "" };
+  return { ad: parcalar.slice(0, -1).join(" "), soyad: parcalar[parcalar.length - 1] };
+}
+/* Ad + soyad satırları: ad üstte (kendi içinde sarar), soyad altta (tek satır). Tek kelimeli isimde soyad spanı YOK. */
+function adSoyadSatirlari(ad, adSinif, soyadSinif) {
+  var ay = adSoyadAyir(ad);
+  return '<span class="ks-ad' + (adSinif ? " " + adSinif : "") + '">' + esc(ay.ad) + '</span>' +
+    (ay.soyad ? ' <span class="ks-soyad' + (soyadSinif ? " " + soyadSinif : "") + '">' + esc(ay.soyad) + '</span>' : "");
 }
 
 // ---------- Veri katmanı ----------
@@ -6747,10 +6766,11 @@ function haftalikOgrtTablo() {
   var saatBaslik = "";
   HAFTA_SLOTLARI.forEach(function (k) {
     if (k.mola) {
-      saatBaslik += "<th class='px-2 py-2 text-center border-l border-slate-100 bg-emerald-200' style='min-width:75px'>" +
-        '<div class="text-[11px] font-extrabold text-emerald-700">' + k.no + "</div>" +
-        '<div class="text-[11px] font-semibold text-emerald-500">' + k.b + "</div>" +
-        '<div class="text-[11px] font-semibold text-emerald-500">' + k.e + "</div></th>";
+      /* KS-GRID-OKUNURLUK: Mola başlığı nötr gri (yeşil yalnız durum için); yapı korunur: Mola / 12:00 / 13:00 */
+      saatBaslik += "<th class='ks-mola-th px-2 py-2 text-center border-l border-slate-100 bg-slate-200' style='min-width:75px'>" +
+        '<div class="text-[11px] font-extrabold text-slate-600">' + k.no + "</div>" +
+        '<div class="text-[11px] font-semibold text-slate-500">' + k.b + "</div>" +
+        '<div class="text-[11px] font-semibold text-slate-500">' + k.e + "</div></th>";
     } else {
       saatBaslik += "<th class='px-2 py-2 text-center border-l border-slate-100' style='min-width:75px'>" +
         '<div class="text-[11px] font-extrabold text-slate-600">' + k.no + "</div>" +
@@ -6782,10 +6802,8 @@ function haftalikOgrtTablo() {
 
     for (var hi = 0; hi < HAFTA_SLOTLARI.length; hi++) {
       var slotH = HAFTA_SLOTLARI[hi];
-      if (slotH.mola) { /* DÖNGÜ-17: Mola hücresi — ders/öğrenci/sınıf/+istek/sürükleme/drop DEĞİL (günlüktekiyle aynı emerald biçim) */
-        satirlar += '<td class="px-1.5 py-1.5 text-center border-l border-slate-100 bg-emerald-50">' +
-          '<div class="text-[11px] font-bold text-emerald-600">Mola</div>' +
-          '<div class="text-[11px] text-emerald-500">' + slotH.b + '-' + slotH.e + '</div></td>';
+      if (slotH.mola) { /* KS-GRID-OKUNURLUK: Mola gövde hücresi BOŞ nötr şerit — ders/öğrenci/sınıf/+istek/sürükleme/drop DEĞİL; metin başlıkta bir kez */
+        satirlar += '<td class="ks-mola-td px-1.5 py-1.5 text-center border-l border-slate-100" aria-hidden="true"></td>';
         continue;
       }
       var no = slotH.no;
@@ -6829,12 +6847,13 @@ function haftalikOgrtTablo() {
         // BOŞ HÜCRE → DROP ZONE (havuzdaki istek kartı buraya bırakılabilir)
         /* CIZELGE-KILIT: kilitliyken drop handler'ları HİÇ basılmaz — hücre yalnız "+" gösterir, bırakma kabul etmez */
         var hk = slotH.b;
+        /* KS-GRID-OKUNURLUK: kilitliyken "+" HİÇ çizilmez; kilit açıkken hover'da görünür + aria-label (günlük tabloyla AYNI davranış). */
         satirlar += cizelgeKilit
-          ? '<td class="dnd-bos px-1.5 py-1.5 text-center border-l border-slate-100" style="cursor:not-allowed"' + ' data-drop-ogrt="' + esc(t.id) + '" data-drop-gun="' + g + '" data-drop-saat="' + hk + '"' + ' title="Çizelge kilitli — düzenlemek için kilidi açın">' + '<span class="text-[11px] text-slate-300 select-none">+</span></td>'
+          ? '<td class="dnd-bos px-1.5 py-1.5 text-center border-l border-slate-100" style="cursor:not-allowed"' + ' data-drop-ogrt="' + esc(t.id) + '" data-drop-gun="' + g + '" data-drop-saat="' + hk + '"' + ' title="Çizelge kilitli — düzenlemek için kilidi açın" aria-label="Boş saat — çizelge kilitli, düzenlemek için kilidi açın"></td>'
           : '<td class="dnd-bos px-1.5 py-1.5 text-center border-l border-slate-100 transition-colors"' + /* CIZELGE-KILIT */
           ' data-drop-ogrt="' + esc(t.id) + '" data-drop-gun="' + g + '" data-drop-saat="' + hk + '"' +
-          ' ondragover="istekDragOver(event, this)" ondragleave="istekDragLeave(this)" ondrop="istekBurak(event, this, \'' + esc(t.id) + '\', \'' + addDaysKey(p.start, g) + '\', \'' + hk + '\')" title="Boş saat — havuzdan istek kartı sürükleyip bırakın">' +
-          '<span class="text-[11px] text-slate-300 select-none">+</span></td>';
+          ' ondragover="istekDragOver(event, this)" ondragleave="istekDragLeave(this)" ondrop="istekBurak(event, this, \'' + esc(t.id) + '\', \'' + addDaysKey(p.start, g) + '\', \'' + hk + '\')" title="Boş saat — havuzdan istek kartı sürükleyip bırakın" aria-label="Boş saat — havuzdan istek kartı sürükleyip bırakın">' +
+          '<span class="ks-bos-arti text-[11px] text-slate-300 select-none" aria-hidden="true">+</span></td>';
       }
     }
     satirlar += "</tr>";
@@ -7475,17 +7494,27 @@ function birebirHucreHTML(ders, ogrenci, ogrenciAd, sinif, durumRenk) {
   var anaSinif = (anaO && anaO.sinif) ? anaO.sinif : null; /* D35-DUZELTME: sınıf DB'de yoksa span HİÇ basılmaz — yer tutucu metin ("Sınıf belirtilmemiş") YOK */
   var konu = (typeof ders.konu === "string" ? ders.konu : "").trim();
   var konuGecerli = konu.length > 0 && konu !== dersAdi && konu !== (anaSinif || "") && konu !== tamAd;
-  var hucreKonu = konuGecerli ? '<div class="text-[11px] text-slate-500 leading-tight truncate whitespace-nowrap min-w-0" title="' + esc(konu) + '">' + esc(konu) + '</div>' : '';
-  /* D35-AD-SINIF: HER üye (ana + ekler) KENDİ satırında — ad + sınıf YAN YANA, havuz kartındaki
-     birebirEtiketHTML ile AYNI tipografi; ad/sınıf için İKİNCİ formatter YOK. Ek üyenin kaydı
-     yoksa ad/sınıf YAZILMAZ (uydurma YOK). Uzun soyadlı adlar kisaAdlik ile kısalır (tam ad title'da). */
-  /* D35-RISK: sarmalayıcıda nowrap YOK — uzun ad dar hücrede SERBEST sarar; nowrap YALNIZ sınıf spanında. */
-  var hucreUyeleri = ['<div class="min-w-0" title="' + esc(tamAd) + '">' + birebirEtiketHTML(kisaAdlik(tamAd), anaSinif, true) + "</div>"];
+  var hucreKonu = konuGecerli ? '<div class="ks-konu text-[11px] text-slate-500 leading-tight min-w-0" title="' + esc(konu) + '">' + esc(konu) + '</div>' : '';
+  /* KS-GRID-OKUNURLUK: HER üye (ana + ekler) KENDİ satırında — ad ÜSTTE, soyad ALTTA, sınıf kodu KENDİ BLOĞUNDA.
+     (Eski D35 kuralı: ad + sınıf yan yana, uzun soyad kisaAdlik ile kısalır.) Yeni kural: soyad kendi satırında
+     tam görünür; kisaAdlik hücrede UYGULANMAZ; taşarsa CSS ellipsis + title (tam ad).
+     overflow-wrap:anywhere YALNIZ ad metnine özel (CSS); sınıf kodu asla ortadan kırılmaz. Ek üyenin kaydı
+     yoksa ad/sınıf YAZILMAZ (uydurma YOK). */
+  function uyeHTML(ad, snf, baslik) {
+    var sinifVar = snf !== null && snf !== undefined;
+    var sinifAd = sinifVar ? String(snf || "") : "";
+    var adSinif = "text-[12px] font-semibold normal-case tracking-normal text-slate-800";
+    return '<div class="ks-adsoyad min-w-0" title="' + esc(baslik != null ? baslik : ad) + '">' +
+      adSoyadSatirlari(ad, adSinif, adSinif) +
+      (sinifVar ? '<span class="ks-sinif' + (adHarfSayisi(sinifAd) > 7 ? ' ks-sinif-uzun' : '') + ' text-[11px] font-medium text-slate-500" title="' + esc(sinifAd || "Sınıf belirtilmemiş") + '">' + esc(sinifAd || "Sınıf belirtilmemiş") + '</span>' : '') +
+      '</div>';
+  }
+  var hucreUyeleri = [uyeHTML(tamAd, anaSinif, tamAd)];
   dersOgrenciIds(ders).forEach(function (oid) {
     if (oid === (anaO ? anaO.id : ders.ogrenciId)) return;
     var uo = DB.ogrenciler.find(function (x) { return x.id === oid; });
     if (!uo) return;
-    hucreUyeleri.push('<div class="min-w-0" title="' + esc(uo.ad) + '">' + birebirEtiketHTML(kisaAdlik(uo.ad), uo.sinif ? uo.sinif : null, true) + "</div>");
+    hucreUyeleri.push(uyeHTML(uo.ad, uo.sinif ? uo.sinif : null, uo.ad));
   });
   return '<div class="rounded-lg border ' + (durumRenk || "bg-blue-50 border-blue-200") + ' px-1 py-1.5 min-w-0" title="Dolu — kilitli">' +
     hucreUyeleri.join("") +
@@ -7595,12 +7624,14 @@ function gunlukTablo() {
   html += '<thead><tr class="border-b-2 border-slate-200">';
   html += '<th class="px-3 py-2 border-r border-slate-200 bg-slate-50" style="min-width:120px"></th>';
   SAAT_SLOTLARI.forEach(function (slot) {
-    var bg = slot.mola ? 'bg-emerald-200' : 'bg-slate-50';
-    var textColor = slot.mola ? 'text-emerald-700' : 'text-slate-600';
+    /* KS-GRID-OKUNURLUK: Mola rengi NÖTR (gri) — yeşil yalnız ders durumu (tamamlandı) için kalır.
+       Başlık yapısı korunur: Mola / 12:00 / 13:00 (bilgi burada BİR kez). */
+    var bg = slot.mola ? 'ks-mola-th bg-slate-200' : 'bg-slate-50';
+    var textColor = slot.mola ? 'text-slate-600' : 'text-slate-600';
     html += '<th class="px-2 py-2 border-r border-slate-200 ' + bg + '" style="min-width:72px">' +
       '<div class="text-[12px] font-black ' + textColor + '">' + slot.no + '</div>' +
-      '<div class="text-[11px] font-semibold ' + (slot.mola ? 'text-emerald-500' : 'text-slate-400') + '">' + slot.b + '</div>' +
-      '<div class="text-[11px] font-semibold ' + (slot.mola ? 'text-emerald-500' : 'text-slate-400') + '">' + slot.e + '</div>' +
+      '<div class="text-[11px] font-semibold ' + (slot.mola ? 'text-slate-500' : 'text-slate-400') + '">' + slot.b + '</div>' +
+      '<div class="text-[11px] font-semibold ' + (slot.mola ? 'text-slate-500' : 'text-slate-400') + '">' + slot.e + '</div>' +
       '</th>';
   });
   html += '</tr></thead>';
@@ -7620,15 +7651,13 @@ function gunlukTablo() {
     /* OGRT-TAMGUN-KART: buton yalnız günlük tam program satırı VARSA (sınıf dersi VEYA birebir) öğretmen adı hücresinde çizilir */
     var ogrtGunlukSatirVar = ogrtGunlukSatirlar(ogrtId, gunKey).length > 0;
     html += '<td class="px-3 py-3 border-r border-slate-200 text-left">' +
-      '<div class="text-[12px] font-black text-slate-800 uppercase leading-tight">' + esc(ogrtAd) + '</div>' +
+      '<div class="ks-adsoyad text-left text-[12px] font-black text-slate-800 uppercase leading-tight" title="' + esc(ogrtAd) + '">' + adSoyadSatirlari(ogrtAd, "", "") + '</div>' +
       (ogrtId && ogrtGunlukSatirVar ? dersKartiOgrtGunlukBtnHTML(ogrtId, gunKey) : "") + '</td>';
 
     SAAT_SLOTLARI.forEach(function (slot) {
       if (slot.mola) {
-        // Mola hücresi
-        html += '<td class="px-1.5 py-2 border-r border-slate-200 bg-emerald-50">' +
-          '<div class="text-[11px] font-bold text-emerald-600">Mola</div>' +
-          '<div class="text-[11px] text-emerald-500">' + slot.b + '-' + slot.e + '</div></td>';
+        // KS-GRID-OKUNURLUK: Mola gövde hücresi BOŞ nötr şerit — metin her satırda tekrarlanmaz (bilgi başlıkta bir kez).
+        html += '<td class="ks-mola-td px-1.5 py-2 border-r border-slate-200" aria-hidden="true"></td>';
       } else {
         var ders = saatMap[slot.b];
         if (ders && ders.sinif && !ders.ogrenciAd && !ders.ogrenciId) {
@@ -7666,15 +7695,16 @@ function gunlukTablo() {
              istekBurak → dersBurak devri). Mola hücresi bu dala HİÇ girmez (slot.mola dalı üstte).
              Hedef gün SABİTTİR (gunKey); gün değişikliği bu tabloda YOK. Saat MEVCUT SAAT_SLOTLARI yardımcısından (slot.b). */
           /* CIZELGE-KILIT: kilitliyken drop handler'ları HİÇ basılmaz (haftalık 4813 ile AYNI desen) */
+          /* KS-GRID-OKUNURLUK: kilitliyken "+" HİÇ çizilmez (düz boş hücre; tıklanabilir sanılmaz).
+             Kilit açıkken "+" yalnız satır/alan hover'ında görünür (CSS .ks-bos-arti; dokunmatikte soluk kalır); aria-label eklidir. */
           html += cizelgeKilitAktifMi()
             ? '<td class="dnd-bos px-1.5 py-2 border-r border-slate-200" style="cursor:not-allowed"' +
             ' data-drop-ogrt="' + esc(ogrtId) + '" data-drop-gun="' + dowIdx(gunKey) + '" data-drop-saat="' + slot.b + '"' +
-            ' title="Çizelge kilitli — düzenlemek için kilidi açın">' +
-            '<span class="text-[11px] text-slate-300 select-none">+</span></td>'
+            ' title="Çizelge kilitli — düzenlemek için kilidi açın" aria-label="Boş saat — çizelge kilitli, düzenlemek için kilidi açın"></td>'
             : '<td class="dnd-bos px-1.5 py-2 border-r border-slate-200 transition-colors"' +
             ' data-drop-ogrt="' + esc(ogrtId) + '" data-drop-gun="' + dowIdx(gunKey) + '" data-drop-saat="' + slot.b + '"' +
-            ' ondragover="istekDragOver(event, this)" ondragleave="istekDragLeave(this)" ondrop="istekBurak(event, this, \'' + esc(ogrtId) + '\', \'' + gunKey + '\', \'' + slot.b + '\')" title="Boş saat — ders kartını ya da havuz isteğini bırakın">' +
-            '<span class="text-[11px] text-slate-300 select-none">+</span></td>';
+            ' ondragover="istekDragOver(event, this)" ondragleave="istekDragLeave(this)" ondrop="istekBurak(event, this, \'' + esc(ogrtId) + '\', \'' + gunKey + '\', \'' + slot.b + '\')" title="Boş saat — ders kartını ya da havuz isteğini bırakın" aria-label="Boş saat — ders kartını ya da havuz isteğini bırakın">' +
+            '<span class="ks-bos-arti text-[11px] text-slate-300 select-none" aria-hidden="true">+</span></td>';
         } else {
           html += '<td class="px-1.5 py-2 border-r border-slate-200"></td>';
         }
@@ -7688,13 +7718,12 @@ function gunlukTablo() {
     var ogrtId = t.id;
     html += '<tr class="border-b border-slate-200 bg-white">';
     html += '<td class="px-3 py-3 border-r border-slate-200 text-left">' +
-      '<div class="text-[12px] font-black text-slate-500 uppercase leading-tight">' + esc(t.ad) + '</div>' +
+      '<div class="ks-adsoyad text-left text-[12px] font-black text-slate-500 uppercase leading-tight" title="' + esc(t.ad) + '">' + adSoyadSatirlari(t.ad, "", "") + '</div>' +
       '<span class="inline-block mt-1 rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-400 uppercase tracking-wide">Boş</span></td>';
     SAAT_SLOTLARI.forEach(function (slot) {
       if (slot.mola) {
-        html += '<td class="px-1.5 py-2 border-r border-slate-200 bg-emerald-50/60">' +
-          '<div class="text-[11px] font-bold text-emerald-400">Mola</div>' +
-          '<div class="text-[11px] text-emerald-300">' + slot.b + '-' + slot.e + '</div></td>';
+        // KS-GRID-OKUNURLUK: Mola gövde hücresi boş nötr şerit (Boş satırları da aynı).
+        html += '<td class="ks-mola-td px-1.5 py-2 border-r border-slate-200" aria-hidden="true"></td>';
       } else {
         var kod = slot.no, key28 = dowIdx28 + "-" + kod;
         var dolu28 = DB.dersler.some(function (x) { return x.ogretmenId === ogrtId && x.tarih === gunKey && ksKodOf(x.saat) === kod && x.durum !== "iptal"; }) ||
@@ -7717,12 +7746,11 @@ function gunlukTablo() {
           html += cizelgeKilitAktifMi()
             ? '<td class="dnd-bos px-1.5 py-2 border-r border-slate-200" style="cursor:not-allowed"' +
             ' data-drop-ogrt="' + esc(ogrtId) + '" data-drop-gun="' + dowIdx28 + '" data-drop-saat="' + slot.b + '"' +
-            ' title="Çizelge kilitli — düzenlemek için kilidi açın">' +
-            '<span class="text-[11px] text-slate-300 select-none">+</span></td>'
+            ' title="Çizelge kilitli — düzenlemek için kilidi açın" aria-label="Boş saat — çizelge kilitli, düzenlemek için kilidi açın"></td>'
             : '<td class="dnd-bos px-1.5 py-2 border-r border-slate-200 transition-colors"' +
             ' data-drop-ogrt="' + esc(ogrtId) + '" data-drop-gun="' + dowIdx28 + '" data-drop-saat="' + slot.b + '"' +
-            ' ondragover="istekDragOver(event, this)" ondragleave="istekDragLeave(this)" ondrop="istekBurak(event, this, \'' + esc(ogrtId) + '\', \'' + gunKey + '\', \'' + slot.b + '\')" title="Boş saat — ders kartını ya da havuz isteğini bırakın">' +
-            '<span class="text-[11px] text-slate-300 select-none">+</span></td>';
+            ' ondragover="istekDragOver(event, this)" ondragleave="istekDragLeave(this)" ondrop="istekBurak(event, this, \'' + esc(ogrtId) + '\', \'' + gunKey + '\', \'' + slot.b + '\')" title="Boş saat — ders kartını ya da havuz isteğini bırakın" aria-label="Boş saat — ders kartını ya da havuz isteğini bırakın">' +
+            '<span class="ks-bos-arti text-[11px] text-slate-300 select-none" aria-hidden="true">+</span></td>';
         }
       }
     });

@@ -1,0 +1,35 @@
+adSoyadAyir: iki kelimeli ad → ad + soyad
+adSoyadAyir: çift ad → son kelime soyad (Mehmet Ali Kızılırmak)
+adSoyadAyir: tek kelimeli isim → soyad boş (ikinci satır açılmaz)
+adSoyadAyir: tireli soyisim tek kelime kalır (Ali Aydın-Öztürk)
+adSoyadAyir: görsel ad normalize (HAM 'KARDELEN SENA DİZMEN' → Kardelen Sena / Dizmen)
+ortak render: gunlukTablo ve haftalikOgrtTablo aynı birebirHucreHTML'i çağırır (tek kaynak)
+gunlukTablo: iki satır — ks-ad 'Kardelen Sena' üstte, ks-soyad 'Dizmen' altta
+haftalikOgrtTablo: aynı öğrenci hücresi günlükle BİREBİR aynı (üye bloğu)
+gunlukTablo: tek kelimeli isimde soyad spanı YOK (Ecrin tek satır)
+haftalikOgrtTablo: tek kelimeli isimde soyad spanı YOK (Ecrin tek satır)
+gunlukTablo: çift ad + uzun soyad iki satır (Mehmet Ali / Kızılırmak) + tam ad title'da
+haftalikOgrtTablo: çift ad + uzun soyad iki satır (Mehmet Ali / Kızılırmak)
+tireli soyisim tek soyad spanında (Aydın-Öztürk bölünmez)
+sınıf kodu kendi bloğunda ve ad/soyaddan sonra (ks-sinif; MEZUN SAY 3 uzun kod → ks-sinif-uzun)
+uzun sınıf kodu 1 kademe küçük (ks-sinif-uzun → 10px): 11SAYCAL uzun, 11 SAY 1 normal
+CSS: overflow-wrap:anywhere YALNIZ .ks-ad üzerinde (td geneli + sınıf kodu + soyad YOK)
+CSS: sınıf kodu ve chip nowrap + ellipsis (ortadan kırılmaz)
+CSS: ad en çok 2 satır (line-clamp) + soyad tek satır → en çok 3 satır
+CSS: ks-adsoyad sola hizalı (text-align: left) — günlük + haftalık aynı
+gunlukTablo: Mola gövde hücreleri boş nötr şerit (tbody'de Mola metni YOK; başlıkta Mola / 12:00 / 13:00 VAR)
+haftalikOgrtTablo: Mola gövde hücreleri boş nötr şerit (tbody'de Mola metni YOK; başlıkta Mola / 12:00 / 13:00 VAR)
+üç ızgara: Mola gövdesi boş (ks-mola-td; günlük + haftalık + bosGunTabloHTML kaynağı)
+CSS: Mola rengi nötr gri (açık + koyu tema), yeşil mola kuralı YOK
+gunlukTablo (kilit açık): boş hücrede ks-bos-arti + aria-hidden + aria-label + drop handler
+gunlukTablo (kilitli): boş hücrede + YOK, drop handler YOK, aria-label + title VAR
+haftalikOgrtTablo (kilit açık): boş hücrede ks-bos-arti + aria-hidden + aria-label + drop handler
+haftalikOgrtTablo (kilitli): boş hücrede + YOK, drop handler YOK, aria-label + title VAR
+CSS: boş hücre + varsayılan gizli, satır/alan hover'ında görünür, dokunmatikte (hover: none) görünür
+bosGunTabloHTML kaynağı: boş hücrede ks-bos-arti + aria-hidden + aria-label (kilit mekanizması yok → açık davranış)
+app.js: her '+' spanı ks-bos-arti + aria-hidden taşır (kilitli dalda çıplak '+' YOK)
+gunlukTablo öğretmen adı ve Boş satırlarında ad/soyad iki satır (ks-adsoyad + title tam ad)
+bosGunTabloHTML: öğretmen adı adSoyadHtml ile iki satır (kaynak; ortak birebirHucreHTML kullanmaz)
+gunlukTablo: kisaAdlik kısaltması hücrede UYGULANMAZ (tam soyad iki satır; kisaAdlik fonksiyonu KORUNDU)
+üç kopya (app.js + takip-sistem.js + index.html) byte-birebir ve güncel damga
+bu süit test.mjs'te tam 1 kez

@@ -9,18 +9,18 @@ eşikler tek yerde: MAX_SOYAD_HARF = 10 · MAX_AD_UZUNLUK = 22
 adHarfSayisi: boşluk/tire/kesme işareti sayılmaz, Türkçe harf TEK sayılır
 haftalık grup hücresi: ana + ek üyeler TAM ad ve sınıf AYNI hücrede
 haftalık grup hücresi: HER üye KENDİ satırında (5 üye → 5 satır)
-haftalık grup hücresi: uzun soyadlı üye 'Ahmet K.' görünür — tam soyadı GÖRÜNMEZ
+haftalık grup hücresi: uzun soyadlı üye iki satır (ad 'Ahmet' + soyad 'Kızılırmak' TAM; kısaltma YOK)
 haftalık grup hücresi: sınıfı BOŞ üye → hücrede sınıf metni YOK (yer tutucu YOK)
 haftalık grup hücresi: kaydı silinmiş üye hücreye YAZILMAZ (uydurma ad/sınıf YOK)
 haftalık TEKLİ hücre: sınıf VAR + tek kelimeli ad DEĞİŞMEZ
-günlük grup hücresi: TAM ad + sınıf AYNI hücrede + 'Ahmet K.' kısaltması
+günlük grup hücresi: ad/soyad iki satır (tam parçalar) + sınıf AYNI hücrede (kısaltma YOK)
 günlük grup hücresi = haftalık grup hücresi (üye satırları BİREBİR aynı)
 günlük TEKLİ hücre: sınıf VAR (tek öğrencili ders de sınıfı gösterir)
 ETKİ SINIRI: WhatsApp mesajı TAM ad (kısaltma sızmadı)
 ETKİ SINIRI: PNG/rapor kartı TAM ad (kısaltma sızmadı)
 ETKİ SINIRI: havuz chip'i TAM ad (kısaltma yok)
-nowrap kapsamı: havuz chip'i + hücre üye SARMALAYICISI sarma SERBEST · nowrap YALNIZ hücre SINIF spanında
-RİSK A dar hücre fixture (uzun ad + sınıf): sarmalayıcı nowrap YOK · AD spanı whitespace-normal break-words · SINIF spanı nowrap · truncate/overflow-hidden YOK
+nowrap kapsamı: havuz chip'i sarma SERBEST · hücrede sınıf kodu CSS nowrap/ellipsis (ad dışında anywhere YOK)
+RİSK A dar hücre fixture (uzun ad + sınıf): ks-adsoyad · ad spanı ks-ad · soyad spanı ks-soyad · sınıf kodu ks-sinif ayrı blok
 RİSK B hücre: sınıfı BOŞ üyede sınıf spanı HİÇ basılmaz (text-slate-400 spanı YOK)
 RİSK B havuz chip'i: sınıfı boş DB öğrencisi → 'Sınıf belirtilmemiş' (chip davranışı KORUNDU — DOKUNULMAZ)
-statik: ad/sınıf için İKİNCİ formatter YOK (kisaAdlik tek tanım · hücre birebirEtiketHTML · çizelge hücrelerinde ayrı üye satırı kalmadı)
+statik: ad/soyad/sınıf için TEK formatter (adSoyadAyir + adSoyadSatirlari · hücre birebirHucreHTML · ayrı üye satırı yok)

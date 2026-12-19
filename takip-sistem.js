@@ -5752,6 +5752,21 @@ window.__sysAnalizAra = function() {
       return '<span class="inline-flex rounded-md bg-amber-100 text-amber-800 text-[11px] font-bold px-1.5 py-0.5 border border-amber-200">' + escY(ad) + '</span>';
     }
 
+    /* KS-GRID-OKUNURLUK: boş gün ızgarasında öğretmen adı da "ad üstte / soyad altta" kuralına uyar.
+       app.js'teki adSoyadAyir ortak yardımcısı varsa o kullanılır; yoksa aynı son- kelime = soyad kuralı. */
+    function adSoyadParcala(ad) {
+      if (typeof window.adSoyadAyir === "function") return window.adSoyadAyir(ad);
+      var p = String(ad == null ? "" : ad).trim().split(/\s+/).filter(function (x) { return x; });
+      if (p.length < 2) return { ad: p.length ? p[0] : "", soyad: "" };
+      return { ad: p.slice(0, -1).join(" "), soyad: p[p.length - 1] };
+    }
+    function adSoyadHtml(ad, sinifEki) {
+      var ay = adSoyadParcala(ad);
+      return '<div class="ks-adsoyad text-left ' + sinifEki + '" title="' + escY(ad) + '">' +
+        '<span class="ks-ad">' + escY(ay.ad) + '</span>' +
+        (ay.soyad ? ' <span class="ks-soyad">' + escY(ay.soyad) + '</span>' : '') + '</div>';
+    }
+
     /* app.js'in günlük boş hücresiyle BİREBİR aynı drop-zone + tıklama ile form doldurma. */
     function bosHucre(ogrtId, tarih, slot, gi) {
       return '<td class="dnd-bos px-1.5 py-2 border-r border-slate-200 transition-colors"' +
@@ -5759,8 +5774,8 @@ window.__sysAnalizAra = function() {
         ' ondragover="istekDragOver(event, this)" ondragleave="istekDragLeave(this)"' +
         ' ondrop="istekBurak(event, this, \'' + escY(ogrtId) + '\', \'' + tarih + '\', \'' + slot.b + '\')"' +
         ' onclick="__bosGunHucreSec(\'' + escY(ogrtId) + '\', \'' + tarih + '\', \'' + slot.b + '\')"' +
-        ' title="Boş saat — tıklayın ya da ders kartını/havuz isteğini bırakın" style="cursor:pointer">' +
-        '<span class="text-[11px] text-slate-300 select-none">+</span></td>';
+        ' title="Boş saat — tıklayın ya da ders kartını/havuz isteğini bırakın" aria-label="Boş saat — tıklayın ya da ders kartını/havuz isteğini bırakın" style="cursor:pointer">' +
+        '<span class="ks-bos-arti text-[11px] text-slate-300 select-none" aria-hidden="true">+</span></td>';
     }
 
     /* KAPALI-OGRT-GIZLE: o gün Mola dışındaki TÜM slotları Kapalı (Pazar dahil) ve dersi/sınıf dersi yoksa true. */
@@ -5818,10 +5833,11 @@ window.__sysAnalizAra = function() {
         '<thead><tr class="border-b-2 border-slate-200">' +
           '<th class="px-3 py-2 border-r border-slate-200 bg-slate-50" style="min-width:120px"></th>';
 
+      /* KS-GRID-OKUNURLUK: Mola başlığı nötr gri (yeşil yalnız durum için); yapı korunur: Mola / 12:00 / 13:00 */
       slotlar.forEach(function (slot) {
-        var bg = slot.mola ? "bg-emerald-200" : "bg-slate-50";
-        var tx = slot.mola ? "text-emerald-700" : "text-slate-600";
-        var alt = slot.mola ? "text-emerald-500" : "text-slate-400";
+        var bg = slot.mola ? "ks-mola-th bg-slate-200" : "bg-slate-50";
+        var tx = slot.mola ? "text-slate-600" : "text-slate-600";
+        var alt = slot.mola ? "text-slate-500" : "text-slate-400";
         html += '<th class="px-2 py-2 border-r border-slate-200 ' + bg + '" style="min-width:72px">' +
           '<div class="text-[12px] font-black ' + tx + '">' + slot.no + '</div>' +
           '<div class="text-[11px] font-semibold ' + alt + '">' + slot.b + '</div>' +
@@ -5836,15 +5852,14 @@ window.__sysAnalizAra = function() {
         var kapali = Array.isArray(av.musait) ? av.musait : [];
         html += '<tr class="border-b border-slate-200 bg-white">' +
           '<td class="px-3 py-3 border-r border-slate-200 text-left">' +
-            '<div class="text-[12px] font-black text-slate-500 uppercase leading-tight">' + escY(t.ad) + '</div>' +
+            adSoyadHtml(t.ad, 'text-[12px] font-black text-slate-500 uppercase leading-tight') +
             '<span class="inline-block mt-1 rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-400 uppercase tracking-wide">Boş</span>' +
           '</td>';
 
         slotlar.forEach(function (slot) {
           if (slot.mola) {
-            html += '<td class="px-1.5 py-2 border-r border-slate-200 bg-emerald-50/60">' +
-              '<div class="text-[11px] font-bold text-emerald-400">Mola</div>' +
-              '<div class="text-[11px] text-emerald-300">' + slot.b + '-' + slot.e + '</div></td>';
+            /* KS-GRID-OKUNURLUK: Mola gövde hücresi BOŞ nötr şerit — metin her satırda tekrarlanmaz (bilgi başlıkta bir kez). */
+            html += '<td class="ks-mola-td px-1.5 py-2 border-r border-slate-200" aria-hidden="true"></td>';
             return;
           }
           var key = gi + "-" + slot.no;

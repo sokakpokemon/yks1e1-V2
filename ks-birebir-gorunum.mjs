@@ -75,11 +75,11 @@ function hucreIcerik(htmlStr) {
   /* birebirHucreHTML çıktısını td'den çıkar */
   const m = htmlStr.match(/<div class="rounded-lg border[^"]*"[^>]*>[\s\S]*?<\/div><\/td>/) || null;
   const blok = m ? m[0] : (htmlStr.match(/<div class="rounded-lg border[\s\S]*?title="[^"]*">[\s\S]*?<\/div><\/div><\/td>/) || [""])[0];
-  /* D35-AD-SINIF: hücre satırları artık havuz kartındaki birebirEtiketHTML ile üretilir
-     (ad 12px/600 spanı · konu 9px/500 · sınıf 10px/500 spanı). */
-  const ad = (blok.match(/text-\[12px\] font-semibold normal-case tracking-normal text-slate-800[^>]*>([^<]*)</) || [])[1] || "";
-  const konu = (blok.match(/text-\[11px\] text-slate-500[^>]*>([^<]*)</) || [])[1] || "";
-  const sinif = (blok.match(/text-\[11px\] font-medium text-slate-400[^>]*>([^<]*)</) || [])[1] || "";
+  /* KS-GRID-OKUNURLUK: hücre satırı = ks-adsoyad içinde ad (ks-ad) + soyad (ks-soyad) ayrı spanlar + sınıf kodu (ks-sinif).
+     Tam ad = ad + soyad spanlarının boşlukla birleşimi (title'da ham tam ad korunur). */
+  const ad = [...blok.matchAll(/<span class="ks-(?:ad|soyad)\b[^"]*">([^<]*)<\/span>/g)].map((m) => m[1]).join(" ").trim();
+  const konu = (blok.match(/class="ks-konu[^"]*"[^>]*>([^<]*)</) || [])[1] || "";
+  const sinif = (blok.match(/class="ks-sinif[^"]*"[^>]*>([^<]*)</) || [])[1] || "";
   return { ad, konu, sinif, blok };
 }
 
@@ -156,7 +156,7 @@ const uC = hucreIcerik(gunlukTablo());
 /* D35-AD-SINIF: eski→yeni ad + gerekçe — "uzun ad truncate + min-w-0 taşıyor" →
    "uzun ad + sınıf kırpmasız (break-words) + min-w-0 + havuz formatter'ı"; gerekçe: hücre artık
    havuz kartındaki birebirEtiketHTML'i kullanır — ad/sınıf truncate yerine break-words ile sarılır. */
-t("uzun ad + sınıf kırpmasız (break-words) + min-w-0 + havuz formatter'ı (D35)", (uC.blok.match(/break-words/g) || []).length >= 1 && uC.blok.includes("min-w-0") && uC.blok.includes("birebir-etiket"), "break-words=" + (uC.blok.match(/break-words/g) || []).length);
+t("uzun ad + sınıf iki satır düzeni: ks-adsoyad + min-w-0 + ks-ad (satır kırılabilir) + ks-sinif (ayrı blok)", uC.blok.includes("ks-adsoyad") && uC.blok.includes("min-w-0") && (uC.blok.match(/<span class="ks-ad /g) || []).length >= 1 && uC.blok.includes("ks-soyad") && uC.blok.includes("ks-sinif"), uC.blok.slice(0, 180));
 t("uzun ad title attr'da tam", uC.blok.includes('title="' + uzunOgr.ad + '"'));
 DB.dersler = DB.dersler.filter(l => l.id !== "ks-bgb-uzun-d");
 DB.ogrenciler = DB.ogrenciler.filter(o => o.id !== uzunOgr.id);
@@ -179,7 +179,7 @@ console.log("6) Korunan davranışlar:");
 /* D35-AD-SINIF: eski→yeni ad + gerekçe — "grup üye etiketleri yardımcısı yerinde" →
    "grup üyeleri hücre İÇİNDE tek formatter'dan"; gerekçe: ayrı virgüllü grupUyeEtiketleri satırı
    kaldırıldı; üyeler birebirHucreHTML hücresi içinde birebirEtiketHTML ile kendi satırında çizilir. */
-t("grup üyeleri hücre İÇİNDE tek formatter'dan (D35: ayrı grupUyeEtiketleri satırı kaldırıldı)", !gunlukBolge.includes("grupUyeEtiketleri(ders)") && !haftalikBolge.includes("grupUyeEtiketleri(ders)") && appKaynak.includes("birebirEtiketHTML(kisaAdlik(") && (appKaynak.match(/function birebirHucreHTML\(/g) || []).length === 1);
+t("grup üyeleri hücre İÇİNDE ortak ad/soyad yardımcısından (kisaAdlik hücrede UYGULANMAZ)", !gunlukBolge.includes("grupUyeEtiketleri(ders)") && !haftalikBolge.includes("grupUyeEtiketleri(ders)") && appKaynak.includes("adSoyadSatirlari(") && !appKaynak.includes("birebirEtiketHTML(kisaAdlik(") && (appKaynak.match(/function birebirHucreHTML\(/g) || []).length === 1);
 t("Ek Ders amber dalı (günlük) korunmuş", gunlukBolge.includes("bg-amber-50") && gunlukBolge.includes("Ek Ders"));
 t("Ek Ders amber dalı (haftalık) korunmuş", haftalikBolge.includes("bg-amber-100") && haftalikBolge.includes("Ek Ders"));
 /* SINIF-CHIP-ORTAK-YAMASI: rose chip markup'ı haftalık gövdeden ORTAK üreticiye (sinifChipHTML) taşındı;

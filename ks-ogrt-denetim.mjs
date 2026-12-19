@@ -122,10 +122,12 @@ const gunAdiOf = (gunNo) => ["Pazartesi","Salı","Çarşamba","Perşembe","Cuma"
 const fmtTRYerel = (k) => { const p = k.split("-"); return p[2] + "." + p[1] + "." + p[0]; };
 const rozetOf = (h) => { const m = h.match(/border-radius:99px">([^<]+)</); return m ? m[1] : null; };
 /* Öğretmenin ADI hücresi segmenti: ad hücresi işaretinden sonraki öğretmen satırına kadar */
+const AD_HUCRE_ISARET = 'uppercase leading-tight" title="';
 const adHucreSeg = (g, ad) => {
-  const bas = g.indexOf('uppercase leading-tight">' + ad + "</div>");
+  /* KS-GRID-OKUNURLUK: ad hücresi artık ks-adsoyad + title=tam ad; segment aynı işaretten (title) bulunur. */
+  const bas = g.indexOf(AD_HUCRE_ISARET + ad + '">');
   if (bas < 0) return "";
-  const sonraki = g.indexOf('uppercase leading-tight">', bas + 10);
+  const sonraki = g.indexOf(AD_HUCRE_ISARET, bas + 10);
   return g.slice(bas, sonraki < 0 ? g.length : sonraki);
 };
 

@@ -201,8 +201,8 @@ DB.dersler.push(kKaynak);
 let g = gunGorunum();
 const beklenenZone = '<td class="dnd-bos px-1.5 py-2 border-r border-slate-200 transition-colors"' +
   ' data-drop-ogrt="' + T.id + '" data-drop-gun="' + dowIdx(gunKey) + '" data-drop-saat="' + KOD1 + '"' +
-  ' ondragover="istekDragOver(event, this)" ondragleave="istekDragLeave(this)" ondrop="istekBurak(event, this, \'' + T.id + '\', \'' + gunKey + '\', \'' + KOD1 + '\')" title="Boş saat — ders kartını ya da havuz isteğini bırakın">' +
-  '<span class="text-[11px] text-slate-300 select-none">+</span></td>';
+  ' ondragover="istekDragOver(event, this)" ondragleave="istekDragLeave(this)" ondrop="istekBurak(event, this, \'' + T.id + '\', \'' + gunKey + '\', \'' + KOD1 + '\')" title="Boş saat — ders kartını ya da havuz isteğini bırakın" aria-label="Boş saat — ders kartını ya da havuz isteğini bırakın">' +
+  '<span class="ks-bos-arti text-[11px] text-slate-300 select-none" aria-hidden="true">+</span></td>';
 t("boş hücre drop-zone markup'ı birebir (dnd-bos + data-drop-ogrt/gun/saat + istekBurak)", g.includes(beklenenZone));
 t("satır öğretmen kimliği ogretmenId ile (data-drop-ogrt = T.id)", g.includes('data-drop-ogrt="' + T.id + '"'));
 t("hedef gün seçili güne sabit (data-drop-gun = " + dowIdx(gunKey) + ")", g.includes('data-drop-gun="' + dowIdx(gunKey) + '"'));
@@ -210,8 +210,10 @@ t("öğretmen satır adı hâlâ görünür (eski görünüm)", g.includes(T.ad)
 t("günlük tablo hâlâ 12 slot başlıklı (11 ders + Mola)", g.includes(">Mola<") && (g.slice(0, g.indexOf("</thead>")).match(/<\/th>/g) || []).length === 13);
 /* Mola hücresi: KESİNLİKLE drop-zone değil */
 t("Mola hücresi drop-zone DEĞİL (data-drop-saat=\"12:00\" yok)", !g.includes('data-drop-saat="12:00"'));
-t("Mola hücresi markup'ı birebir korundu (emerald)",
-  g.includes('<td class="px-1.5 py-2 border-r border-slate-200 bg-emerald-50"><div class="text-[11px] font-bold text-emerald-600">Mola</div>'));
+t("Mola gövde hücresi boş nötr şerit (metin yalnız başlıkta: Mola / 12:00 / 13:00)",
+  g.includes('<td class="ks-mola-td px-1.5 py-2 border-r border-slate-200" aria-hidden="true"></td>') &&
+  g.slice(0, g.indexOf("</thead>")).includes(">Mola<") && g.slice(0, g.indexOf("</thead>")).includes(">12:00<") &&
+  !g.slice(g.indexOf("<tbody>")).includes(">Mola<"));
 t("ksKodOf(\"12:00\") = '' (mola kısa kodda yok)", ksKodOf("12:00") === "");
 
 /* ---- 3) Draggable kaynak kuralı ---- */

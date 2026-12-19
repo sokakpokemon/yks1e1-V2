@@ -20,7 +20,7 @@ hedef gün seçili güne sabit (data-drop-gun = 0)
 öğretmen satır adı hâlâ görünür (eski görünüm)
 günlük tablo hâlâ 12 slot başlıklı (11 ders + Mola)
 Mola hücresi drop-zone DEĞİL (data-drop-saat="12:00" yok)
-Mola hücresi markup'ı birebir korundu (emerald)
+Mola gövde hücresi boş nötr şerit (metin yalnız başlıkta: Mola / 12:00 / 13:00)
 ksKodOf("12:00") = '' (mola kısa kodda yok)
 birebir ders hücresi draggable + dersDrag taşıyor
 birebir hücre içeriği değişmedi (tam ad)

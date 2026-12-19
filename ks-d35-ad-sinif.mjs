@@ -87,7 +87,7 @@ const gun = () => { ui.filtre = "gun"; ui.anchor = pzt; ui.gunSecim = pzt; ui.ha
 const tdAl = (h, anahtar) => { const i = h.indexOf(anahtar); if (i < 0) return ""; const b = h.lastIndexOf("<td", i); const e = h.indexOf("</td>", i); return h.slice(b, e < 0 ? h.length : e); };
 /* üye satırı = <div class="min-w-0" title="AD"> ... </div> (hücrenin dış kabuğu class="rounded-lg ... min-w-0" ile karışmaz).
    D35-RISK: sarmalayıcı nowrap TAŞIMAZ → AD serbest sarar; nowrap YALNIZ sınıf spanına basılır. */
-const uyeSatirlari = (h) => (h.match(/<div class="min-w-0" title="[^"]*">[\s\S]*?<\/div>/g) || []);
+const uyeSatirlari = (h) => (h.match(/<div class="ks-adsoyad min-w-0" title="[^"]*">[\s\S]*?<\/div>/g) || []);
 
 /* ================= A) kisaAdlik birimi ================= */
 t("kisaAdlik: 'Ahmet Kızılırmak' → 'Ahmet K.'", kisaAdlik("Ahmet Kızılırmak") === "Ahmet K.", kisaAdlik("Ahmet Kızılırmak"));
@@ -105,17 +105,17 @@ const gTD = tdAl(hHTML, "d35-grup");
 const aSinif = ana.sinif || "", eSinif = ek1.sinif || "";
 t("haftalık grup hücresi: ana + ek üyeler TAM ad ve sınıf AYNI hücrede", gTD.includes(gorselAd(ana.ad)) && gTD.includes(aSinif) && gTD.includes(gorselAd(ek1.ad)) && gTD.includes(eSinif) && gTD.includes(kisa.ad) && gTD.includes(kisa.sinif), gTD.slice(0, 160));
 t("haftalık grup hücresi: HER üye KENDİ satırında (5 üye → 5 satır)", uyeSatirlari(gTD).length === 5, "satır=" + uyeSatirlari(gTD).length);
-t("haftalık grup hücresi: uzun soyadlı üye 'Ahmet K.' görünür — tam soyadı GÖRÜNMEZ", gTD.includes("Ahmet K.") && !gTD.includes("Kızılırmak"), gTD.slice(0, 200));
+t("haftalık grup hücresi: uzun soyadlı üye iki satır (ad 'Ahmet' + soyad 'Kızılırmak' TAM; kısaltma YOK)", gTD.includes(">Ahmet</span>") && gTD.includes(">Kızılırmak</span>") && !gTD.includes("Ahmet K.") && gTD.includes('title="AHMET KIZILIRMAK"'), gTD.slice(0, 220));
 const bosSatir = uyeSatirlari(gTD).find((s) => s.includes(bosSinif.ad)) || "";
 t("haftalık grup hücresi: sınıfı BOŞ üye → hücrede sınıf metni YOK (yer tutucu YOK)", !!bosSatir && bosSatir.includes(bosSinif.ad) && !bosSatir.includes("Sınıf belirtilmemiş") && !bosSatir.includes(aSinif) && !bosSatir.includes(eSinif), bosSatir);
-t("haftalık grup hücresi: kaydı silinmiş üye hücreye YAZILMAZ (uydurma ad/sınıf YOK)", !gTD.includes(GHOST) && (gTD.match(/birebir-etiket/g) || []).length === 5, "etiket=" + (gTD.match(/birebir-etiket/g) || []).length);
+t("haftalık grup hücresi: kaydı silinmiş üye hücreye YAZILMAZ (uydurma ad/sınıf YOK)", !gTD.includes(GHOST) && (gTD.match(/ks-adsoyad min-w-0/g) || []).length === 5, "etiket=" + (gTD.match(/ks-adsoyad min-w-0/g) || []).length);
 const tTD = tdAl(hHTML, "d35-tekli");
 t("haftalık TEKLİ hücre: sınıf VAR + tek kelimeli ad DEĞİŞMEZ", tTD.includes(tek.ad) && !tTD.includes("Ecrin.") && tTD.includes(tek.sinif));
 
 /* ================= C) GÜNLÜK hücre (aynı davranış) ================= */
 const gHTML = gun();
 const gGunTD = tdAl(gHTML, "d35-grup");
-t("günlük grup hücresi: TAM ad + sınıf AYNI hücrede + 'Ahmet K.' kısaltması", gGunTD.includes(gorselAd(ana.ad)) && gGunTD.includes(aSinif) && gGunTD.includes(kisa.ad) && gGunTD.includes("Ahmet K.") && !gGunTD.includes("Kızılırmak"), gGunTD.slice(0, 160));
+t("günlük grup hücresi: ad/soyad iki satır (tam parçalar) + sınıf AYNI hücrede (kısaltma YOK)", gGunTD.includes(">Ayşe</span>") && gGunTD.includes(">Demir</span>") && gGunTD.includes(aSinif) && gGunTD.includes(">Ahmet</span>") && gGunTD.includes(">Kızılırmak</span>") && gGunTD.includes('title="Hasan Hüseyin Taşkın"') && !gGunTD.includes("Ahmet K."), gGunTD.slice(0, 160));
 t("günlük grup hücresi = haftalık grup hücresi (üye satırları BİREBİR aynı)", uyeSatirlari(gGunTD).length === 5 && JSON.stringify(uyeSatirlari(gGunTD)) === JSON.stringify(uyeSatirlari(gTD)));
 const tGunTD = tdAl(gHTML, "d35-tekli");
 t("günlük TEKLİ hücre: sınıf VAR (tek öğrencili ders de sınıfı gösterir)", tGunTD.includes(tek.ad) && tGunTD.includes(tek.sinif));
@@ -129,24 +129,26 @@ const pngHTML = reg["pngRapor"] ? reg["pngRapor"].innerHTML : "";
 t("ETKİ SINIRI: PNG/rapor kartı TAM ad (kısaltma sızmadı)", pngHTML.includes(uzun.ad) && !pngHTML.includes("Ahmet K."), pngHTML.length + " B");
 renderHavuz();
 const havuzHTML = reg["havuzBolum"] ? reg["havuzBolum"].innerHTML : "";
-t("ETKİ SINIRI: havuz chip'i TAM ad (kısaltma yok)", havuzHTML.includes(gorselAd(uzun.ad)) && !havuzHTML.includes("Ahmet K."));t("nowrap kapsamı: havuz chip'i + hücre üye SARMALAYICISI sarma SERBEST · nowrap YALNIZ hücre SINIF spanında",
+t("ETKİ SINIRI: havuz chip'i TAM ad (kısaltma yok)", havuzHTML.includes(gorselAd(uzun.ad)) && !havuzHTML.includes("Ahmet K."));t("nowrap kapsamı: havuz chip'i sarma SERBEST · hücrede sınıf kodu CSS nowrap/ellipsis (ad dışında anywhere YOK)",
   !havuzHTML.includes("whitespace-nowrap") &&
   (havuzHTML.match(/birebir-etiket/g) || []).length >= 1 &&
   !appKaynak.includes("text-slate-400 shrink-0 whitespace-nowrap") &&
   uyeSatirlari(gTD).length === 5 &&
-  uyeSatirlari(gTD).every((s) => !/^<div class="[^"]*whitespace-nowrap/.test(s)) &&
-  (function () { var sp = gTD.match(/<span class="text-\[11px\] font-medium text-slate-400 shrink-0[^"]*">/g) || []; return sp.length >= 4 && sp.every((x) => x.includes("whitespace-nowrap")); })(),
-  "havuz nowrap=" + havuzHTML.includes("whitespace-nowrap") + " · sarmalayıcı nowrap=" + uyeSatirlari(gTD).filter((s) => /^<div class="[^"]*whitespace-nowrap/.test(s)).length + "/" + uyeSatirlari(gTD).length);
+  (gTD.match(/class="ks-sinif/g) || []).length >= 4 &&
+  /table\.ks-gun-grid td \.ks-adsoyad \.ks-soyad \{[^}]*white-space:\s*nowrap[^}]*text-overflow:\s*ellipsis/.test(html) &&
+  /table\.ks-gun-grid td \.ks-adsoyad \.ks-sinif \{[^}]*white-space:\s*nowrap[^}]*text-overflow:\s*ellipsis/.test(html) &&
+  !html.includes("table.ks-gun-grid td { overflow-wrap: anywhere; }"),
+  "havuz nowrap=" + havuzHTML.includes("whitespace-nowrap") + " · üye=" + uyeSatirlari(gTD).length + " · ks-sinif=" + (gTD.match(/class="ks-sinif/g) || []).length);
 
-/* RİSK A fixture: DAR HÜCRE — kısaltılmamış uzun ad + sınıf; AD serbest sarar, SINIF kırılmaz, kırpma YOK. */
-const riskSatir = uyeSatirlari(gTD).find((s) => s.includes(kisa.ad)) || "";
-t("RİSK A dar hücre fixture (uzun ad + sınıf): sarmalayıcı nowrap YOK · AD spanı whitespace-normal break-words · SINIF spanı nowrap · truncate/overflow-hidden YOK",
+/* RİSK A fixture: DAR HÜCRE — uzun ad iki satır düzenine girer: ad üstte (kendi içinde sarar), soyad altta, sınıf kodu ayrı blok. */
+const riskSatir = uyeSatirlari(gTD).find((s) => s.includes('title="Hasan Hüseyin Taşkın"')) || "";
+t("RİSK A dar hücre fixture (uzun ad + sınıf): ks-adsoyad · ad spanı ks-ad · soyad spanı ks-soyad · sınıf kodu ks-sinif ayrı blok",
   !!riskSatir &&
-  riskSatir.startsWith('<div class="min-w-0" title=') &&
-  riskSatir.includes("text-[12px] font-semibold normal-case tracking-normal text-slate-800 whitespace-normal break-words") &&
-  riskSatir.includes('text-[11px] font-medium text-slate-400 shrink-0 whitespace-nowrap') &&
-  !riskSatir.includes("truncate") && !riskSatir.includes("overflow-hidden"),
-  riskSatir.slice(0, 220));
+  riskSatir.startsWith('<div class="ks-adsoyad min-w-0" title=') &&
+  riskSatir.includes('<span class="ks-ad text-[12px] font-semibold normal-case tracking-normal text-slate-800">Hasan Hüseyin</span>') &&
+  riskSatir.includes('<span class="ks-soyad text-[12px] font-semibold normal-case tracking-normal text-slate-800">Taşkın</span>') &&
+  riskSatir.includes('<span class="ks-sinif text-[11px] font-medium text-slate-500" title="11 SAY 1">11 SAY 1</span>'),
+  riskSatir.slice(0, 240));
 
 /* RİSK B: sınıfı BOŞ üye — HÜCREDE sınıf spanı HİÇ yok (yer tutucu YOK); havuz chip'inde davranış KORUNUR. */
 t("RİSK B hücre: sınıfı BOŞ üyede sınıf spanı HİÇ basılmaz (text-slate-400 spanı YOK)",
@@ -160,10 +162,13 @@ t("RİSK B havuz chip'i: sınıfı boş DB öğrencisi → 'Sınıf belirtilmemi
 
 /* ================= E) statik sözleşme ================= */
 const blok = (fn) => { const i = appKaynak.indexOf(fn); let j = appKaynak.indexOf("\nfunction ", i + 10); if (j === -1) j = appKaynak.length; return appKaynak.slice(i, j); };
-t("statik: ad/sınıf için İKİNCİ formatter YOK (kisaAdlik tek tanım · hücre birebirEtiketHTML · çizelge hücrelerinde ayrı üye satırı kalmadı)",
+t("statik: ad/soyad/sınıf için TEK formatter (adSoyadAyir + adSoyadSatirlari · hücre birebirHucreHTML · ayrı üye satırı yok)",
   (appKaynak.match(/function kisaAdlik\(/g) || []).length === 1 &&
   (appKaynak.match(/function birebirHucreHTML\(/g) || []).length === 1 &&
-  appKaynak.includes("birebirEtiketHTML(kisaAdlik(") &&
+  (appKaynak.match(/function adSoyadAyir\(/g) || []).length === 1 &&
+  (appKaynak.match(/function adSoyadSatirlari\(/g) || []).length === 1 &&
+  appKaynak.includes("adSoyadSatirlari(") &&
+  !appKaynak.includes("birebirEtiketHTML(kisaAdlik(") &&
   !appKaynak.includes('text-[11px] font-bold text-slate-800 leading-tight truncate') &&
   !blok("function haftalikOgrtTablo() {").includes("grupUyeEtiketleri(ders)") &&
   !blok("function gunlukTablo() {").includes("grupUyeEtiketleri(ders)") &&

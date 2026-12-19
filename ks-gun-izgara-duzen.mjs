@@ -97,9 +97,12 @@ t("CSS: koyu temada sticky zemin ve kenarlık (#16233a / #111c2e / #26364f)",
   html.includes('html[data-tema="koyu"] table.ks-gun-grid tbody td:first-child { background-color: #111c2e !important; border-right-color: #26364f !important; }'));
 t("CSS: ipucu varsayılan gizli, <=851px flex",
   /\.ks-yana-kaydir\s*\{[^}]*display:\s*none/.test(html) && /@media \(max-width: 851px\)\s*\{\s*\.ks-yana-kaydir\s*\{\s*display:\s*flex;\s*\}\s*\}/.test(html));
-t("CSS: hücre içi nowrap/truncate sarma — sınıf adı ve konu okunur",
-  html.includes("table.ks-gun-grid td .birebir-etiket span.whitespace-nowrap { white-space: normal; overflow-wrap: anywhere; }") &&
-  html.includes("table.ks-gun-grid td .truncate.whitespace-nowrap { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }"));
+t("CSS: hücre içi — ad/soyad dikey, sınıf kodu nowrap + ellipsis (ortadan kırılma YOK)",
+  html.includes("table.ks-gun-grid td .ks-adsoyad { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; text-align: left; }") &&
+  html.includes("table.ks-gun-grid td .ks-adsoyad .ks-ad { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; max-width: 100%; overflow: hidden; white-space: normal; overflow-wrap: anywhere; }") &&
+  html.includes("table.ks-gun-grid td .ks-adsoyad .ks-soyad { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }") &&
+  html.includes("table.ks-gun-grid td .truncate.whitespace-nowrap { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }") &&
+  !html.includes("td .birebir-etiket span.whitespace-nowrap") && !html.includes("table.ks-gun-grid td { overflow-wrap: anywhere; }"));
 
 ui.filtre = "hafta"; ui.anchor = P0; ui.gunSecim = ""; ui.haftalikOgrtId = T.id;
 const h = haftalikOgrtTablo();

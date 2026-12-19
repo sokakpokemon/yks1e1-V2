@@ -241,8 +241,8 @@ console.log("3) Drop-zone ve istek kartı akışı korundu:");
 h = haftaGorunum();
 const beklenenZone = '<td class="dnd-bos px-1.5 py-1.5 text-center border-l border-slate-100 transition-colors"' +
   ' data-drop-ogrt="' + T.id + '" data-drop-gun="0" data-drop-saat="' + KOD6 + '"' +
-  ' ondragover="istekDragOver(event, this)" ondragleave="istekDragLeave(this)" ondrop="istekBurak(event, this, \'' + T.id + '\', \'' + gelecekPzt + '\', \'' + KOD6 + '\')" title="Boş saat — havuzdan istek kartı sürükleyip bırakın">' +
-  '<span class="text-[11px] text-slate-300 select-none">+</span></td>';
+  ' ondragover="istekDragOver(event, this)" ondragleave="istekDragLeave(this)" ondrop="istekBurak(event, this, \'' + T.id + '\', \'' + gelecekPzt + '\', \'' + KOD6 + '\')" title="Boş saat — havuzdan istek kartı sürükleyip bırakın" aria-label="Boş saat — havuzdan istek kartı sürükleyip bırakın">' +
+  '<span class="ks-bos-arti text-[11px] text-slate-300 select-none" aria-hidden="true">+</span></td>';
 t("boş \"+\" drop-zone markup'ı birebir korundu (dnd-bos + data-* + istekBurak)", h.includes(beklenenZone));
 t("mola (12:00) için drop-zone YOK — KISA_KOD'da mola yok", !KISA_KOD.some(k => k.b === "12:00" || k.mola) && !h.includes('data-drop-saat="12:00"'));
 t("ksKodOf(\"12:00\") = '' (mola kısa kodda yok)", ksKodOf("12:00") === "");
