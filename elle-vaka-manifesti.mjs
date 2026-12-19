@@ -82,5 +82,6 @@ export const elleManifest = {
   "ks-yonetim-accordion.mjs": 57, /* YONETIM-ACCORDION + OGRENCI-SINIF-AYRIMI: 5 panel · Öğrenci paneli arama+sınıf filtresi+sayaç+boş durum+Temizle · Sınıf paneli program (33 → 48) */
   "ks-takip-bolum.mjs": 18, /* TAKIP-BOLUM: elle sayım (index başlık+sıra+hidden 4 · kaynak/gosterAlt 3 · varsayılan kapalı 1 · aç/kapat/hatırlama 5 · etiket eşlemesi 1 · takipSekmeAc 2 (+1 master toggle içerik assertion'ı) · app.js+kopya+kayıt 2 = 18) */
   "ks-grup-uyesi-gorunum.mjs": 22, /* GRUP-UYESI-GORUNUM: 22 assertion — 1 tekil + 5 grup dersi olan grup üyesi Zeynep için detay toplam/geçmiş/özet · liste sayacı (liste + arama) · Ders Planla arama · Rapor Merkezi Ders Listesi/Devamsızlık/CSV/Özel Rapor · Veli haftalık+aylık · Karne · Komut paleti · Risk Radarı · takip-sistem.js · üç kopya senkronu */
-  "ks-gun-izgara-duzen.mjs": 18 /* KS-GRID-DUZEN: elle sayım — boot 1 · gunlukTablo 5 · CSS 6 · haftalikOgrtTablo 2 · bosGunTabloHTML 1 · üç kopya 1 · damga/CSS 1 · süit kaydı 1 = 18 */
+  "ks-gun-izgara-duzen.mjs": 18, /* KS-GRID-DUZEN: elle sayım — boot 1 · gunlukTablo 5 · CSS 6 · haftalikOgrtTablo 2 · bosGunTabloHTML 1 · üç kopya 1 · damga/CSS 1 · süit kaydı 1 = 18 */
+  "ks-rp-ogrenci-combo.mjs": 24 /* RP-OGR-COMBO: elle sayım — boot 1 · markup 3 · arama 6 · seçim/temizleme 4 · AND/Temizle/CSV/diğer 4 · yazma/klavye/Esc/dış/olay/taşma 6 = 24 */
 };

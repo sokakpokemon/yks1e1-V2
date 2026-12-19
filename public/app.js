@@ -10354,6 +10354,8 @@ window.__karneAc = function (ogrId) {
   var RP = (window.__rpDurum = window.__rpDurum || {
     bolum: "liste",       /* liste | devamsizlik | numara */
     ogrenci: "",
+    ogrArama: "",         /* RP-OGR-COMBO: öğrenci arama metni */
+    ogrAcik: false,       /* RP-OGR-COMBO: açılır liste açık mı */
     ogretmen: "",
     durum: "yapilan",     /* yapilan (varsayılan) | yapildi | gelmedi | planlandi | tumu */
     bas: "",
@@ -10508,7 +10510,7 @@ window.__karneAc = function (ogrId) {
     return '<span class="inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-bold whitespace-nowrap ' + x[1] + '">' + x[0] + "</span>";
   }
 
-  function rpOzetKart(baslik, ikon, satirlar, bosMetin) {
+  function rpOzetKart(baslik, ikon, satirlar, bosMetin, anahtar) {
     var ic = satirlar.length
       ? satirlar.slice(0, 5).map(function (s, i) {
           return '<div class="flex items-center gap-2 py-1.5 border-b border-slate-50 last:border-0">' +
@@ -10518,7 +10520,7 @@ window.__karneAc = function (ogrId) {
             "</div>";
         }).join("")
       : '<p class="text-[11.5px] text-slate-400 py-2">' + bosMetin + "</p>";
-    return '<div class="rounded-2xl border border-slate-200 bg-white p-3.5">' +
+    return '<div' + (anahtar ? ' data-rp-stat="' + esc(anahtar) + '"' : '') + ' class="rounded-2xl border border-slate-200 bg-white p-3.5">' +
       '<div class="flex items-center gap-2 mb-2">' +
         '<span class="w-7 h-7 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center"><i class="' + ikon + ' text-[12px]"></i></span>' +
         '<div class="text-[11px] font-extrabold text-slate-700 uppercase tracking-wide">' + baslik + "</div>" +
@@ -10540,15 +10542,84 @@ window.__karneAc = function (ogrId) {
     }).join("") + "</div>";
   }
 
+  /* RP-OGR-COMBO: Rapor Merkezi › Ders Listesi öğrenci filtresi — aramalı seçici (combobox). */
+  var rpOgrAktif = -1;
+  function rpOgrEtiket(o) {
+    if (!o) return "";
+    var p = [];
+    if (o.numara) p.push(String(o.numara));
+    p.push(rpKisiAd(o));
+    if (o.sinif) p.push(String(o.sinif));
+    return p.join(" · ");
+  }
+  function rpOgrEslesir(o, arama) {
+    var ham = String(arama == null ? "" : arama).trim();
+    var q = trNormalize(ham);
+    if (!q) return true;
+    var ad = trNormalize([o && o.ad, o && o.soyad, o && o.adSoyad].filter(Boolean).join(" "));
+    if (ad.indexOf(q) >= 0) return true;
+    if (trNormalize(o && o.sinif).indexOf(q) >= 0) return true;
+    if (!/^[\d\s()+\-./]+$/.test(ham)) return false;
+    var qNum = numaraNorm(ham);
+    var oNum = numaraNorm(o && o.numara);
+    if (qNum && oNum && (/^\d+$/.test(qNum) ? oNum === qNum : oNum.indexOf(qNum) >= 0)) return true;
+    var qRakam = ham.replace(/\D/g, "");
+    if (qRakam) {
+      var hamTel = [o && o.tel, o && o.veliTel, o && o.anneTel, o && o.babaTel].map(function (x) { return String(x == null ? "" : x).replace(/\D/g, ""); });
+      if (hamTel.some(function (x) { return x.indexOf(qRakam) >= 0; })) return true;
+    }
+    var qTel = telNorm(ham);
+    return !!(qTel && ogrTelefonlari(o).some(function (t) { return t.indexOf(qTel) >= 0; }));
+  }
+  function rpOgrSonuclar(arama) {
+    return (DB.ogrenciler || []).filter(function (o) { return o && rpOgrEslesir(o, arama); })
+      .sort(function (a, b) { return rpKisiAd(a).localeCompare(rpKisiAd(b), "tr"); });
+  }
+  function rpOgrSonucHTML(arama, aktif) {
+    function satir(id, etiket, idx) {
+      var secili = !!id && id === RP.ogrenci;
+      var aktifMi = idx === aktif;
+      return '<button type="button" role="option" aria-selected="' + (aktifMi ? "true" : "false") + '" data-rp-ogr-secim="1" data-rp-ogr-idx="' + idx + '" data-rp-ogr-id="' + esc(id) + '" onclick="window.__rpOgrSec(this.dataset.rpOgrId || \'\')" class="rp-ogr-secim w-full min-w-0 text-left px-2.5 py-2 text-[12px] font-semibold rounded-lg hover:bg-teal-50/70 focus:outline-none focus:bg-teal-50/70 flex items-start gap-2 whitespace-normal break-words' + (aktifMi ? " bg-teal-50" : "") + '">' +
+        '<span class="flex-1 min-w-0 whitespace-normal break-words leading-snug text-slate-700">' + esc(etiket) + "</span>" +
+        (secili ? '<i class="fa-solid fa-check text-[10px] text-teal-600 mt-1 shrink-0"></i>' : "") + "</button>";
+    }
+    var sonuc = rpOgrSonuclar(arama);
+    var html = satir("", "Tüm öğrenciler", 0);
+    if (sonuc.length) {
+      html += '<div class="my-1 border-t border-slate-100"></div>';
+      sonuc.forEach(function (o, i) { html += satir(o.id, rpOgrEtiket(o), i + 1); });
+    } else {
+      html += '<div class="px-3 py-2 text-[12px] font-medium text-slate-400">Eşleşen öğrenci yok</div>';
+    }
+    return html;
+  }
+  function rpOgrAktifGuncelle() {
+    var liste = document.getElementById("rpOgrListe");
+    if (!liste || typeof liste.querySelectorAll !== "function") return;
+    var opts = liste.querySelectorAll("[data-rp-ogr-secim]");
+    for (var i = 0; i < opts.length; i++) {
+      var sec = i === rpOgrAktif;
+      if (opts[i].classList) opts[i].classList.toggle("bg-teal-50", sec);
+      if (opts[i].setAttribute) opts[i].setAttribute("aria-selected", sec ? "true" : "false");
+      if (sec && typeof opts[i].scrollIntoView === "function") { try { opts[i].scrollIntoView({ block: "nearest" }); } catch (e) {} }
+    }
+  }
+
   function rpListeHTML() {
     var v = rpListeVerisi();
     var liste = v.liste, m = v.m;
     var ogrenciler = (DB.ogrenciler || []).slice().sort(function (a, b) { return rpKisiAd(a).localeCompare(rpKisiAd(b), "tr"); });
     var ogretmenler = (DB.ogretmenler || []).slice().sort(function (a, b) { return rpKisiAd(a).localeCompare(rpKisiAd(b), "tr"); });
 
-    var ogrOpt = '<option value="">Tüm öğrenciler</option>' + ogrenciler.map(function (o) {
-      return '<option value="' + esc(o.id) + '"' + (o.id === RP.ogrenci ? " selected" : "") + ">" + esc(rpKisiAd(o)) + "</option>";
-    }).join("");
+    var seciliOgr = RP.ogrenci ? ogrenciler.filter(function (o) { return o.id === RP.ogrenci; })[0] : null;
+    var ogrInputDeger = seciliOgr ? rpKisiAd(seciliOgr) : (RP.ogrArama || "");
+    var ogrAcik = !!RP.ogrAcik;
+    var ogrListeArama = seciliOgr && !RP.ogrArama ? "" : (RP.ogrArama || "");
+    var ogrCombo = '<div id="rpOgrCombo" class="relative">' +
+      '<input id="rpOgrArama" type="text" role="combobox" aria-autocomplete="list" aria-expanded="' + (ogrAcik ? "true" : "false") + '" aria-controls="rpOgrListe" aria-label="Öğrenci ara" autocomplete="off" value="' + esc(ogrInputDeger) + '" title="' + esc(ogrInputDeger || "Ad, numara, sınıf veya telefon ile ara") + '" placeholder="Öğrenci ara..." oninput="window.__rpOgrAra(this.value)" onfocus="window.__rpOgrAc()" onclick="window.__rpOgrAc()" onkeydown="window.__rpOgrTus(event)" class="' + SECIM_SINIF + ' pr-8" />' +
+      '<button type="button" id="rpOgrTemizleBtn" aria-label="Öğrenci seçimini temizle" title="Temizle" onclick="window.__rpOgrTemizle()" class="' + ((ogrInputDeger || RP.ogrenci) ? "" : "hidden ") + 'absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-colors"><i class="fa-solid fa-xmark text-[11px]"></i></button>' +
+      '<div id="rpOgrListe" role="listbox" aria-label="Öğrenci sonuçları" class="' + (ogrAcik ? "" : "hidden ") + 'absolute z-50 left-0 right-0 top-full mt-1 max-h-64 overflow-y-auto overflow-x-hidden rounded-xl border border-slate-200 bg-white shadow-xl p-1">' + rpOgrSonucHTML(ogrListeArama, rpOgrAktif) + "</div>" +
+      "</div>";
     var ogrtOpt = '<option value="">Tüm öğretmenler</option>' + ogretmenler.map(function (t) {
       return '<option value="' + esc(t.id) + '"' + (t.id === RP.ogretmen ? " selected" : "") + ">" + esc(rpKisiAd(t)) + "</option>";
     }).join("");
@@ -10563,7 +10634,7 @@ window.__karneAc = function (ogrId) {
     }).join("");
 
     var filtreler = '<div class="grid grid-cols-2 lg:grid-cols-6 gap-2 mb-3">' +
-      '<div><label class="' + BASLIK_SINIF + '" for="rpOgr">Öğrenci</label><select id="rpOgr" onchange="window.__rpFiltre(\'ogrenci\',this.value)" class="' + SECIM_SINIF + '">' + ogrOpt + "</select></div>" +
+      '<div><label class="' + BASLIK_SINIF + '" for="rpOgrArama">Öğrenci</label>' + ogrCombo + "</div>" +
       rpSinifSecHTML() +
       '<div><label class="' + BASLIK_SINIF + '" for="rpOgrt">Öğretmen</label><select id="rpOgrt" onchange="window.__rpFiltre(\'ogretmen\',this.value)" class="' + SECIM_SINIF + '">' + ogrtOpt + "</select></div>" +
       '<div><label class="' + BASLIK_SINIF + '" for="rpDurum">Durum</label><select id="rpDurum" onchange="window.__rpFiltre(\'durum\',this.value)" class="' + SECIM_SINIF + '">' + durumOpt + "</select></div>" +
@@ -10574,8 +10645,8 @@ window.__karneAc = function (ogrId) {
     var ogretmenStat = rpToplam(liste, function (l) { return l.ogretmenId || (l.ogretmenAd ? "ad:" + l.ogretmenAd : ""); }, rpOgretmenAd, m);
     var ogrenciStat = rpOgrenciStat(liste, m);
     var kartlar = '<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 mb-3">' +
-      rpOzetKart("Öğretmen İstatistiği", "fa-solid fa-chalkboard-user", ogretmenStat, "Bu filtrede ders kaydı yok.") +
-      rpOzetKart("Öğrenci İstatistiği", "fa-solid fa-user-graduate", ogrenciStat, "Bu filtrede ders kaydı yok.") +
+      rpOzetKart("Öğretmen İstatistiği", "fa-solid fa-chalkboard-user", ogretmenStat, "Bu filtrede ders kaydı yok.", "ogretmen") +
+      rpOzetKart("Öğrenci İstatistiği", "fa-solid fa-user-graduate", ogrenciStat, "Bu filtrede ders kaydı yok.", "ogrenci") +
       "</div>";
 
     var satirlar = liste.map(function (l) {
@@ -10934,6 +11005,7 @@ window.__karneAc = function (ogrId) {
   };
   window.__rpFiltre = function (k, v) {
     if (["ogrenci", "ogretmen", "durum", "bas", "bit", "sinif"].indexOf(k) < 0) return;
+    if (k === "ogrenci") { RP.ogrArama = ""; RP.ogrAcik = false; rpOgrAktif = -1; }
     /* U7c: tarih aralığı doğrulaması — başlangıç bitişten sonra olamaz.
        Geçersiz aralıkta değer UYGULANMAZ; kullanıcı toast ile uyarılır ve
        alanlar eski (geçerli) değerine döndürülür. */
@@ -10956,8 +11028,105 @@ window.__karneAc = function (ogrId) {
   };
   window.__rpTemizle = function () {
     RP.ogrenci = ""; RP.ogretmen = ""; RP.durum = "yapilan"; RP.bas = ""; RP.bit = ""; RP.sinif = "";
+    RP.ogrArama = ""; RP.ogrAcik = false; rpOgrAktif = -1;
     rpCiz();
   };
+  /* RP-OGR-COMBO: arama + seçim + temizleme + klavye olayları. */
+  window.__rpOgrAc = function () {
+    var inp = document.getElementById("rpOgrArama");
+    var liste = document.getElementById("rpOgrListe");
+    if (!inp || !liste) return;
+    if (!liste.classList.contains("hidden")) return;
+    var q = String(inp.value || "");
+    var sec = RP.ogrenci ? (DB.ogrenciler || []).filter(function (o) { return o && o.id === RP.ogrenci; })[0] : null;
+    if (sec && trNormalize(q) === trNormalize(rpKisiAd(sec))) {
+      q = "";
+      if (typeof inp.select === "function") { try { inp.select(); } catch (e) {} }
+    }
+    rpOgrAktif = -1;
+    liste.innerHTML = rpOgrSonucHTML(q, rpOgrAktif);
+    liste.classList.remove("hidden");
+    RP.ogrAcik = true;
+    if (inp.setAttribute) inp.setAttribute("aria-expanded", "true");
+  };
+  window.__rpOgrKapat = function () {
+    RP.ogrAcik = false;
+    var liste = document.getElementById("rpOgrListe");
+    if (liste) liste.classList.add("hidden");
+    var inp = document.getElementById("rpOgrArama");
+    if (inp && inp.setAttribute) inp.setAttribute("aria-expanded", "false");
+  };
+  window.__rpOgrAra = function (v) {
+    var deger = v == null ? "" : String(v);
+    RP.ogrArama = deger;
+    RP.ogrAcik = true;
+    if (RP.ogrenci) {
+      var sec = (DB.ogrenciler || []).filter(function (o) { return o && o.id === RP.ogrenci; })[0];
+      if (!sec || trNormalize(deger) !== trNormalize(rpKisiAd(sec))) {
+        RP.ogrenci = "";
+        rpOgrAktif = rpOgrSonuclar(deger).length ? 1 : 0;
+        rpCiz();
+        var yeniInp = document.getElementById("rpOgrArama");
+        if (yeniInp) {
+          if (typeof yeniInp.focus === "function") { try { yeniInp.focus(); } catch (e) {} }
+          if (typeof yeniInp.setSelectionRange === "function") { try { var n = String(yeniInp.value || "").length; yeniInp.setSelectionRange(n, n); } catch (e2) {} }
+        }
+        return;
+      }
+    }
+    var inp = document.getElementById("rpOgrArama");
+    var liste = document.getElementById("rpOgrListe");
+    var btn = document.getElementById("rpOgrTemizleBtn");
+    if (btn && btn.classList) btn.classList.toggle("hidden", !deger);
+    if (liste) {
+      rpOgrAktif = rpOgrSonuclar(deger).length ? 1 : 0;
+      liste.innerHTML = rpOgrSonucHTML(deger, rpOgrAktif);
+      liste.classList.remove("hidden");
+    }
+    if (inp && inp.setAttribute) inp.setAttribute("aria-expanded", "true");
+  };
+  window.__rpOgrSec = function (id) {
+    var yeni = String(id == null ? "" : id);
+    if (yeni && !(DB.ogrenciler || []).some(function (o) { return o && o.id === yeni; })) return;
+    window.__rpFiltre("ogrenci", yeni);
+  };
+  window.__rpOgrTemizle = function () {
+    RP.ogrenci = ""; RP.ogrArama = ""; RP.ogrAcik = false; rpOgrAktif = -1;
+    rpCiz();
+  };
+  window.__rpOgrTus = function (ev) {
+    var k = ev && ev.key;
+    var liste = document.getElementById("rpOgrListe");
+    if (!liste) return;
+    var acik = !liste.classList.contains("hidden");
+    if (k === "ArrowDown" || k === "ArrowUp") {
+      if (!acik) { window.__rpOgrAc(); acik = true; }
+      if (ev && ev.preventDefault) ev.preventDefault();
+      var opts = typeof liste.querySelectorAll === "function" ? liste.querySelectorAll("[data-rp-ogr-secim]") : [];
+      if (!opts.length) return;
+      if (rpOgrAktif < 0) rpOgrAktif = k === "ArrowDown" ? (opts.length > 1 ? 1 : 0) : 0;
+      else rpOgrAktif = k === "ArrowDown" ? Math.min(opts.length - 1, rpOgrAktif + 1) : Math.max(0, rpOgrAktif - 1);
+      rpOgrAktifGuncelle();
+    } else if (k === "Enter") {
+      if (!acik) return;
+      if (ev && ev.preventDefault) ev.preventDefault();
+      var opts2 = typeof liste.querySelectorAll === "function" ? liste.querySelectorAll("[data-rp-ogr-secim]") : [];
+      if (rpOgrAktif < 0 || rpOgrAktif >= opts2.length) return;
+      window.__rpOgrSec(opts2[rpOgrAktif].getAttribute("data-rp-ogr-id") || "");
+    } else if (k === "Escape") {
+      if (acik) { if (ev && ev.preventDefault) ev.preventDefault(); window.__rpOgrKapat(); }
+    } else if (k === "Tab") {
+      if (acik) window.__rpOgrKapat();
+    }
+  };
+  /* Dışarı tıklayınca açılır listeyi kapat. */
+  document.addEventListener("click", function (e) {
+    var kutu = document.getElementById("rpOgrCombo");
+    var liste = document.getElementById("rpOgrListe");
+    if (!kutu || !liste || liste.classList.contains("hidden")) return;
+    if (e && e.target && typeof kutu.contains === "function" && kutu.contains(e.target)) return;
+    window.__rpOgrKapat();
+  });
   /* O anki filtrelere uyan satırları CSV olarak indirir (ekrandaki liste ile aynı kaynak:
      rpListeVerisi). Mevcut CSV altyapısı kullanılır: UTF-8 BOM + CSV_SEP (Excel TR). */
   window.__rpCsvIndir = function () {

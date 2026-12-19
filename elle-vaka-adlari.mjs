@@ -3565,5 +3565,31 @@ export const elleVakaAdlari = {
       "üç kopya: app.js, takip-sistem.js, index.html byte-birebir",
       "üç index.html: KS-GRID-DUZEN CSS bloğu ve güncel ?v= damgaları",
       "ks-gun-izgara-duzen.mjs test.mjs'te tam 1 kez"
+   ],
+   "ks-rp-ogrenci-combo.mjs": [
+      "boot hatasız (app.js + combobox yüzeyi)",
+      "eski <select id=\"rpOgr\"> kalktı; combobox input + label bağlı",
+      "açılır liste başlangıçta gizli: relative kutu + absolute listbox + Tüm öğrenciler + × butonu",
+      "liste etiketi kısa bilgi: numarasız 'ad · sınıf', numaralı 'numara · ad · sınıf'",
+      "ad+soyad araması trNormalize + küçük harf (ayse · ZEYNEP CELIK · ahmet yildiz)",
+      "numara araması numaraNorm sayısal normal (001 → 1 · 000123 → 123 · 002 → 2)",
+      "sınıf araması (11ea1 → iki öğrenci · 12-b → Ayşe)",
+      "telefon araması telNorm (yerel · +90 · veli telefonu)",
+      "eşleşme yok: 'Eşleşen öğrenci yok' + Tüm öğrenciler korunur",
+      "boş arama tüm öğrencileri listeler (Tüm öğrenciler + 4 öğrenci = 5 seçenek)",
+      "öğrenci seçimi: filtre uygulanır, liste kapanır, input seçili adı gösterir (2 kayıt · 2 satır)",
+      "seçili öğrenci listede işaretli (check) ve × butonu görünür",
+      "'Tüm öğrenciler' seçimi (id='') filtreyi kaldırır: 4 kayıt · input boş · × gizli",
+      "× / __rpOgrTemizle seçimi ve aramayı sıfırlar: 4 kayıt · input boş · liste kapalı",
+      "seçili öğrenci + diğer filtreler AND (Ahmet + 12-B → 0 kayıt · + 11EA1 → 1 kayıt)",
+      "Filtreleri Temizle tüm filtreleri + combobox durumunu sıfırlar",
+      "CSV İndir seçili öğrenci filtresiyle aynı çıktı (başlık + 2 Mehmet satırı; Ahmet/Ayşe yok)",
+      "Sınıf/Öğretmen/Durum/Başlangıç/Bitiş filtreleri dropdown/input olarak korunur (öğrenci hariç)",
+      "seçiliyken yazınca eski filtre kalkar, liste yeni aramaya göre açılır (Ayşe)",
+      "klavye: ArrowDown/ArrowUp sonuçlar arasında gezinir, Enter seçili öğrenciyi seçer",
+      "klavye: Esc ve dışarı tıklama açılır listeyi kapatır",
+      "olay bağlantıları: input oninput/onfocus/onkeydown · satır onclick seçim · × temizleme · dış tıklama",
+      "mobil taşma koruması: liste absolute left-0 right-0 + max-h-64 + overflow-x-hidden + satır break-words",
+      "üç kopya app.js RP-OGR-COMBO içerir + test.mjs'te tam 1 kez"
    ]
 };
