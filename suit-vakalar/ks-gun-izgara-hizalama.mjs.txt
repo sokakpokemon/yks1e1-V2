@@ -25,8 +25,8 @@ butonlar klavye erişilebilir: type=button + aria-label (kaynak)
 izgaraDosyaAdi: yks-izgara-<tarih>.png
 PNG: hedef kart (kaydırma kabı açılır, scroll sıfır, width = scrollWidth, açık zemin #ffffff, ignoreElements + onclone)
 PNG: üretim sonrası kaydırma kabı eski haline döner (maxHeight/overflow/scroll)
-PNG hedefi: aksiyon çubuğu + kilit açıklaması + yana kaydırma ipucu işaretli, lejant ve tablo işaretsiz (üç ızgara)
-PNG ignoreElements: aksiyon çubuğu + kilit açıklaması + ipucu dışlanır; lejant ve tablo dahil edilir
+PNG hedefi: aksiyon çubuğu + kilit açıklaması + yana kaydırma ipucu + kaydırma gölgesi işaretli, lejant ve tablo işaretsiz (üç ızgara)
+PNG ignoreElements: aksiyon çubuğu + kilit açıklaması + ipucu + kaydırma gölgesi dışlanır; lejant ve tablo dahil edilir
 PNG onclone: klonda dışlanan düğümler kaldırılır + kart yakalama genişliğine açılır (kenarlık kırpılmaz)
 Kopyala: PNG panoya yazılır (Clipboard API) + toast "Görsel panoya kopyalandı"
 Kopyala yedeği: Clipboard API yokken execCommand("copy") + toast başarı

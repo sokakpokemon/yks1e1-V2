@@ -4,6 +4,7 @@ adSoyadAyir: tek kelimeli isim → soyad boş (ikinci satır açılmaz)
 adSoyadAyir: tireli soyisim tek kelime kalır (Ali Aydın-Öztürk)
 adSoyadAyir: görsel ad normalize (HAM 'KARDELEN SENA DİZMEN' → Kardelen Sena / Dizmen)
 ortak render: gunlukTablo ve haftalikOgrtTablo aynı birebirHucreHTML'i çağırır (tek kaynak)
+birebir hücre title: 'Dolu — bu hücreye bırakılamaz' (günlük + haftalık aynı; eski 'Dolu — kilitli' yok)
 gunlukTablo: iki satır — ks-ad 'Kardelen Sena' üstte, ks-soyad 'Dizmen' altta
 haftalikOgrtTablo: aynı öğrenci hücresi günlükle BİREBİR aynı (üye bloğu)
 gunlukTablo: tek kelimeli isimde soyad spanı YOK (Ecrin tek satır)

@@ -228,7 +228,7 @@ g = gunGorunum();
 const satirT = g.split("<tr").find(r => r.includes(T.ad)) || "";
 const kBirebirBlok = tdBlok(satirT, 'title="Dolu');
 t("birebir ders hücresi draggable + dersDrag taşıyor",
-  kBirebirBlok.includes('<td class="px-1.5 py-2 border-r border-slate-200 hover:bg-blue-50 transition-colors" draggable="true" style="cursor:grab" ondragstart="dersDrag(event, \'' + kBir.id + '\'); this.style.opacity=\'0.45\'" ondragend="dersDropHedef=null; this.style.opacity=\'\'">'), kBirebirBlok.slice(0, 260));
+  kBirebirBlok.includes('<td class="px-1.5 py-2 border-r border-slate-200" draggable="true" style="cursor:grab" ondragstart="dersDrag(event, \'' + kBir.id + '\'); this.style.opacity=\'0.45\'" ondragend="dersDropHedef=null; this.style.opacity=\'\'">'), kBirebirBlok.slice(0, 260));
 t("birebir hücre içeriği değişmedi (tam ad)", satirT.includes('title="' + O1.ad + '"'));
 /* DÖNGÜ-26 → D35-AD-SINIF: eski→yeni ad + gerekçe — marker "text-[8.5px] text-slate-400 mt-0.5" (baş harf)
    → "title=\"Grup üyeleri\"" (ayrı tam ad satırı) → GRUP DERSİNİN dersDrag id'si;

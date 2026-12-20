@@ -13,6 +13,11 @@ CSS: hücre içi — ad/soyad dikey + ortada, sınıf kodu nowrap + ellipsis (or
 haftalikOgrtTablo: ks-gun-grid ks-hafta-grid + min-width:800px + colgroup 13 + ipucu
 haftalikOgrtTablo: th 13 ve sıra 1,2,3,4,Mola,5..11 korunur
 bosGunTabloHTML: aynı sabit düzen + colgroup + ipucu + min-width:800px
+üç ızgarada thead th scope=col + gizli caption (sr-only, ekran okuyucuya açık)
+kaydırma gölgesi: sağ kenarda gölge öğesi (aria-hidden, yakalama dışı) üç ızgarada; CSS yalnız sağ
+yana kaydırma ipucu ilk kullanıcı yatay kaydırmasında gizlenir; programatik kaydırmada gizlenmez
+günlük birebir td'de hover:bg-blue-50 yok; açık tema satır hover var; koyu tema hover korunur
+kart içi butonlarda :focus-visible halkası (2px teal, outline-offset 2px)
 üç kopya: app.js, takip-sistem.js, index.html byte-birebir
 üç index.html: KS-GRID-DUZEN CSS bloğu ve güncel ?v= damgaları
 ks-gun-izgara-duzen.mjs test.mjs'te tam 1 kez

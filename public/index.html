@@ -98,6 +98,10 @@
   @media (hover: none) { table.ks-gun-grid td.dnd-bos .ks-bos-arti { opacity: 1; } }
   .ks-yana-kaydir { display: none; align-items: center; gap: 6px; padding: 8px 14px 0; font-size: 11px; font-weight: 700; color: #0f766e; }
   @media (max-width: 851px) { .ks-yana-kaydir { display: flex; } }
+  .ks-yana-kaydir.ks-ipucu-gizli { display: none !important; }
+  /* KS-GRID-DUZEN: açık temada hafif satır hover'ı (koyu tema kuralları aşağıda korunur). */
+  table.ks-gun-grid tbody tr:hover { background-color: #f1f5f9 !important; }
+  table.ks-gun-grid tbody tr:hover td:first-child { background-color: #f1f5f9; }
   html[data-tema="koyu"] table.ks-gun-grid thead th { background-color: #16233a !important; border-right-color: #26364f !important; }
   html[data-tema="koyu"] table.ks-gun-grid thead th.ks-mola-th { background-color: #1e293b !important; border-right-color: #26364f !important; }
   html[data-tema="koyu"] table.ks-gun-grid tbody td.ks-mola-td { background-color: #16233a !important; border-right-color: #26364f !important; }
@@ -112,6 +116,18 @@
   /* KS-GRID-HIZALA: hücre içi içerik yatay+dikey ortada; padding azaltıldı (6/4 → 4/3 başlık, 3/2 gövde).
      Sticky thead: .ks-tablo-kaydir dikey kaydırma kabı + thead th top:0 (z-index 3, ilk kolon 4). */
   .ks-tablo-kaydir { max-height: 70vh; overflow: auto; -webkit-overflow-scrolling: touch; }
+  /* KS-GRID-DUZEN: sağ kenarda ince kaydırma gölgesi (sticky ilk kolon sol gölgeyi kapatır). */
+  .ks-tablo-kaydir-sar { position: relative; }
+  .ks-tablo-kaydir-golge { position: absolute; top: 0; right: 0; bottom: 0; width: 12px; pointer-events: none; z-index: 1; background: linear-gradient(to left, rgba(15, 23, 42, 0.10), rgba(15, 23, 42, 0)); }
+  html[data-tema="koyu"] .ks-tablo-kaydir-golge { background: linear-gradient(to left, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0)); }
+  /* KS-GRID-HIZALA: ekran okuyucuya açık, görsel olarak gizli metin. */
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  /* KS-GRID-HIZALA: kart içi butonlar için belirgin klavye odak halkası (2px teal, offset 2px). */
+  [data-cizelge-kilit-btn]:focus-visible,
+  [data-izgara-kopyala]:focus-visible,
+  [data-izgara-indir]:focus-visible,
+  .ks-lejant-btn:focus-visible,
+  .ks-gunluk-kart-btn:focus-visible { outline: 2px solid #14b8a6; outline-offset: 2px; }
   .ks-gun-tarih { margin-top: 1px; line-height: 1.15; }
   .ks-gun-adi { line-height: 1.2; }
   .ks-izgara-altbilgi { background-color: #ffffff; }
@@ -739,7 +755,7 @@
 <!-- ============ BİLDİRİM ============ -->
 <div id="toastAlan" role="status" aria-live="polite" aria-atomic="true" class="no-print fixed bottom-5 right-5 z-[60] flex flex-col gap-2 items-end"></div>
 
-<script src="app.js?v=15c88ebf877fefc7"></script>
+<script src="app.js?v=d80d2e05361d74b4"></script>
 
 <script>
 /* ============ TAKİP SEKME DESTEĞİ — SINIF BAZLI YOKLAMA (eklendi — mevcut fonksiyonlara dokunmaz) ============ */
@@ -2429,7 +2445,7 @@
   });
 })();
 </script>
-<script src="takip-sistem.js?v=6981700434c10c0b"></script>
+<script src="takip-sistem.js?v=adaee6e3b69432a0"></script>
 <!-- D67-OTOMATIK-YEDEK: D66 sarmalayıcısının EN DIŞINA kurulan IndexedDB yedek katmanı (en son yüklenir) -->
 <script src="depo-indexeddb.js?v=74e2a1d2990d26fd"></script>
 <script>

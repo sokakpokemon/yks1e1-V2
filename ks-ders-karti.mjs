@@ -411,7 +411,7 @@ setTimeout(() => {
       t("iptal derste dersKartiUygun true (DÖNGÜ-15: PNG üretilebilir)", dersKartiUygun(iptalDers) === true);
 t("iptal ders WhatsApp MESAJ üretmiyor (ogrenciMesajMetni filtresi davranışla)", (() => { const kayitli = DB.dersler; const tek = Object.assign({}, iptalDers); DB.dersler = [tek]; const metin = ogrenciMesajMetni(ogr.id); DB.dersler = kayitli; return metin === null; })());
       t("Sınıf Dersi (rose) hücresi btn çağrısı İÇERMİYOR (rose dalı ayrı)", appKaynak.indexOf('title="Sınıf dersi — kilitli"') < appKaynak.indexOf('title="Ders Kartı görseli (PNG) üret"'));
-      t("Ek Ders (amber) hücresi btn çağrısı İÇERMİYOR", appKaynak.indexOf('title="Ek Ders — kilitli"') < appKaynak.indexOf('title="Ders Kartı görseli (PNG) üret"'));
+      t("Ek Ders (amber) hücresi btn çağrısı İÇERMİYOR", appKaynak.indexOf('title="Ek Ders — bu hücreye bırakılamaz"') < appKaynak.indexOf('title="Ders Kartı görseli (PNG) üret"'));
       t("Kapalı hücre btn çağrısı İÇERMİYOR", appKaynak.indexOf('dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100 bg-slate-100') < appKaynak.indexOf('title="Ders Kartı görseli (PNG) üret"'));
 
       /* 12) Kartta başka öğrenci adı — runtime doğrulama (grup dersten kart üretilmez zaten) */

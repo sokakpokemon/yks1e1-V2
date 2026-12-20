@@ -135,6 +135,64 @@ test.describe("KS-GRID-DUZEN ızgara yerleşimi", () => {
     expect(kaydirma.lastVisible).toBe(true);
   });
 
+  test("375px: sağ kaydırma gölgesi aria-hidden; ipucu programatik kaydırmada kalır, ilk kullanıcı kaydırmasında gizlenir", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await tabloAc(page);
+
+    const golge = await page.evaluate(() => {
+      const kart = [...document.querySelectorAll("#derslerBolum [data-izgara-kart]")].find((k) => k.offsetParent !== null);
+      const box = kart.querySelector(".ks-tablo-kaydir");
+      const gol = kart.querySelector(".ks-tablo-kaydir-golge");
+      if (!gol) return { varMi: false };
+      const br = box.getBoundingClientRect(), gr = gol.getBoundingClientRect();
+      return {
+        varMi: true,
+        aria: gol.getAttribute("aria-hidden"),
+        display: getComputedStyle(gol).display,
+        sagFark: Math.abs(br.right - gr.right),
+        solFark: gr.left - br.left,
+        genislik: gr.width,
+        boxW: br.width
+      };
+    });
+    expect(golge.varMi).toBe(true);
+    expect(golge.aria).toBe("true");
+    expect(golge.display).not.toBe("none");
+    expect(golge.sagFark).toBeLessThanOrEqual(2);
+    expect(golge.solFark).toBeGreaterThan(golge.boxW - 30);
+    expect(golge.genislik).toBeGreaterThan(0);
+
+    const kart = page.locator("#derslerBolum [data-izgara-kart]:visible").first();
+    const hint = kart.locator(".ks-yana-kaydir");
+    await expect(hint).toBeVisible();
+
+    /* programatik kaydırma (kullanıcı etkileşimi yok) → ipucu görünür kalır */
+    await page.evaluate(() => {
+      const t = [...document.querySelectorAll("#derslerBolum table.ks-gun-grid")].find((x) => x.offsetParent !== null);
+      t.parentElement.scrollLeft = 120;
+    });
+    await page.waitForTimeout(150);
+    await expect(hint).toBeVisible();
+    await page.evaluate(() => {
+      const t = [...document.querySelectorAll("#derslerBolum table.ks-gun-grid")].find((x) => x.offsetParent !== null);
+      t.parentElement.scrollLeft = 0;
+    });
+    await page.waitForTimeout(100);
+
+    /* ilk gerçek kullanıcı yatay kaydırması → ipucu gizlenir */
+    const kutuLoc = kart.locator(".ks-tablo-kaydir");
+    await kutuLoc.scrollIntoViewIfNeeded();
+    const kutu = await kutuLoc.boundingBox();
+    const fareY = Math.max(20, Math.min(780, kutu.y + Math.min(120, kutu.height / 2)));
+    await page.mouse.move(kutu.x + kutu.width / 2, fareY);
+    await page.mouse.wheel(240, 0);
+    await page.waitForFunction(() => {
+      const t = [...document.querySelectorAll("#derslerBolum table.ks-gun-grid")].find((x) => x.offsetParent !== null);
+      return t && t.parentElement.scrollLeft > 0;
+    });
+    await expect(hint).toBeHidden();
+  });
+
   test("koyu temada sticky ilk kolon zemini ve kenarlığı", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await tabloAc(page);

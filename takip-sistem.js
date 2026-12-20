@@ -5848,16 +5848,17 @@ window.__sysAnalizAra = function() {
           (typeof window.ksLejantHTML === "function" ? window.ksLejantHTML() : "") +
         '</div>' +
         '<div class="ks-yana-kaydir no-print" data-ks-yana-kaydir="1" data-izgara-yakala-disi="1"><i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i><span>Saatler için yana kaydırın</span></div>' +
-        '<div class="ks-tablo-kaydir overflow-x-auto"><table class="ks-gun-grid w-full border-collapse text-center" style="min-width:800px">' + kolGrupY +
+        '<div class="ks-tablo-kaydir-sar"><div class="ks-tablo-kaydir overflow-x-auto"><table class="ks-gun-grid w-full border-collapse text-center" style="min-width:800px">' + kolGrupY +
+        '<caption class="sr-only">Günlük ders takvimi — ' + escY(kisaTarihY(tarih)) + '</caption>' +
         '<thead><tr class="border-b-2 border-slate-200">' +
-          '<th class="px-3 py-2 border-r border-slate-200 bg-slate-50" style="min-width:120px"></th>';
+          '<th scope="col" class="px-3 py-2 border-r border-slate-200 bg-slate-50" style="min-width:120px"><span class="sr-only">Öğretmen</span></th>';
 
       /* KS-GRID-OKUNURLUK: Mola başlığı nötr gri (yeşil yalnız durum için); yapı korunur: Mola / 12:00 / 13:00 */
       slotlar.forEach(function (slot) {
         var bg = slot.mola ? "ks-mola-th bg-slate-200" : "bg-slate-50";
         var tx = slot.mola ? "text-slate-600" : "text-slate-600";
         var alt = slot.mola ? "text-slate-500" : "text-slate-400";
-        html += '<th class="px-2 py-2 border-r border-slate-200 ' + bg + '" style="min-width:72px">' +
+        html += '<th scope="col" class="px-2 py-2 border-r border-slate-200 ' + bg + '" style="min-width:72px">' +
           '<div class="text-[12px] font-black ' + tx + '">' + slot.no + '</div>' +
           '<div class="text-[11px] font-semibold ' + alt + '">' + slot.b + '</div>' +
           '<div class="text-[11px] font-semibold ' + alt + '">' + slot.e + '</div>' +
@@ -5902,7 +5903,7 @@ window.__sysAnalizAra = function() {
         html += '</tr>';
       });
 
-      return html + '</tbody></table></div></div>';
+      return html + '</tbody></table></div><div class="ks-tablo-kaydir-golge" aria-hidden="true" data-izgara-yakala-disi="1"></div></div></div>';
     }
 
     /* Boş hücre tıklaması: MEVCUT Birebir Ders Planla formunu doldurur (yeni form/akış yok). */

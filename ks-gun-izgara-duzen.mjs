@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 18) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-gun-izgara-duzen.mjs kosan=" + __kosan + " beklenen=18"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-gun-izgara-duzen.mjs:" + __kosan + ":18"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 23) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-gun-izgara-duzen.mjs kosan=" + __kosan + " beklenen=23"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-gun-izgara-duzen.mjs:" + __kosan + ":23"); } });
 /* ks-gun-izgara-duzen.mjs — KS-GRID-DUZEN regresyon süiti.
    Kapsam: gunlukTablo + haftalikOgrtTablo + takip-sistem.js bosGunTabloHTML sabit tablo düzeni ·
    colgroup oranları (öğretmen 136px / Mola 56px / haftalık 104px) · sticky ilk kolon + koyu tema ·
@@ -46,11 +46,11 @@ console.log("=== ks-gun-izgara-duzen — sabit tablo düzeni + sticky ilk kolon 
 
 let api;
 try {
-  api = new Function(scripts + "\nreturn { DB, ui, aktifDonemId, haftaBaslangiciD, gunlukTablo, haftalikOgrtTablo }; \n")();
+  api = new Function(scripts + "\nreturn { DB, ui, aktifDonemId, haftaBaslangiciD, gunlukTablo, haftalikOgrtTablo, ksKaydirKaydirilinca, ksYanaKaydirIpucuGizle, ksKaydirKullaniciEtkilesimi }; \n")();
 } catch (e) {
   console.log("  ✗ boot hatasız → " + e.message); fail = 1; process.exit(1);
 }
-const { DB, ui, aktifDonemId, haftaBaslangiciD, gunlukTablo, haftalikOgrtTablo } = api;
+const { DB, ui, aktifDonemId, haftaBaslangiciD, gunlukTablo, haftalikOgrtTablo, ksKaydirKaydirilinca, ksYanaKaydirIpucuGizle, ksKaydirKullaniciEtkilesimi } = api;
 t("boot hatasız (gunlukTablo + haftalikOgrtTablo)", typeof gunlukTablo === "function" && typeof haftalikOgrtTablo === "function");
 
 const D = aktifDonemId();
@@ -117,6 +117,8 @@ t("haftalikOgrtTablo: th 13 ve sıra 1,2,3,4,Mola,5..11 korunur",
   (hThead.match(/<th\b/g) || []).length === 13 && JSON.stringify(hSira) === JSON.stringify(BEKLENEN_SIRA), JSON.stringify(hSira));
 
 const bosBlok = takipSrc.slice(takipSrc.indexOf("function bosGunTabloHTML"), takipSrc.indexOf("window.__bosGunHucreSec"));
+const ipucuSahte = { classList: { _s: new Set(), add(x) { this._s.add(x); }, contains(x) { return this._s.has(x); } } };
+const kaydirSahte = { parentElement: { parentElement: { querySelector: (sel) => (sel === ".ks-yana-kaydir" ? ipucuSahte : null) } }, scrollLeft: 0 };
 t("bosGunTabloHTML: aynı sabit düzen + colgroup + ipucu + min-width:800px",
   bosBlok.includes("var kolGrupY = '<colgroup><col class=\"ks-col-ogrt\">';") &&
   bosBlok.includes("slot.mola ? '<col class=\"ks-col-mola\">' : '<col>'") &&
@@ -124,6 +126,57 @@ t("bosGunTabloHTML: aynı sabit düzen + colgroup + ipucu + min-width:800px",
   bosBlok.includes('class="ks-yana-kaydir no-print"') && bosBlok.includes("Saatler için yana kaydırın"));
 
 const esit = (a, b) => readFileSync(a, "utf8") === readFileSync(b, "utf8");
+/* ---- C2/B4/B5/B1/B2: gölge + ipucu + hover + title + scope/caption + focus halkası ---- */
+t("üç ızgarada thead th scope=col + gizli caption (sr-only, ekran okuyucuya açık)",
+  (thead.match(/<th scope="col"/g) || []).length === 13 && (hThead.match(/<th scope="col"/g) || []).length === 13 &&
+  g.includes('<caption class="sr-only">Günlük ders takvimi — 7 Ocak</caption>') &&
+  h.includes('<caption class="sr-only">Haftalık öğretmen çizelgesi — 7 Ocak–13 Ocak</caption>') &&
+  hThead.includes('<th scope="col" class="px-3 py-2 text-left border-r border-slate-100 text-[11px] font-extrabold text-slate-400 uppercase" style="min-width:100px">Gün</th>') &&
+  g.includes('<th scope="col" class="px-3 py-2 border-r border-slate-200 bg-slate-50" style="min-width:120px"><span class="sr-only">Öğretmen</span></th>') &&
+  bosBlok.includes("'<caption class=\"sr-only\">Günlük ders takvimi — ' + escY(kisaTarihY(tarih)) + '</caption>'") &&
+  bosBlok.includes('<th scope="col" class="px-3 py-2 border-r border-slate-200 bg-slate-50" style="min-width:120px"><span class="sr-only">Öğretmen</span></th>') &&
+  bosBlok.includes("html += '<th scope=\"col\" class=\"px-2 py-2 border-r border-slate-200 ' + bg + '\" style=\"min-width:72px\">' +") &&
+  html.includes(".sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }"),
+  "g.th=" + (thead.match(/<th scope="col"/g) || []).length + " h.th=" + (hThead.match(/<th scope="col"/g) || []).length);
+t("kaydırma gölgesi: sağ kenarda gölge öğesi (aria-hidden, yakalama dışı) üç ızgarada; CSS yalnız sağ",
+  g.includes('<div class="ks-tablo-kaydir-sar"><div class="ks-tablo-kaydir overflow-x-auto"><table') &&
+  h.includes('<div class="ks-tablo-kaydir-sar"><div class="ks-tablo-kaydir overflow-x-auto"><table') &&
+  bosBlok.includes('<div class="ks-tablo-kaydir-sar"><div class="ks-tablo-kaydir overflow-x-auto"><table') &&
+  (g.match(/ks-tablo-kaydir-golge/g) || []).length === 1 && (h.match(/ks-tablo-kaydir-golge/g) || []).length === 1 &&
+  g.includes('<div class="ks-tablo-kaydir-golge" aria-hidden="true" data-izgara-yakala-disi="1"></div>') &&
+  h.includes('<div class="ks-tablo-kaydir-golge" aria-hidden="true" data-izgara-yakala-disi="1"></div>') &&
+  bosBlok.includes('<div class="ks-tablo-kaydir-golge" aria-hidden="true" data-izgara-yakala-disi="1"></div>') &&
+  /\.ks-tablo-kaydir-sar\s*\{\s*position:\s*relative;\s*\}/.test(html) &&
+  /\.ks-tablo-kaydir-golge\s*\{[^}]*position:\s*absolute;[^}]*top:\s*0;[^}]*right:\s*0;[^}]*bottom:\s*0;[^}]*pointer-events:\s*none;/.test(html) &&
+  !/\.ks-tablo-kaydir-golge\s*\{[^}]*left:/.test(html));
+t("yana kaydırma ipucu ilk kullanıcı yatay kaydırmasında gizlenir; programatik kaydırmada gizlenmez",
+  ksKaydirKaydirilinca(kaydirSahte, 120) === false && !ipucuSahte.classList.contains("ks-ipucu-gizli") &&
+  ksYanaKaydirIpucuGizle(kaydirSahte) === true && ipucuSahte.classList.contains("ks-ipucu-gizli") &&
+  (function () {
+    const ip2 = { classList: { _s: new Set(), add(x) { this._s.add(x); }, contains(x) { return this._s.has(x); } } };
+    const k2 = { parentElement: { parentElement: { querySelector: (sel) => (sel === ".ks-yana-kaydir" ? ip2 : null) } }, scrollLeft: 0 };
+    ksKaydirKullaniciEtkilesimi();
+    const sifir = ksKaydirKaydirilinca(k2, 0);
+    const evet = ksKaydirKaydirilinca(k2, 80);
+    return sifir === false && evet === true && ip2.classList.contains("ks-ipucu-gizli");
+  })() &&
+  html.includes(".ks-yana-kaydir.ks-ipucu-gizli { display: none !important; }") &&
+  appSrc.includes('document.addEventListener("pointerdown"') && appSrc.includes('document.addEventListener("wheel"') &&
+  appSrc.includes("ksKaydirKaydirilinca(el, el.scrollLeft)") &&
+  takipSrc.includes('data-ks-yana-kaydir="1"'),
+  "kullanıcı bayrağı olmadan programatik scrollLeft ipucunu gizlememeli");
+t("günlük birebir td'de hover:bg-blue-50 yok; açık tema satır hover var; koyu tema hover korunur",
+  !g.includes("hover:bg-blue-50") && !/<td class="px-1\.5 py-2 border-r border-slate-200 hover:bg-blue-50/.test(appSrc) &&
+  appSrc.includes("html += '<td class=\"px-1.5 py-2 border-r border-slate-200\"' +") &&
+  html.includes("table.ks-gun-grid tbody tr:hover { background-color: #f1f5f9 !important; }") &&
+  html.includes("table.ks-gun-grid tbody tr:hover td:first-child { background-color: #f1f5f9; }") &&
+  html.includes('html[data-tema="koyu"] table.ks-gun-grid tbody tr:hover { background-color: #16233a !important; }') &&
+  html.includes('html[data-tema="koyu"] table.ks-gun-grid tbody tr:hover td:first-child { background-color: #16233a !important; }'));
+t("kart içi butonlarda :focus-visible halkası (2px teal, outline-offset 2px)",
+  html.includes("[data-cizelge-kilit-btn]:focus-visible,") && html.includes("[data-izgara-kopyala]:focus-visible,") &&
+  html.includes("[data-izgara-indir]:focus-visible,") && html.includes(".ks-lejant-btn:focus-visible,") &&
+  html.includes(".ks-gunluk-kart-btn:focus-visible { outline: 2px solid #14b8a6; outline-offset: 2px; }") &&
+  appSrc.includes('class="ks-gunluk-kart-btn w-6 h-6 rounded-full'));
 t("üç kopya: app.js, takip-sistem.js, index.html byte-birebir",
   esit("app.js", "public/app.js") && esit("app.js", "isolate/app.js") &&
   esit("takip-sistem.js", "public/takip-sistem.js") && esit("takip-sistem.js", "isolate/takip-sistem.js") &&

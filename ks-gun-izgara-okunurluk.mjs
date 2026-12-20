@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 35) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-gun-izgara-okunurluk.mjs kosan=" + __kosan + " beklenen=35"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-gun-izgara-okunurluk.mjs:" + __kosan + ":35"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 36) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-gun-izgara-okunurluk.mjs kosan=" + __kosan + " beklenen=36"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-gun-izgara-okunurluk.mjs:" + __kosan + ":36"); } });
 /* ks-gun-izgara-okunurluk.mjs — KS-GRID-OKUNURLUK regresyon süiti.
    Kapsam (üç ızgara: gunlukTablo, haftalikOgrtTablo, bosGunTabloHTML):
      1) adSoyadAyir birimi (son kelime = soyad; tek kelime; tireli soyisim; görsel ad)
@@ -111,6 +111,9 @@ t("ortak render: gunlukTablo ve haftalikOgrtTablo aynı birebirHucreHTML'i çağ
   gunlukBolge.includes("birebirHucreHTML(ders, ogrenci, ders.ogrenciAd || \"\", sinif, durumRenkG)") &&
   haftalikBolge.includes("birebirHucreHTML(ders, ogrenci, ogrenciAd, sinif, durumRenk)") &&
   (appKaynak.match(/function birebirHucreHTML\(/g) || []).length === 1);
+t("birebir hücre title: 'Dolu — bu hücreye bırakılamaz' (günlük + haftalık aynı; eski 'Dolu — kilitli' yok)",
+  gi.includes('title="Dolu — bu hücreye bırakılamaz"') && hi.includes('title="Dolu — bu hücreye bırakılamaz"') &&
+  !gi.includes('title="Dolu — kilitli"') && !hi.includes('title="Dolu — kilitli"') && !appKaynak.includes('title="Dolu — kilitli"'));
 const ciftG = uyeBlok(gi, SIFT.ad), ciftH = uyeBlok(hi, SIFT.ad);
 t("gunlukTablo: iki satır — ks-ad 'Kardelen Sena' üstte, ks-soyad 'Dizmen' altta",
   ciftG.includes('<span class="ks-ad ' + AD_CLS + '">Kardelen Sena</span> <span class="ks-soyad ' + AD_CLS + '">Dizmen</span>'), ciftG.slice(0, 240));

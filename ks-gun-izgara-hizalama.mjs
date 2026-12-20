@@ -247,10 +247,13 @@ t("PNG: üretim sonrası kaydırma kabı eski haline döner (maxHeight/overflow/
   fk1.kaydir.scrollLeft === 120 && fk1.kaydir.scrollTop === 40);
 
 /* PNG yakalama hedefi: ekranda kalanlar işaretli (data-izgara-yakala-disi), lejant işaretsiz. */
-t("PNG hedefi: aksiyon çubuğu + kilit açıklaması + yana kaydırma ipucu işaretli, lejant ve tablo işaretsiz (üç ızgara)",
-  (gi.match(/data-izgara-yakala-disi="1"/g) || []).length === 3 &&
-  (hi.match(/data-izgara-yakala-disi="1"/g) || []).length === 3 &&
-  (bosBlok.match(/data-izgara-yakala-disi="1"/g) || []).length === 2 &&
+t("PNG hedefi: aksiyon çubuğu + kilit açıklaması + yana kaydırma ipucu + kaydırma gölgesi işaretli, lejant ve tablo işaretsiz (üç ızgara)",
+  (gi.match(/data-izgara-yakala-disi="1"/g) || []).length === 4 &&
+  (hi.match(/data-izgara-yakala-disi="1"/g) || []).length === 4 &&
+  (bosBlok.match(/data-izgara-yakala-disi="1"/g) || []).length === 3 &&
+  gi.includes('<div class="ks-tablo-kaydir-golge" aria-hidden="true" data-izgara-yakala-disi="1"></div>') &&
+  hi.includes('<div class="ks-tablo-kaydir-golge" aria-hidden="true" data-izgara-yakala-disi="1"></div>') &&
+  bosBlok.includes('<div class="ks-tablo-kaydir-golge" aria-hidden="true" data-izgara-yakala-disi="1"></div>') &&
   gi.includes('<div data-izgara-yakala-disi="1" style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;flex:0 0 auto;margin-left:auto;">') &&
   hi.includes('<div data-izgara-yakala-disi="1" style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;flex:0 0 auto;margin-left:auto;">') &&
   bosBlok.includes('<div data-izgara-yakala-disi="1" style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;flex:0 0 auto;margin-left:auto;">') &&
@@ -267,19 +270,20 @@ const sahteDugum = (attrs) => ({ getAttribute: (k) => (Object.prototype.hasOwnPr
 const aksiyonD = sahteDugum({ "data-izgara-yakala-disi": "1" });
 const kilitD = sahteDugum({ "data-izgara-yakala-disi": "1" });
 const ipucuD = sahteDugum({ "data-izgara-yakala-disi": "1" });
+const golgeD = sahteDugum({ "class": "ks-tablo-kaydir-golge", "aria-hidden": "true", "data-izgara-yakala-disi": "1" });
 const lejantD = sahteDugum({ "data-ks-lejant": "1" });
 const tabloD = sahteDugum({ "class": "ks-gun-grid" });
-t("PNG ignoreElements: aksiyon çubuğu + kilit açıklaması + ipucu dışlanır; lejant ve tablo dahil edilir",
+t("PNG ignoreElements: aksiyon çubuğu + kilit açıklaması + ipucu + kaydırma gölgesi dışlanır; lejant ve tablo dahil edilir",
   h2cCagri.opt.ignoreElements(aksiyonD) === true && h2cCagri.opt.ignoreElements(kilitD) === true &&
-  h2cCagri.opt.ignoreElements(ipucuD) === true &&
+  h2cCagri.opt.ignoreElements(ipucuD) === true && h2cCagri.opt.ignoreElements(golgeD) === true &&
   h2cCagri.opt.ignoreElements(lejantD) === false && h2cCagri.opt.ignoreElements(tabloD) === false &&
-  izgaraPngYakalaDisiMi(aksiyonD) === true && izgaraPngYakalaDisiMi(lejantD) === false);
+  izgaraPngYakalaDisiMi(aksiyonD) === true && izgaraPngYakalaDisiMi(golgeD) === true && izgaraPngYakalaDisiMi(lejantD) === false);
 const klondaSilinen = [];
 const klonDugum = (ad) => ({ ad, parentNode: { removeChild: (x) => klondaSilinen.push(x.ad) } });
-const klonKart = { style: {}, querySelectorAll: (sel) => sel === '[data-izgara-yakala-disi="1"]' ? [klonDugum("aksiyon"), klonDugum("kilit"), klonDugum("ipucu")] : [] };
+const klonKart = { style: {}, querySelectorAll: (sel) => sel === '[data-izgara-yakala-disi="1"]' ? [klonDugum("aksiyon"), klonDugum("kilit"), klonDugum("ipucu"), klonDugum("golge")] : [] };
 h2cCagri.opt.onclone({}, klonKart);
 t("PNG onclone: klonda dışlanan düğümler kaldırılır + kart yakalama genişliğine açılır (kenarlık kırpılmaz)",
-  klondaSilinen.length === 3 && klondaSilinen.join(",") === "aksiyon,kilit,ipucu" &&
+  klondaSilinen.length === 4 && klondaSilinen.join(",") === "aksiyon,kilit,ipucu,golge" &&
   klonKart.style.width === "1024px" && klonKart.style.overflow === "visible" &&
   izgaraPngKlonTemizle({}, null, 1024) === undefined);
 
