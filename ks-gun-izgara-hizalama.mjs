@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 34) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-gun-izgara-hizalama.mjs kosan=" + __kosan + " beklenen=34"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-gun-izgara-hizalama.mjs:" + __kosan + ":34"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 37) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-gun-izgara-hizalama.mjs kosan=" + __kosan + " beklenen=37"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-gun-izgara-hizalama.mjs:" + __kosan + ":37"); } });
 /* ks-gun-izgara-hizalama.mjs — KS-GRID-HIZALA regresyon süiti.
    Kapsam (üç ızgara: gunlukTablo, haftalikOgrtTablo, bosGunTabloHTML):
      1) Hücre içi yatay+dikey ortalama + padding azaltma (colgroup oranları korunur)
@@ -8,6 +8,7 @@ process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 34) { console.e
      4) Kilit rozeti (aria-pressed + eylem fiili + FontAwesome kilit; kalıcılık/not)
      5) Sticky thead + kaydırma kabı
      6) Kopyala / İndir butonları + PNG üretimi (panoya yazma / indirme mock'lu)
+        + PNG yakalama hedefi: aksiyon çubuğu / kilit açıklaması / yana kaydırma ipucu hariç, lejant dahil
      7) üç kopya + damga + test.mjs kaydı
    app.js'e YAZMAZ; yalnız okur ve render fonksiyonlarını çağırır. */
 import { readFileSync } from "node:fs";
@@ -57,11 +58,11 @@ console.log("=== ks-gun-izgara-hizalama — ortalama + gün başlığı + lejant
 
 let api;
 try {
-  api = new Function(scripts + "\nreturn { DB, ui, aktifDonemId, haftaBaslangiciD, gunlukTablo, haftalikOgrtTablo, birebirHucreHTML, kisaTarihTR, ksLejantHTML, izgaraAksiyonHTML, cizelgeKilitBtnHTML, cizelgeKilitNotHTML, izgaraKopyala, izgaraIndir, izgaraPngUret, izgaraDosyaAdi }; \n")();
+  api = new Function(scripts + "\nreturn { DB, ui, aktifDonemId, haftaBaslangiciD, gunlukTablo, haftalikOgrtTablo, birebirHucreHTML, kisaTarihTR, ksLejantHTML, izgaraAksiyonHTML, cizelgeKilitBtnHTML, cizelgeKilitNotHTML, izgaraKopyala, izgaraIndir, izgaraPngUret, izgaraPngYakalaDisiMi, izgaraPngKlonTemizle, izgaraDosyaAdi }; \n")();
 } catch (e) {
   console.log("  ✗ boot hatasız → " + e.message); fail = 1; process.exit(1);
 }
-const { DB, ui, aktifDonemId, haftaBaslangiciD, gunlukTablo, haftalikOgrtTablo, kisaTarihTR, ksLejantHTML, cizelgeKilitBtnHTML, cizelgeKilitNotHTML, izgaraKopyala, izgaraIndir, izgaraPngUret, izgaraDosyaAdi } = api;
+const { DB, ui, aktifDonemId, haftaBaslangiciD, gunlukTablo, haftalikOgrtTablo, kisaTarihTR, ksLejantHTML, cizelgeKilitBtnHTML, cizelgeKilitNotHTML, izgaraKopyala, izgaraIndir, izgaraPngUret, izgaraPngYakalaDisiMi, izgaraPngKlonTemizle, izgaraDosyaAdi } = api;
 t("boot hatasız (gunlukTablo + haftalikOgrtTablo + yardımcılar)", typeof gunlukTablo === "function" && typeof haftalikOgrtTablo === "function" && typeof izgaraKopyala === "function" && typeof cizelgeKilitBtnHTML === "function");
 
 /* ---------- Fixture ---------- */
@@ -229,19 +230,58 @@ t("izgaraDosyaAdi: yks-izgara-<tarih>.png", (() => {
   return izgaraDosyaAdi(fk.kart) === "yks-izgara-2030-01-07.png";
 })());
 
-/* PNG üretimi: tam kart (kaydırma kabı açılır, scroll sıfır, width/height = scrollWidth/scrollHeight, açık zemin) */
+/* PNG üretimi: hedef kart — kaydırma kabı açılır, scroll sıfır, width = scrollWidth, açık zemin;
+   dışlama ignoreElements + onclone ile klona uygulanır, yükseklik klondan ölçülür. */
 const fk1 = sahteKart("haftalik", "2030-01-07");
 h2cKur("ok");
 const pngSonuc = await izgaraPngUret(fk1.btn);
-t("PNG: kartın tamamı alınır (kaydırma kabı açılır, scroll sıfır, width/height = scrollWidth/scrollHeight, açık zemin #ffffff)",
+t("PNG: hedef kart (kaydırma kabı açılır, scroll sıfır, width = scrollWidth, açık zemin #ffffff, ignoreElements + onclone)",
   !!pngSonuc && !!pngSonuc.canvas && h2cCagri && h2cCagri.el === fk1.kart &&
-  h2cCagri.opt && h2cCagri.opt.width === 1024 && h2cCagri.opt.height === 640 &&
+  h2cCagri.opt && h2cCagri.opt.width === 1024 && h2cCagri.opt.height === undefined &&
   h2cCagri.opt.backgroundColor === "#ffffff" && h2cCagri.opt.scale === 2 &&
+  typeof h2cCagri.opt.ignoreElements === "function" && typeof h2cCagri.opt.onclone === "function" &&
   h2cCagri.maxH === "none" && h2cCagri.ovf === "visible" && h2cCagri.sl === 0 && h2cCagri.st === 0,
   JSON.stringify(h2cCagri));
 t("PNG: üretim sonrası kaydırma kabı eski haline döner (maxHeight/overflow/scroll)",
   pngSonuc.dosya === "yks-izgara-2030-01-07.png" && fk1.kaydir.style.maxHeight === "70vh" && fk1.kaydir.style.overflow === "auto" &&
   fk1.kaydir.scrollLeft === 120 && fk1.kaydir.scrollTop === 40);
+
+/* PNG yakalama hedefi: ekranda kalanlar işaretli (data-izgara-yakala-disi), lejant işaretsiz. */
+t("PNG hedefi: aksiyon çubuğu + kilit açıklaması + yana kaydırma ipucu işaretli, lejant ve tablo işaretsiz (üç ızgara)",
+  (gi.match(/data-izgara-yakala-disi="1"/g) || []).length === 3 &&
+  (hi.match(/data-izgara-yakala-disi="1"/g) || []).length === 3 &&
+  (bosBlok.match(/data-izgara-yakala-disi="1"/g) || []).length === 2 &&
+  gi.includes('<div data-izgara-yakala-disi="1" style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;flex:0 0 auto;margin-left:auto;">') &&
+  hi.includes('<div data-izgara-yakala-disi="1" style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;flex:0 0 auto;margin-left:auto;">') &&
+  bosBlok.includes('<div data-izgara-yakala-disi="1" style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;flex:0 0 auto;margin-left:auto;">') &&
+  gi.includes('data-cizelge-kilit-not="1" data-izgara-yakala-disi="1"') &&
+  hi.includes('data-cizelge-kilit-not="1" data-izgara-yakala-disi="1"') &&
+  gi.includes('data-ks-yana-kaydir="1" data-izgara-yakala-disi="1"') && hi.includes('data-ks-yana-kaydir="1" data-izgara-yakala-disi="1"') &&
+  bosBlok.includes('data-ks-yana-kaydir="1" data-izgara-yakala-disi="1"') &&
+  !lejant.includes("yakala-disi") && !/data-izgara-altbilgi="1"[^>]*data-izgara-yakala-disi/.test(gi) &&
+  !/data-izgara-altbilgi="1"[^>]*data-izgara-yakala-disi/.test(hi) &&
+  gi.includes('data-ks-lejant="1"') && hi.includes('data-ks-lejant="1"') && bosBlok.includes("window.ksLejantHTML") &&
+  appKaynak.includes('b.setAttribute("data-izgara-yakala-disi", "1")'),
+  "gi=" + (gi.match(/data-izgara-yakala-disi="1"/g) || []).length + " hi=" + (hi.match(/data-izgara-yakala-disi="1"/g) || []).length + " bos=" + (bosBlok.match(/data-izgara-yakala-disi="1"/g) || []).length);
+const sahteDugum = (attrs) => ({ getAttribute: (k) => (Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null) });
+const aksiyonD = sahteDugum({ "data-izgara-yakala-disi": "1" });
+const kilitD = sahteDugum({ "data-izgara-yakala-disi": "1" });
+const ipucuD = sahteDugum({ "data-izgara-yakala-disi": "1" });
+const lejantD = sahteDugum({ "data-ks-lejant": "1" });
+const tabloD = sahteDugum({ "class": "ks-gun-grid" });
+t("PNG ignoreElements: aksiyon çubuğu + kilit açıklaması + ipucu dışlanır; lejant ve tablo dahil edilir",
+  h2cCagri.opt.ignoreElements(aksiyonD) === true && h2cCagri.opt.ignoreElements(kilitD) === true &&
+  h2cCagri.opt.ignoreElements(ipucuD) === true &&
+  h2cCagri.opt.ignoreElements(lejantD) === false && h2cCagri.opt.ignoreElements(tabloD) === false &&
+  izgaraPngYakalaDisiMi(aksiyonD) === true && izgaraPngYakalaDisiMi(lejantD) === false);
+const klondaSilinen = [];
+const klonDugum = (ad) => ({ ad, parentNode: { removeChild: (x) => klondaSilinen.push(x.ad) } });
+const klonKart = { style: {}, querySelectorAll: (sel) => sel === '[data-izgara-yakala-disi="1"]' ? [klonDugum("aksiyon"), klonDugum("kilit"), klonDugum("ipucu")] : [] };
+h2cCagri.opt.onclone({}, klonKart);
+t("PNG onclone: klonda dışlanan düğümler kaldırılır + kart yakalama genişliğine açılır (kenarlık kırpılmaz)",
+  klondaSilinen.length === 3 && klondaSilinen.join(",") === "aksiyon,kilit,ipucu" &&
+  klonKart.style.width === "1024px" && klonKart.style.overflow === "visible" &&
+  izgaraPngKlonTemizle({}, null, 1024) === undefined);
 
 /* Kopyala — Clipboard API */
 let panoyaYazilan = null;

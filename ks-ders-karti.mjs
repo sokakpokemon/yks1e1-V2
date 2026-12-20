@@ -255,11 +255,14 @@ t("D53 SVG raster: html2canvas onclone VAR + klonda YALNIZ #fk-logo hedeflenir +
   const yedek = (blok.match(/"position:absolute;[^"]*"/) || [])[0] || "";
   /* D64-KARNE-PNG: app.js'te İKİNCİ meşru onclone hook'u eklendi (karneKlonTemizle —
      klondaki oklch/color-mix renklerini hex'e çevirir + stil sayfalarını kaldırır).
-     Ders kartı sözleşmesi DEĞİŞMEDİ; sayı pini 1 → 2 güncellendi ve aşağıdaki
+     KS-GRID-HIZALA PNG: app.js'te ÜÇÜNCÜ meşru onclone hook'u eklendi (ızgarada
+     izgaraPngKlonTemizle — aksiyon çubuğu/kilit açıklaması/ipucunu klondan çıkarır).
+     Ders kartı sözleşmesi DEĞİŞMEDİ; sayı pini 1 → 2 → 3 güncellendi ve aşağıdaki
      fkLogoRaster blok kontrolleri AYNEN korundu. */
-  return (appKaynak.match(/onclone:/g) || []).length === 2 &&
+  return (appKaynak.match(/onclone:/g) || []).length === 3 &&
     appKaynak.includes("onclone: fkLogoRaster") &&
     appKaynak.includes("onclone: karneKlonTemizle") &&
+    appKaynak.includes("izgaraPngKlonTemizle(klonDoc, klonKart, w)") &&
     (blok.match(/getElementById\(/g) || []).length === 1 &&
     blok.includes('getElementById("fk-logo")') &&
     blok.includes('klon.getAttribute("style")') &&

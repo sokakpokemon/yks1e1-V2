@@ -181,6 +181,9 @@ topluKapsamSec("bugun");
 t("Bugün: seçili gün olsa bile yalnız bugün işaretlenir",
   bul("bugun-plan").durum === "tamamlandi" && bul("bugun-plan").katilimDurumu === "yapildi" && bul("diger-plan").durum === "planlandi" && bul("h-plan1").durum === "planlandi");
 haftaKur();
+/* HAFTA_BAS+6 Pazar günü bugüne denk gelirse (Pazar günü çalıştırma) h-pazar da bugün sayılır;
+   "bugüne çalışır" senaryosu yalnız bugun-plan'ı ölçsün diye h-pazar çıkarılır. */
+DB.dersler = DB.dersler.filter((l) => l.id !== "h-pazar");
 DB.dersler.push(dersYap("bugun-plan", BUGUN), dersYap("diger-plan", DIGER_GUN));
 topluKapsamSec("secili");
 t("Seçili günler: seçim yoksa bugüne çalışır (mevcut davranış)",

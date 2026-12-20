@@ -5840,14 +5840,14 @@ window.__sysAnalizAra = function() {
             '<h3 class="text-[16px] font-black text-slate-800 tracking-wide uppercase">' + escY(gunKisa(tarih)) + '</h3>' +
             '<div class="ks-gun-tarih text-[10.5px] font-semibold text-slate-400" data-gun-tarih="1">' + escY(kisaTarihY(tarih)) + '</div>' +
           '</div>' +
-          '<div style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;flex:0 0 auto;margin-left:auto;">' +
+          '<div data-izgara-yakala-disi="1" style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;flex:0 0 auto;margin-left:auto;">' +
             (typeof window.izgaraAksiyonHTML === "function" ? window.izgaraAksiyonHTML() : "") +
           '</div>' +
         '</div>' +
         '<div class="ks-izgara-altbilgi no-print" data-izgara-altbilgi="1" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:6px 14px;border-bottom:1px solid #e2e8f0;">' +
           (typeof window.ksLejantHTML === "function" ? window.ksLejantHTML() : "") +
         '</div>' +
-        '<div class="ks-yana-kaydir no-print" data-ks-yana-kaydir="1"><i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i><span>Saatler için yana kaydırın</span></div>' +
+        '<div class="ks-yana-kaydir no-print" data-ks-yana-kaydir="1" data-izgara-yakala-disi="1"><i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i><span>Saatler için yana kaydırın</span></div>' +
         '<div class="ks-tablo-kaydir overflow-x-auto"><table class="ks-gun-grid w-full border-collapse text-center" style="min-width:800px">' + kolGrupY +
         '<thead><tr class="border-b-2 border-slate-200">' +
           '<th class="px-3 py-2 border-r border-slate-200 bg-slate-50" style="min-width:120px"></th>';

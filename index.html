@@ -138,6 +138,9 @@
   .ks-png-hazir td .ks-adsoyad .ks-ad,
   .ks-png-hazir td .ks-adsoyad .ks-soyad,
   .ks-png-hazir td .ks-adsoyad .ks-sinif { line-height: 1.4 !important; padding-bottom: 1px !important; overflow: visible !important; text-overflow: clip !important; } 
+  /* KS-GRID-HIZALA PNG: mobilde katlanmış renk lejantı PNG'de açık ve (i) düğmesi olmadan yakalanır. */
+  .ks-png-hazir .ks-lejant-liste { display: flex !important; flex-wrap: wrap !important; }
+  .ks-png-hazir .ks-lejant-btn { display: none !important; }
   @media (max-width: 639px) { [data-izgara-kopyala] i, [data-izgara-indir] i { margin-right: 0; } }
   html[data-tema="koyu"] .ks-lejant { color: #cbd5e1; }
   html[data-tema="koyu"] .ks-lejant-btn { background: #16233a; border-color: #26364f; color: #cbd5e1; }
@@ -736,7 +739,7 @@
 <!-- ============ BİLDİRİM ============ -->
 <div id="toastAlan" role="status" aria-live="polite" aria-atomic="true" class="no-print fixed bottom-5 right-5 z-[60] flex flex-col gap-2 items-end"></div>
 
-<script src="app.js?v=390ba1f49efab853"></script>
+<script src="app.js?v=15c88ebf877fefc7"></script>
 
 <script>
 /* ============ TAKİP SEKME DESTEĞİ — SINIF BAZLI YOKLAMA (eklendi — mevcut fonksiyonlara dokunmaz) ============ */
@@ -2426,7 +2429,7 @@
   });
 })();
 </script>
-<script src="takip-sistem.js?v=cbf61693c1db96db"></script>
+<script src="takip-sistem.js?v=6981700434c10c0b"></script>
 <!-- D67-OTOMATIK-YEDEK: D66 sarmalayıcısının EN DIŞINA kurulan IndexedDB yedek katmanı (en son yüklenir) -->
 <script src="depo-indexeddb.js?v=74e2a1d2990d26fd"></script>
 <script>

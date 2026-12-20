@@ -23,8 +23,11 @@ bosGunTabloHTML kaynağı: Kopyala + İndir butonları (izgaraAksiyonHTML)
 kart kökü data-izgara-kart + data-izgara-tarih (günlük · haftalık · boş)
 butonlar klavye erişilebilir: type=button + aria-label (kaynak)
 izgaraDosyaAdi: yks-izgara-<tarih>.png
-PNG: kartın tamamı alınır (kaydırma kabı açılır, scroll sıfır, width/height = scrollWidth/scrollHeight, açık zemin #ffffff)
+PNG: hedef kart (kaydırma kabı açılır, scroll sıfır, width = scrollWidth, açık zemin #ffffff, ignoreElements + onclone)
 PNG: üretim sonrası kaydırma kabı eski haline döner (maxHeight/overflow/scroll)
+PNG hedefi: aksiyon çubuğu + kilit açıklaması + yana kaydırma ipucu işaretli, lejant ve tablo işaretsiz (üç ızgara)
+PNG ignoreElements: aksiyon çubuğu + kilit açıklaması + ipucu dışlanır; lejant ve tablo dahil edilir
+PNG onclone: klonda dışlanan düğümler kaldırılır + kart yakalama genişliğine açılır (kenarlık kırpılmaz)
 Kopyala: PNG panoya yazılır (Clipboard API) + toast "Görsel panoya kopyalandı"
 Kopyala yedeği: Clipboard API yokken execCommand("copy") + toast başarı
 İndir: yks-izgara-<tarih>.png indirilir (a.download + click) + toast

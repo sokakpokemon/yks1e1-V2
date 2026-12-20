@@ -6588,7 +6588,7 @@ function cizelgeKilitBtnHTML() {
 /* KS-GRID-HIZALA: kilidin kalıcı olduğu ve neden kilitli olduğu tek cümleyle görünür. */
 function cizelgeKilitNotHTML() {
   var k = cizelgeKilitAktifMi();
-  return '<span class="ks-kilit-not" data-cizelge-kilit-not="1" style="font-size:10.5px;font-weight:600;color:' + (k ? "#9f1239" : "#64748b") + ';">' +
+  return '<span class="ks-kilit-not" data-cizelge-kilit-not="1" data-izgara-yakala-disi="1" style="font-size:10.5px;font-weight:600;color:' + (k ? "#9f1239" : "#64748b") + ';">' +
     (k ? "Kilitli: ders taşıma ve boş hücrelere bırakma kapalı; bu tercih bu tarayıcıda kalıcıdır (localStorage)."
        : "Kilit açık: ders taşıyabilir ve boş hücrelere istek bırakabilirsiniz; bu tercih bu tarayıcıda kalıcıdır (localStorage).") +
     "</span>";
@@ -6628,6 +6628,7 @@ function cizelgeKilitBtnOnar() {
     var b = document.createElement("button");
     b.setAttribute("type", "button");
     b.setAttribute("data-cizelge-kilit-btn", "1");
+    b.setAttribute("data-izgara-yakala-disi", "1"); /* KS-GRID-HIZALA PNG: onarımla eklenen kilit butonu da yakalama dışında */
     b.setAttribute("onclick", "window.cizelgeKilitDegistir()");
     b.setAttribute("aria-pressed", k ? "true" : "false");
     b.setAttribute("title", k ? "Çizelge kilitli — düzenlemek için kilidi açın" : "Çizelgeyi kilitle");
@@ -6914,10 +6915,11 @@ function haftalikOgrtTablo() {
       '<p class="text-[11px] text-slate-400">' + (brans ? brans.ad : 'Branş yok') + " · " + pencereAdi() + '</p></div>' +
       '</div>' + /* CIZELGE-KILIT: SOL blok kapanış */
       /* CIZELGE-KILIT: SAĞ blok — ipucu yalnız kilit AÇIKKEN; buton inline stilli (sınıf üretimine bağımlı DEĞİL) */
-      '<div style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;flex:0 0 auto;margin-left:auto;">' + (cizelgeKilit ? "" : '<span class="hidden lg:inline-flex items-center gap-1.5 rounded-full bg-white border border-teal-200 text-teal-600 text-[11px] font-bold px-3 py-1.5"><i class="fa-solid fa-hand-pointer"></i> Boş + hücrelerine istek kartı bırakabilirsiniz</span>') + izgaraAksiyonHTML() + cizelgeKilitBtnHTML() + '</div>' + /* CIZELGE-KILIT */
+      /* KS-GRID-HIZALA PNG: aksiyon çubuğu + kilit butonu PNG yakalamasının dışında (data-izgara-yakala-disi). */
+      '<div data-izgara-yakala-disi="1" style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;flex:0 0 auto;margin-left:auto;">' + (cizelgeKilit ? "" : '<span class="hidden lg:inline-flex items-center gap-1.5 rounded-full bg-white border border-teal-200 text-teal-600 text-[11px] font-bold px-3 py-1.5"><i class="fa-solid fa-hand-pointer"></i> Boş + hücrelerine istek kartı bırakabilirsiniz</span>') + izgaraAksiyonHTML() + cizelgeKilitBtnHTML() + '</div>' + /* CIZELGE-KILIT */
     '</div>' +
     '<div class="ks-izgara-altbilgi no-print" data-izgara-altbilgi="1" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:6px 14px;border-bottom:1px solid #e2e8f0;">' + ksLejantHTML() + cizelgeKilitNotHTML() + '</div>' + /* KS-GRID-HIZALA */
-    '<div class="ks-yana-kaydir no-print" data-ks-yana-kaydir="1"><i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i><span>Saatler için yana kaydırın</span></div>' + /* KS-GRID-DUZEN */
+    '<div class="ks-yana-kaydir no-print" data-ks-yana-kaydir="1" data-izgara-yakala-disi="1"><i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i><span>Saatler için yana kaydırın</span></div>' + /* KS-GRID-DUZEN */
     '<div class="ks-tablo-kaydir overflow-x-auto"><table class="ks-gun-grid ks-hafta-grid w-full border-collapse" style="min-width:800px">' + kolGrupH + /* KS-GRID-DUZEN */
       '<thead><tr class="bg-slate-50/80 border-b border-slate-100">' +
         '<th class="px-3 py-2 text-left border-r border-slate-100 text-[11px] font-extrabold text-slate-400 uppercase" style="min-width:100px">Gün</th>' +
@@ -7657,14 +7659,15 @@ function gunlukTablo() {
       '<div class="text-center flex-1" style="min-width:96px;"><h3 class="text-[16px] font-black text-slate-800 tracking-wide uppercase">' + gunAdi + '</h3>' +
       /* KS-GRID-HIZALA (A seçeneği): gün başlığı iki satır — gün adı + kısa tarih (15 Aralık). */
       '<div class="ks-gun-tarih text-[10.5px] font-semibold text-slate-400" data-gun-tarih="1">' + esc(kisaTarihTR(gunKey)) + '</div></div>' +
-      '<div style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;flex:0 0 auto;margin-left:auto;">' +
+      /* KS-GRID-HIZALA PNG: aksiyon çubuğu + kilit butonu PNG yakalamasının dışında (data-izgara-yakala-disi). */
+      '<div data-izgara-yakala-disi="1" style="display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;flex:0 0 auto;margin-left:auto;">' +
         (cizelgeKilitAktifMi() ? "" : '<span class="text-[11px] text-slate-400 hidden lg:inline">Ders kartlarını sürükleyebilirsiniz</span>') +
         izgaraAksiyonHTML() +
         cizelgeKilitBtnHTML() +
       '</div>' +
     '</div>' +
     '<div class="ks-izgara-altbilgi no-print" data-izgara-altbilgi="1" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:6px 14px;border-bottom:1px solid #e2e8f0;">' + ksLejantHTML() + cizelgeKilitNotHTML() + '</div>' + /* KS-GRID-HIZALA */
-    '<div class="ks-yana-kaydir no-print" data-ks-yana-kaydir="1"><i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i><span>Saatler için yana kaydırın</span></div>' + /* KS-GRID-DUZEN */
+    '<div class="ks-yana-kaydir no-print" data-ks-yana-kaydir="1" data-izgara-yakala-disi="1"><i class="fa-solid fa-arrows-left-right" aria-hidden="true"></i><span>Saatler için yana kaydırın</span></div>' + /* KS-GRID-DUZEN */
     '<div class="ks-tablo-kaydir overflow-x-auto"><table class="ks-gun-grid w-full border-collapse text-center" style="min-width:800px">' + kolGrup;
 
   // Üst satır: numaralar ve saatler
@@ -10018,6 +10021,20 @@ function izgaraRenkCevir(deger) {
   };
   return String(deger).replace(/(oklch|oklab|lab|lch|color)\([^()]*\)/g, function (m) { return cevir(m); });
 }
+/* KS-GRID-HIZALA PNG: yakalama hedefi — aksiyon çubuğu, kilit açıklaması ve yana kaydırma ipucu
+   (data-izgara-yakala-disi="1") PNG'ye GİRMEZ; başlık (ad + tarih), renk lejantı ve tablo GİRER.
+   Ekrandaki yerleşim değişmez; yalnız html2canvas klonu hedeflenir. */
+function izgaraPngYakalaDisiMi(el) {
+  return !!(el && typeof el.getAttribute === "function" && el.getAttribute("data-izgara-yakala-disi") === "1");
+}
+/* Klon: dışlanan düğümler çıkarılır; kart yakalama genişliğine açılır (yatay kaydırılan tablonun
+   tamamı PNG'ye girer). Ekrandaki karta dokunulmaz. */
+function izgaraPngKlonTemizle(klonDoc, klonKart, w) {
+  if (!klonKart) return;
+  if (klonKart.style) { klonKart.style.overflow = "visible"; if (w > 0) klonKart.style.width = w + "px"; }
+  var disi = (klonKart.querySelectorAll ? Array.prototype.slice.call(klonKart.querySelectorAll('[data-izgara-yakala-disi="1"]')) : []);
+  disi.forEach(function (el) { if (el && el.parentNode && el.parentNode.removeChild) el.parentNode.removeChild(el); });
+}
 function izgaraPngUret(btn) {
   var kart = izgaraKartBul(btn);
   if (!kart) return Promise.reject(new Error("izgara kartı yok"));
@@ -10055,10 +10072,15 @@ function izgaraPngUret(btn) {
       if (kaydir) { kaydir.style.maxHeight = eskiMax; kaydir.style.overflow = eskiOvf; kaydir.scrollLeft = eskiSL; kaydir.scrollTop = eskiST; }
       eskiRenk.forEach(function (x) { try { x.el.style[x.pr] = x.eski; } catch (e) {} });
     };
-    var w = kart.scrollWidth || 0, h = kart.scrollHeight || 0;
-    var secenek = { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false, letterRendering: true };
+    /* Genişlik: yatay kaydırılan tablonun tamamı (min-width:800px) sığsın diye kart scrollWidth'i.
+       Yükseklik: html2canvas klonu dışlanan öğeler çıktıktan sonra kendi yüksekliğini ölçer. */
+    var w = kart.scrollWidth || 0;
+    var secenek = {
+      scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false, letterRendering: true,
+      ignoreElements: izgaraPngYakalaDisiMi,
+      onclone: function (klonDoc, klonKart) { izgaraPngKlonTemizle(klonDoc, klonKart, w); }
+    };
     if (w > 0) secenek.width = w;
-    if (h > 0) secenek.height = h;
     return window.html2canvas(kart, secenek).then(function (canvas) { geri(); return { canvas: canvas, dosya: izgaraDosyaAdi(kart) }; }, function (e) { geri(); throw e; });
   });
 }
@@ -10114,6 +10136,8 @@ if (typeof window !== "undefined") {
   window.izgaraKopyala = izgaraKopyala;
   window.izgaraIndir = izgaraIndir;
   window.izgaraPngUret = izgaraPngUret;
+  window.izgaraPngYakalaDisiMi = izgaraPngYakalaDisiMi;
+  window.izgaraPngKlonTemizle = izgaraPngKlonTemizle;
   window.izgaraAksiyonHTML = izgaraAksiyonHTML;
   window.ksLejantHTML = ksLejantHTML;
   window.kisaTarihTR = kisaTarihTR;

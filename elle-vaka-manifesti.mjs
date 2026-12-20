@@ -84,6 +84,6 @@ export const elleManifest = {
   "ks-grup-uyesi-gorunum.mjs": 22, /* GRUP-UYESI-GORUNUM: 22 assertion — 1 tekil + 5 grup dersi olan grup üyesi Zeynep için detay toplam/geçmiş/özet · liste sayacı (liste + arama) · Ders Planla arama · Rapor Merkezi Ders Listesi/Devamsızlık/CSV/Özel Rapor · Veli haftalık+aylık · Karne · Komut paleti · Risk Radarı · takip-sistem.js · üç kopya senkronu */
   "ks-gun-izgara-duzen.mjs": 18, /* KS-GRID-DUZEN: elle sayım — boot 1 · gunlukTablo 5 · CSS 6 · haftalikOgrtTablo 2 · bosGunTabloHTML 1 · üç kopya 1 · damga/CSS 1 · süit kaydı 1 = 18 */
   "ks-gun-izgara-okunurluk.mjs": 35, /* KS-GRID-OKUNURLUK: adSoyadAyir + iki satır ad/soyad (ortak birebirHucreHTML) · sınıf kodu bloğu + nowrap/ellipsis · Mola boş nötr şerit · boş hücre + kilit/hover/aria · üç kopya + damga */
-  "ks-gun-izgara-hizalama.mjs": 34, /* KS-GRID-HIZALA: elle sayım — boot 1 · hizalama/padding/colgroup 4 · gün başlığı+saat 6 · lejant 3 · kilit 2 · sticky 2 · Kopyala/İndir+PNG 12 · kopya/damga/kayıt 2 · akış hata 2 = 34 */
+  "ks-gun-izgara-hizalama.mjs": 37, /* KS-GRID-HIZALA: elle sayım — boot 1 · hizalama/padding/colgroup 4 · gün başlığı+saat 6 · lejant 3 · kilit 2 · sticky 2 · Kopyala/İndir+PNG 15 (hedef işaretleme + ignoreElements + onclone dahil) · kopya/damga/kayıt 2 · akış hata 2 = 37 */
   "ks-rp-ogrenci-combo.mjs": 24 /* RP-OGR-COMBO: elle sayım — boot 1 · markup 3 · arama 6 · seçim/temizleme 4 · AND/Temizle/CSV/diğer 4 · yazma/klavye/Esc/dış/olay/taşma 6 = 24 */
 };
