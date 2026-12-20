@@ -117,7 +117,7 @@ console.log("5) Duplicate yok (günlük):");
 /* aynı öğretmen + aynı saat slotu tek hücre; harita anahtarı tek kayıt gösterir */
 const saatMapSayi = (g.match(/Ek Ders/g) || []).length;
 t("aynı slot'a 2. kayıt yazılsa bile etiket sayısı slot sayısı (2)", saatMapSayi === 2, String(saatMapSayi));
-t("her etiket TEK satırda (çift td yok)", (g.match(/<td class="px-1.5 py-2 border-r border-slate-200 bg-amber-50">/g) || []).length === 2, String((g.match(/<td class="px-1.5 py-2 border-r border-slate-200 bg-amber-50">/g) || []).length));
+t("her etiket TEK satırda (çift td yok)", (g.match(/<td class="px-1.5 py-2 border-r border-slate-200 bg-amber-50"/g) || []).length === 2, String((g.match(/<td class="px-1.5 py-2 border-r border-slate-200 bg-amber-50"/g) || []).length));
 
 /* ---- 6) Öğretmen haftalık programı ---- */
 console.log("6) Öğretmen haftalık programı — aktif dönem ek dersi:");

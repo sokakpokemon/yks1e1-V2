@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 23) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-gun-izgara-duzen.mjs kosan=" + __kosan + " beklenen=23"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-gun-izgara-duzen.mjs:" + __kosan + ":23"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 28) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-gun-izgara-duzen.mjs kosan=" + __kosan + " beklenen=28"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-gun-izgara-duzen.mjs:" + __kosan + ":28"); } });
 /* ks-gun-izgara-duzen.mjs — KS-GRID-DUZEN regresyon süiti.
    Kapsam: gunlukTablo + haftalikOgrtTablo + takip-sistem.js bosGunTabloHTML sabit tablo düzeni ·
    colgroup oranları (öğretmen 136px / Mola 56px / haftalık 104px) · sticky ilk kolon + koyu tema ·
@@ -46,11 +46,11 @@ console.log("=== ks-gun-izgara-duzen — sabit tablo düzeni + sticky ilk kolon 
 
 let api;
 try {
-  api = new Function(scripts + "\nreturn { DB, ui, aktifDonemId, haftaBaslangiciD, gunlukTablo, haftalikOgrtTablo, ksKaydirKaydirilinca, ksYanaKaydirIpucuGizle, ksKaydirKullaniciEtkilesimi }; \n")();
+  api = new Function(scripts + "\nreturn { DB, ui, aktifDonemId, haftaBaslangiciD, gunlukTablo, haftalikOgrtTablo, ksKaydirKaydirilinca, ksYanaKaydirIpucuGizle, ksKaydirKullaniciEtkilesimi, dersDetayAc, dersDetayKapat, ksHucreEnter, ksGunlukOtoKaydir }; \n")();
 } catch (e) {
   console.log("  ✗ boot hatasız → " + e.message); fail = 1; process.exit(1);
 }
-const { DB, ui, aktifDonemId, haftaBaslangiciD, gunlukTablo, haftalikOgrtTablo, ksKaydirKaydirilinca, ksYanaKaydirIpucuGizle, ksKaydirKullaniciEtkilesimi } = api;
+const { DB, ui, aktifDonemId, haftaBaslangiciD, gunlukTablo, haftalikOgrtTablo, ksKaydirKaydirilinca, ksYanaKaydirIpucuGizle, ksKaydirKullaniciEtkilesimi, dersDetayAc, dersDetayKapat, ksHucreEnter } = api;
 t("boot hatasız (gunlukTablo + haftalikOgrtTablo)", typeof gunlukTablo === "function" && typeof haftalikOgrtTablo === "function");
 
 const D = aktifDonemId();
@@ -175,7 +175,7 @@ t("günlük birebir td'de hover:bg-blue-50 yok; açık tema satır hover var; ko
 t("kart içi butonlarda :focus-visible halkası (2px teal, outline-offset 2px)",
   html.includes("[data-cizelge-kilit-btn]:focus-visible,") && html.includes("[data-izgara-kopyala]:focus-visible,") &&
   html.includes("[data-izgara-indir]:focus-visible,") && html.includes(".ks-lejant-btn:focus-visible,") &&
-  html.includes(".ks-gunluk-kart-btn:focus-visible { outline: 2px solid #14b8a6; outline-offset: 2px; }") &&
+  html.includes(".ks-gunluk-kart-btn:focus-visible,\n  .ks-hucre-detay-btn:focus-visible { outline: 2px solid #14b8a6; outline-offset: 2px; }") &&
   appSrc.includes('class="ks-gunluk-kart-btn w-6 h-6 rounded-full'));
 t("üç kopya: app.js, takip-sistem.js, index.html byte-birebir",
   esit("app.js", "public/app.js") && esit("app.js", "isolate/app.js") &&
@@ -188,6 +188,106 @@ t("üç index.html: KS-GRID-DUZEN CSS bloğu ve güncel ?v= damgaları",
   idxKopya.every((x) => x.includes("KS-GRID-DUZEN") && x.includes('src="app.js?v=' + app16 + '"') && x.includes('src="takip-sistem.js?v=' + tak16 + '"')));
 const tm = readFileSync("test.mjs", "utf8");
 t("ks-gun-izgara-duzen.mjs test.mjs'te tam 1 kez", (tm.match(/ks-gun-izgara-duzen\.mjs/g) || []).length === 1);
+
+/* ---- B3/B5-2/B2-2/C3: hücre durumu + detay modalı + boş gün klavye + otomatik kaydırma ---- */
+t("B3: üç ızgarada hücrelerde data-durum değerleri (dolu/bos/kapali/sinif/kilitli)",
+  (function () {
+    ui.cizelgeKilitli = false;
+    var yedekAvail = JSON.parse(JSON.stringify(DB.ogretmenler[0].avail || {}));
+    DB.ogretmenler[0].avail = { sinif: { "0-1": "9-A" }, musait: [] };
+    ui.filtre = "gun"; ui.anchor = P0; ui.gunSecim = P0; ui.haftalikOgrtId = null;
+    var gD = gunlukTablo();
+    ui.filtre = "hafta"; ui.anchor = P0; ui.gunSecim = ""; ui.haftalikOgrtId = T.id;
+    var hD = haftalikOgrtTablo();
+    DB.ogretmenler[0].avail = yedekAvail;
+    return gD.includes('data-durum="dolu"') && gD.includes('data-durum="bos"') && gD.includes('data-durum="kapali"') && gD.includes('data-durum="sinif"') &&
+      hD.includes('data-durum="dolu"') && hD.includes('data-durum="bos"') && hD.includes('data-durum="kapali"') && hD.includes('data-durum="sinif"') &&
+      bosBlok.includes('data-durum="bos"') && bosBlok.includes('data-durum="kapali"') && bosBlok.includes('data-durum="sinif"') &&
+      /data-durum="kilitli"/.test(appSrc) && !/data-durum="kilitli"/.test(bosBlok) &&
+      (appSrc + takipSrc).match(/data-durum="[^"+\']*"/g).every(function (x) { return ["bos", "kilitli", "dolu", "kapali", "sinif"].indexOf(x.slice(12, -1)) >= 0; });
+  })());
+t("B3: boş/kilitli boş hücrede sr-only 'Boş'/'Kilitli'; Mola aria-hidden korunur (üç ızgara)",
+  (function () {
+    ui.cizelgeKilitli = false;
+    ui.filtre = "gun"; ui.anchor = P0; ui.gunSecim = P0; ui.haftalikOgrtId = null;
+    var gB = gunlukTablo();
+    ui.cizelgeKilitli = true;
+    var gKB = gunlukTablo();
+    ui.cizelgeKilitli = false;
+    ui.filtre = "hafta"; ui.anchor = P0; ui.gunSecim = ""; ui.haftalikOgrtId = T.id;
+    var hB = haftalikOgrtTablo();
+    ui.cizelgeKilitli = true;
+    var hKB = haftalikOgrtTablo();
+    ui.cizelgeKilitli = false;
+    var bosHucreBlok = takipSrc.slice(takipSrc.indexOf("function bosHucre("), takipSrc.indexOf("function tumSlotKapaliMi"));
+    return gB.includes('<span class="ks-bos-arti text-[11px] text-slate-300 select-none" aria-hidden="true">+</span><span class="sr-only">Boş</span></td>') &&
+      hB.includes('<span class="ks-bos-arti text-[11px] text-slate-300 select-none" aria-hidden="true">+</span><span class="sr-only">Boş</span></td>') &&
+      gKB.includes('data-durum="kilitli"') && gKB.includes('<span class="sr-only">Kilitli</span></td>') &&
+      hKB.includes('data-durum="kilitli"') && hKB.includes('<span class="sr-only">Kilitli</span></td>') &&
+      gB.includes('<td class="ks-mola-td px-1.5 py-2 border-r border-slate-200" aria-hidden="true" data-durum="kapali"></td>') &&
+      hB.includes('<td class="ks-mola-td px-1.5 py-1.5 text-center border-l border-slate-100" aria-hidden="true" data-durum="kapali"></td>') &&
+      bosBlok.includes('aria-hidden=\"true\" data-durum=\"kapali\"></td>') &&
+      bosHucreBlok.includes('<span class="sr-only">Boş</span></td>') &&
+      !gB.replace(/<span class="sr-only">Boş<\/span><\/td>/g, "").includes('<span class="sr-only">Boş</span>');
+  })());
+t("B5/2: dolu hücrede 'Ders detayı' butonu (aria-label, draggable=false, stopPropagation, yakalama dışı) + td Enter/Space + modal",
+  (function () {
+    ui.filtre = "gun"; ui.anchor = P0; ui.gunSecim = P0; ui.haftalikOgrtId = null;
+    var gE = gunlukTablo();
+    ui.filtre = "hafta"; ui.anchor = P0; ui.gunSecim = ""; ui.haftalikOgrtId = T.id;
+    var hE = haftalikOgrtTablo();
+    var btn = '<button type="button" class="ks-hucre-detay-btn" data-izgara-yakala-disi="1" aria-label="Ders detayı" title="Ders detayı" draggable="false" onmousedown="event.stopPropagation()" onclick="event.stopPropagation();event.preventDefault();dersDetayAc(\'grid-1\')">';
+    var tdAttr = 'data-durum="dolu" tabindex="0" onkeydown="ksHucreEnter(event, \'grid-1\')"';
+    return gE.includes(btn) && hE.includes(btn) && gE.includes(tdAttr) && hE.includes(tdAttr) &&
+      !btn.includes("Kilitli") && gE.includes('title="Dolu — bu hücreye bırakılamaz"') && hE.includes('title="Dolu — bu hücreye bırakılamaz"') &&
+      typeof dersDetayAc === "function" && typeof dersDetayKapat === "function" && typeof ksHucreEnter === "function" &&
+      appSrc.includes('MODAL_IDLERI = ["onayModal", "waModal", "pngModal", "ogrenciDetayModal", "odWaModal", "veliHaftaModal", "komutPaletiModal", "topluAyModal", "dersDetayModal"]') &&
+      appSrc.includes('if (id === "dersDetayModal") { if (typeof dersDetayKapat === "function") dersDetayKapat(); return; }') &&
+      html.includes('id="dersDetayModal"') && html.includes('onclick="dersDetayKapat()"') && html.includes('id="dersDetayIcerik"') &&
+      html.includes("[data-cizelge-kilit-btn]:focus-visible,") && html.includes(".ks-hucre-detay-btn:focus-visible { outline: 2px solid #14b8a6; outline-offset: 2px; }") &&
+      html.includes("table.ks-gun-grid td .ks-hucre-detay-btn { position: absolute; top: 1px; right: 1px; width: 26px; height: 26px;") &&
+      html.includes("table.ks-gun-grid td[tabindex]:focus-visible { outline: 2px solid #14b8a6; outline-offset: -2px; }") &&
+      appSrc.includes(`data-durum="dolu" tabindex="0" onkeydown="ksHucreEnter(event, \\'' + esc(ekDers.id) + '\\')"`) &&
+      ksHucreEnter({ target: 1, currentTarget: 2, key: "Enter", preventDefault() {} }, "grid-1") === undefined;
+  })());
+t("B2/2: boş gün hücresi klavye erişimi — tabindex=0, role=button, Enter/Space, aria-label 'Boş hücre — ders seç'",
+  (function () {
+    var b = takipSrc.slice(takipSrc.indexOf("function bosHucre("), takipSrc.indexOf("function tumSlotKapaliMi"));
+    return b.includes('tabindex="0" role="button"') && b.includes("onkeydown=") &&
+      b.includes("event.key===\\'Enter\\'||event.key===\\' \\'") &&
+      b.includes("__bosGunHucreSec(") && b.includes('aria-label="Boş hücre — ders seç"') &&
+      b.includes('data-durum="bos"') && b.includes('onclick="__bosGunHucreSec(') &&
+      b.includes("data-drop-ogrt=") && b.includes("ondrop=\"istekBurak(event, this,") &&
+      b.includes('<span class="sr-only">Boş</span></td>');
+  })());
+t("C3: bugün görünümü otomatik kaydırma — yalnız taşmada mevcut saate ortalar, bir kez; ipucu gizlenmez",
+  (function () {
+    var eskiQSA = global.document.querySelectorAll;
+    var ipucu = { classList: { _s: new Set(), add: function (x) { this._s.add(x); }, contains: function (x) { return this._s.has(x); } } };
+    var genis = false;
+    var thler = Array.from({ length: 13 }, function (_, i) { return { getBoundingClientRect: function () { return { left: 100 + i * 60, width: 60 }; } }; });
+    var kaydir = {
+      get scrollWidth() { return genis ? 800 : 300; },
+      clientWidth: 300, scrollLeft: 0,
+      getBoundingClientRect: function () { return { left: 0, width: 300 }; },
+      parentElement: { parentElement: { querySelector: function (sel) { return sel === ".ks-yana-kaydir" ? ipucu : null; } } }
+    };
+    var kart = { querySelector: function (sel) { return sel === ".ks-tablo-kaydir" ? kaydir : null; }, querySelectorAll: function () { return thler; } };
+    global.document.querySelectorAll = function () { return [kart]; };
+    api.ksGunlukOtoKaydir();
+    var tasmasiz = kaydir.scrollLeft;
+    genis = true;
+    api.ksGunlukOtoKaydir();
+    var ilk = kaydir.scrollLeft;
+    var ipucuGizlendi = ksKaydirKaydirilinca(kaydir, kaydir.scrollLeft);
+    kaydir.scrollLeft = 0;
+    api.ksGunlukOtoKaydir();
+    var ikinci = kaydir.scrollLeft;
+    global.document.querySelectorAll = eskiQSA;
+    return tasmasiz === 0 && ilk > 0 && ikinci === 0 && ipucuGizlendi === false && !ipucu.classList.contains("ks-ipucu-gizli") &&
+      appSrc.includes("ksGunlukOtoKaydir();") && appSrc.includes("ksGunlukOtoKaydirTarih === bugun") &&
+      appSrc.includes('#derslerBolum [data-izgara-kart="gunluk"][data-izgara-tarih="');
+  })());
 
 console.log(fail === 0 ? "HEPSİ GEÇTİ" : "BAZI TESTLER KIRMIZI");
 process.exit(fail);

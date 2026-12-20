@@ -199,10 +199,10 @@ temizle();
 const kKaynak = dersYap({ id: "kg-d-kaynak" });
 DB.dersler.push(kKaynak);
 let g = gunGorunum();
-const beklenenZone = '<td class="dnd-bos px-1.5 py-2 border-r border-slate-200 transition-colors"' +
+const beklenenZone = '<td class="dnd-bos px-1.5 py-2 border-r border-slate-200 transition-colors" data-durum="bos"' +
   ' data-drop-ogrt="' + T.id + '" data-drop-gun="' + dowIdx(gunKey) + '" data-drop-saat="' + KOD1 + '"' +
   ' ondragover="istekDragOver(event, this)" ondragleave="istekDragLeave(this)" ondrop="istekBurak(event, this, \'' + T.id + '\', \'' + gunKey + '\', \'' + KOD1 + '\')" title="Boş saat — ders kartını ya da havuz isteğini bırakın" aria-label="Boş saat — ders kartını ya da havuz isteğini bırakın">' +
-  '<span class="ks-bos-arti text-[11px] text-slate-300 select-none" aria-hidden="true">+</span></td>';
+  '<span class="ks-bos-arti text-[11px] text-slate-300 select-none" aria-hidden="true">+</span><span class="sr-only">Boş</span></td>';
 t("boş hücre drop-zone markup'ı birebir (dnd-bos + data-drop-ogrt/gun/saat + istekBurak)", g.includes(beklenenZone));
 t("satır öğretmen kimliği ogretmenId ile (data-drop-ogrt = T.id)", g.includes('data-drop-ogrt="' + T.id + '"'));
 t("hedef gün seçili güne sabit (data-drop-gun = " + dowIdx(gunKey) + ")", g.includes('data-drop-gun="' + dowIdx(gunKey) + '"'));
@@ -211,7 +211,7 @@ t("günlük tablo hâlâ 12 slot başlıklı (11 ders + Mola)", g.includes(">Mol
 /* Mola hücresi: KESİNLİKLE drop-zone değil */
 t("Mola hücresi drop-zone DEĞİL (data-drop-saat=\"12:00\" yok)", !g.includes('data-drop-saat="12:00"'));
 t("Mola gövde hücresi boş nötr şerit (metin yalnız başlıkta: Mola / 12:00 / 13:00)",
-  g.includes('<td class="ks-mola-td px-1.5 py-2 border-r border-slate-200" aria-hidden="true"></td>') &&
+  g.includes('<td class="ks-mola-td px-1.5 py-2 border-r border-slate-200" aria-hidden="true" data-durum="kapali"></td>') &&
   g.slice(0, g.indexOf("</thead>")).includes(">Mola<") && g.slice(0, g.indexOf("</thead>")).includes(">12:00<") &&
   !g.slice(g.indexOf("<tbody>")).includes(">Mola<"));
 t("ksKodOf(\"12:00\") = '' (mola kısa kodda yok)", ksKodOf("12:00") === "");
@@ -228,7 +228,7 @@ g = gunGorunum();
 const satirT = g.split("<tr").find(r => r.includes(T.ad)) || "";
 const kBirebirBlok = tdBlok(satirT, 'title="Dolu');
 t("birebir ders hücresi draggable + dersDrag taşıyor",
-  kBirebirBlok.includes('<td class="px-1.5 py-2 border-r border-slate-200" draggable="true" style="cursor:grab" ondragstart="dersDrag(event, \'' + kBir.id + '\'); this.style.opacity=\'0.45\'" ondragend="dersDropHedef=null; this.style.opacity=\'\'">'), kBirebirBlok.slice(0, 260));
+  kBirebirBlok.includes('<td class="px-1.5 py-2 border-r border-slate-200" draggable="true" style="cursor:grab" ondragstart="dersDrag(event, \'' + kBir.id + '\'); this.style.opacity=\'0.45\'" ondragend="dersDropHedef=null; this.style.opacity=\'\'" data-durum="dolu" tabindex="0" onkeydown="ksHucreEnter(event, \'' + kBir.id + '\')">'), kBirebirBlok.slice(0, 260));
 t("birebir hücre içeriği değişmedi (tam ad)", satirT.includes('title="' + O1.ad + '"'));
 /* DÖNGÜ-26 → D35-AD-SINIF: eski→yeni ad + gerekçe — marker "text-[8.5px] text-slate-400 mt-0.5" (baş harf)
    → "title=\"Grup üyeleri\"" (ayrı tam ad satırı) → GRUP DERSİNİN dersDrag id'si;
@@ -315,7 +315,7 @@ const anaH = gunGorunum();
 const anaSatir = anaH.split("<tr").find(r => r.includes(T.ad)) || ""; /* T satırı: chip iddiası BAŞKA satıra sızmasın */
 const anaSinifTd = tdBlok(anaH, ">" + ANA_SINIF_AD + "<");
 t("D36 ana satır: sınıf dersi hücresi GERÇEK sınıf adı chip'i (haftalıkla AYNI üretici + AYNI markup)",
-  anaSatir.includes('<td class="dnd-kilit px-1.5 py-1.5 text-center border-r border-slate-200">' + ANA_CHIP + '</td>'), anaSinifTd.slice(0, 160));
+  anaSatir.includes('<td class="dnd-kilit px-1.5 py-1.5 text-center border-r border-slate-200" data-durum="sinif">' + ANA_CHIP + '</td>'), anaSinifTd.slice(0, 160));
 t("D36 ana satır: chip hücresi KİLİTLİ — dnd-bos/drop-zone/draggable YOK, literal 'Sınıf' YOK",
   anaSinifTd.includes("dnd-kilit") && !anaSinifTd.includes("dnd-bos") && !anaSinifTd.includes("istekBurak") && !anaSinifTd.includes("draggable") && !anaH.includes(">Sınıf</span>"));
 red("D36 ana satır sınıf chip hücresi (avail.sinif)", kSinif.id, T.id, gunKey, KOD8);
@@ -329,7 +329,7 @@ T.avail.sinif = { [dowIdx(gunKey) + "-" + ksKodOf(KOD8)]: "" };
 const bosAdH = gunGorunum();
 const bosAdSatir = bosAdH.split("<tr").find(r => r.includes(T.ad)) || "";
 t("D36 ana satır boş ad: anahtar VAR + ad BOŞ → hücre KİLİTLİ (dnd-bos/drop/draggable YOK), chip YOK, literal 'Sınıf' YOK",
-  (bosAdSatir.match(/<td class="dnd-kilit px-1\.5 py-1\.5 text-center border-r border-slate-200"><\/td>/g) || []).length === 1 &&
+  (bosAdSatir.match(/<td class="dnd-kilit px-1\.5 py-1\.5 text-center border-r border-slate-200" data-durum="sinif"><\/td>/g) || []).length === 1 &&
   !bosAdSatir.includes('data-drop-saat="' + KOD8 + '"') &&
   !bosAdSatir.includes("bg-rose-100") && !bosAdSatir.includes(">Sınıf</div>"));
 T.avail.sinif = {};
@@ -338,7 +338,7 @@ T.avail.sinif = {};
 T.avail.sinif = { [dowIdx(gunKey) + "-" + ksKodOf(KOD8)]: "", [dowIdx(gunKey) + "-" + ksKodOf(KOD6)]: "KG MEZUN SAY 2" };
 const haftaBosAd = haftaGorunum();
 t("D36 haftalık boş ad: anahtar VAR + ad BOŞ → KİLİTLİ hücre (chip YOK, literal 'Sınıf' YOK); adlı slot chip'i DEĞİŞMEDİ",
-  haftaBosAd.includes('<td class="dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100"></td>') &&
+  haftaBosAd.includes('<td class="dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100" data-durum="sinif"></td>') &&
   !haftaBosAd.includes(">Sınıf</div>") &&
   (haftaBosAd.match(/bg-rose-100 border border-rose-200/g) || []).length === 1 &&
   haftaBosAd.includes(">KG MEZUN SAY 2<"));

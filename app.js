@@ -1543,7 +1543,7 @@ function onayOnayla() { var cb = onayCb; onayKapat(); if (cb) cb(); }
    - Tab / Shift+Tab odak modalın içinde döner.
    - Escape: onay ve PNG penceresi kapanır; WhatsApp penceresi KAPANMAZ (D64 kuralı). */
 var __modalSonOdak = {};
-var MODAL_IDLERI = ["onayModal", "waModal", "pngModal", "ogrenciDetayModal", "odWaModal", "veliHaftaModal", "komutPaletiModal", "topluAyModal"];
+var MODAL_IDLERI = ["onayModal", "waModal", "pngModal", "ogrenciDetayModal", "odWaModal", "veliHaftaModal", "komutPaletiModal", "topluAyModal", "dersDetayModal"];
 function modalOdakElemanlari(el) {
   if (!el || !el.querySelectorAll) return [];
   var sec = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
@@ -1583,6 +1583,7 @@ function modalEscapeKapat(id) {
   if (id === "veliHaftaModal") { if (typeof veliHaftaKapat === "function") veliHaftaKapat(); return; }
   if (id === "komutPaletiModal") { if (typeof komutPaletiKapat === "function") komutPaletiKapat(); return; }
   if (id === "topluAyModal") { if (typeof topluAyKapat === "function") topluAyKapat(); return; }
+  if (id === "dersDetayModal") { if (typeof dersDetayKapat === "function") dersDetayKapat(); return; }
 }
 if (typeof document !== "undefined" && document.addEventListener) {
   document.addEventListener("keydown", function (e) {
@@ -6846,7 +6847,7 @@ function haftalikOgrtTablo() {
     for (var hi = 0; hi < HAFTA_SLOTLARI.length; hi++) {
       var slotH = HAFTA_SLOTLARI[hi];
       if (slotH.mola) { /* KS-GRID-OKUNURLUK: Mola gövde hücresi BOŞ nötr şerit — ders/öğrenci/sınıf/+istek/sürükleme/drop DEĞİL; metin başlıkta bir kez */
-        satirlar += '<td class="ks-mola-td px-1.5 py-1.5 text-center border-l border-slate-100" aria-hidden="true"></td>';
+        satirlar += '<td class="ks-mola-td px-1.5 py-1.5 text-center border-l border-slate-100" aria-hidden="true" data-durum="kapali"></td>';
         continue;
       }
       var no = slotH.no;
@@ -6857,16 +6858,17 @@ function haftalikOgrtTablo() {
       var musaitDegil = avail.musait.indexOf(key) >= 0;
 
       if (musaitDegil) { /* PAZAR-BIREBIR-GORUNUM-YAMASI: Pazar artık normal gün satırı — yalnız Kapalı (musaitDegil) gri kalır */
-        satirlar += '<td class="dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100 bg-slate-100"><span class="text-[11px] text-slate-400">—</span></td>';
+        satirlar += '<td class="dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100 bg-slate-100" data-durum="kapali"><span class="text-[11px] text-slate-400">—</span></td>';
       } else if (sinifVar) {
         /* D36-BOS-AD-KILIT: KİLİT koşulu "anahtar VAR" (key in avail.sinif) — sınıf adı BOŞ olsa bile
            hücre dnd-kilit (drop-zone DEĞİL); chip YALNIZ ad DOLUYSA çizilir (ad boşsa uydurma "Sınıf" YOK). */
-        satirlar += '<td class="dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100">' + (avail.sinif[key] ? sinifChipHTML(avail.sinif[key]) : "") + '</td>'; /* SINIF-CHIP-ORTAK-YAMASI: pembe chip TEK üreticiden — dnd-kilit hücresi ve çıktı birebir aynı */
+        satirlar += '<td class="dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100" data-durum="sinif">' + (avail.sinif[key] ? sinifChipHTML(avail.sinif[key]) : "") + '</td>'; /* SINIF-CHIP-ORTAK-YAMASI: pembe chip TEK üreticiden — dnd-kilit hücresi ve çıktı birebir aynı */
       } else if (ekDers) {
         /* EK-DERS-GORUNUM: ayırt edici amber hücre — birebir/grup/sinif/Bos/Kapali stillerinden farklı */
-        satirlar += '<td class="dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100"><div class="rounded-lg bg-amber-100 border border-amber-300 px-1 py-1.5" title="Ek Ders — bu hücreye bırakılamaz">' +
+        satirlar += '<td class="dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100" data-durum="dolu" tabindex="0" onkeydown="ksHucreEnter(event, \'' + esc(ekDers.id) + '\')"><div class="relative rounded-lg bg-amber-100 border border-amber-300 px-1 pt-7 pb-1.5" title="Ek Ders — bu hücreye bırakılamaz">' +
           '<div class="text-[11px] font-bold text-amber-800 leading-tight truncate whitespace-nowrap">' + esc((ekDers.sinif || "").substring(0, 14)) + '</div>' +
           '<div class="text-[8px] font-bold mt-0.5 text-amber-600">Ek Ders</div>' +
+          dersDetayBtnHTML(ekDers.id) +
           '</div></td>';
       } else if (ders) {
         var ogrenci = DB.ogrenciler.find(function(x){ return x.id === ders.ogrenciId; });
@@ -6882,6 +6884,7 @@ function haftalikOgrtTablo() {
         /* BIREBIR-GORUNUM-ORTAK-YAMASI: ortak yardımcıyla günlük tablo ile AYNI hücre (ders adı yok) */
         /* DERS-TASI-YAMASI: dnd-kilit hücresi — yalnız AKTİF TEK ÖĞRENCİLİ birebir ders sürüklenebilir; grup ve rose Sınıf Dersi / amber Ek Ders / gri Kapalı sürüklenemez. */
         satirlar += '<td class="dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100"' + (cizelgeKilit ? ' style="cursor:not-allowed"' : "") + /* CIZELGE-KILIT */
+          ' data-durum="dolu" tabindex="0" onkeydown="ksHucreEnter(event, \'' + esc(ders.id) + '\')"' +
           /* DÖNGÜ-29-YAMASI: grup birebir dersler de draggable — yalnız havuz hedefi kabul eder (dersBurak reddeder); iptal/tamamlanmış draggable değil */
           /* CIZELGE-KILIT: kilitliyken draggable/ondragstart/ondragend HİÇ basılmaz — sürükleme tamamen kapalı */
           (!cizelgeKilit && ders.durum !== "iptal" && ders.durum !== "tamamlandi" ? ' draggable="true" style="cursor:grab" ondragstart="dersDrag(event, \'' + esc(ders.id) + '\'); this.style.opacity=\'0.45\'" ondragend="dersDropHedef=null; this.style.opacity=\'\'"' : '') + '>' +
@@ -6892,11 +6895,11 @@ function haftalikOgrtTablo() {
         var hk = slotH.b;
         /* KS-GRID-OKUNURLUK: kilitliyken "+" HİÇ çizilmez; kilit açıkken hover'da görünür + aria-label (günlük tabloyla AYNI davranış). */
         satirlar += cizelgeKilit
-          ? '<td class="dnd-bos px-1.5 py-1.5 text-center border-l border-slate-100" style="cursor:not-allowed"' + ' data-drop-ogrt="' + esc(t.id) + '" data-drop-gun="' + g + '" data-drop-saat="' + hk + '"' + ' title="Çizelge kilitli — düzenlemek için kilidi açın" aria-label="Boş saat — çizelge kilitli, düzenlemek için kilidi açın"></td>'
-          : '<td class="dnd-bos px-1.5 py-1.5 text-center border-l border-slate-100 transition-colors"' + /* CIZELGE-KILIT */
+          ? '<td class="dnd-bos px-1.5 py-1.5 text-center border-l border-slate-100" style="cursor:not-allowed" data-durum="kilitli"' + ' data-drop-ogrt="' + esc(t.id) + '" data-drop-gun="' + g + '" data-drop-saat="' + hk + '"' + ' title="Çizelge kilitli — düzenlemek için kilidi açın" aria-label="Boş saat — çizelge kilitli, düzenlemek için kilidi açın"><span class="sr-only">Kilitli</span></td>'
+          : '<td class="dnd-bos px-1.5 py-1.5 text-center border-l border-slate-100 transition-colors" data-durum="bos"' + /* CIZELGE-KILIT */
           ' data-drop-ogrt="' + esc(t.id) + '" data-drop-gun="' + g + '" data-drop-saat="' + hk + '"' +
           ' ondragover="istekDragOver(event, this)" ondragleave="istekDragLeave(this)" ondrop="istekBurak(event, this, \'' + esc(t.id) + '\', \'' + addDaysKey(p.start, g) + '\', \'' + hk + '\')" title="Boş saat — havuzdan istek kartı sürükleyip bırakın" aria-label="Boş saat — havuzdan istek kartı sürükleyip bırakın">' +
-          '<span class="ks-bos-arti text-[11px] text-slate-300 select-none" aria-hidden="true">+</span></td>';
+          '<span class="ks-bos-arti text-[11px] text-slate-300 select-none" aria-hidden="true">+</span><span class="sr-only">Boş</span></td>';
       }
     }
     satirlar += "</tr>";
@@ -7527,6 +7530,11 @@ function waDurumKisayol(lid, kod) {
 /* BIREBIR-GORUNUM-ORTAK-YAMASI: günlük + haftalık birebir hücresi TEK kaynak.
    Satır sırası: (1) TAM AD, (2) gerçek konu (yalnız dolu + ders adı/sınıf adından farklıysa),
    (3) sınıf. Ders adı (DERS[dersId].ad) ASLA gösterilmez; konu asla ders adından türetilmez. */
+/* B5/2. ADIM: dolu hücre köşesindeki küçük "Ders detayı" butonu (modal açar).
+   draggable=false + mousedown/click stopPropagation → sürükle-bırakla çakışmaz. PNG yakalamasında hariç. */
+function dersDetayBtnHTML(dersId) {
+  return '<button type="button" class="ks-hucre-detay-btn" data-izgara-yakala-disi="1" aria-label="Ders detayı" title="Ders detayı" draggable="false" onmousedown="event.stopPropagation()" onclick="event.stopPropagation();event.preventDefault();dersDetayAc(\'' + esc(String(dersId == null ? "" : dersId)) + '\')"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>';
+}
 function birebirHucreHTML(ders, ogrenci, ogrenciAd, sinif, durumRenk) {
   var tamAd = (function () {
     if (ogrenci && ogrenci.ad) return ogrenci.ad;
@@ -7562,9 +7570,10 @@ function birebirHucreHTML(ders, ogrenci, ogrenciAd, sinif, durumRenk) {
     if (!uo) return;
     hucreUyeleri.push(uyeHTML(uo.ad, uo.sinif ? uo.sinif : null, uo.ad));
   });
-  return '<div class="rounded-lg border ' + (durumRenk || "bg-blue-50 border-blue-200") + ' px-1 py-1.5 min-w-0" title="Dolu — bu hücreye bırakılamaz">' +
+  return '<div class="relative rounded-lg border ' + (durumRenk || "bg-blue-50 border-blue-200") + ' px-1 pt-7 pb-1.5 min-w-0" title="Dolu — bu hücreye bırakılamaz">' +
     hucreUyeleri.join("") +
     hucreKonu +
+    dersDetayBtnHTML(ders.id) +
     '</div>';
 }
 
@@ -7709,15 +7718,17 @@ function gunlukTablo() {
     SAAT_SLOTLARI.forEach(function (slot) {
       if (slot.mola) {
         // KS-GRID-OKUNURLUK: Mola gövde hücresi BOŞ nötr şerit — metin her satırda tekrarlanmaz (bilgi başlıkta bir kez).
-        html += '<td class="ks-mola-td px-1.5 py-2 border-r border-slate-200" aria-hidden="true"></td>';
+        html += '<td class="ks-mola-td px-1.5 py-2 border-r border-slate-200" aria-hidden="true" data-durum="kapali"></td>';
       } else {
         var ders = saatMap[slot.b];
         if (ders && ders.sinif && !ders.ogrenciAd && !ders.ogrenciId) {
           /* EK-DERS-GORUNUM: ayırt edici amber hücre + açık "Ek Ders" etiketi */
-          html += '<td class="px-1.5 py-2 border-r border-slate-200 bg-amber-50">' +
+          html += '<td class="px-1.5 py-2 border-r border-slate-200 bg-amber-50" data-durum="dolu" tabindex="0" onkeydown="ksHucreEnter(event, \'' + esc(ders.id) + '\')">' +
+            '<div class="relative pt-7">' +
             '<div class="text-[11.5px] font-bold text-amber-800 leading-tight">' + esc(ders.sinif || "") + '</div>' +
             '<div class="text-[8.5px] font-bold mt-0.5 text-amber-600">Ek Ders</div>' +
-            '</td>';
+            dersDetayBtnHTML(ders.id) +
+            '</div></td>';
         } else if (ders) {
           var ogrenci = DB.ogrenciler.find(function(x){ return x.id === ders.ogrenciId; });
           var sinif = ogrenci ? ogrenci.sinif : "";
@@ -7731,7 +7742,8 @@ function gunlukTablo() {
           html += '<td class="px-1.5 py-2 border-r border-slate-200"' +
             /* DÖNGÜ-29-YAMASI: grup birebir dersler de draggable — yalnız havuz hedefi kabul eder (dersBurak reddeder); iptal/tamamlanmış draggable değil */
             /* CIZELGE-KILIT: kilitliyken draggable/ondragstart/ondragend HİÇ basılmaz (haftalık 4807 ile AYNI desen) */
-          (cizelgeKilitAktifMi() ? ' style="cursor:not-allowed"' : (ders.durum !== "iptal" && ders.durum !== "tamamlandi" ? ' draggable="true" style="cursor:grab" ondragstart="dersDrag(event, \'' + esc(ders.id) + '\'); this.style.opacity=\'0.45\'" ondragend="dersDropHedef=null; this.style.opacity=\'\'"' : '')) + '>' +
+          (cizelgeKilitAktifMi() ? ' style="cursor:not-allowed"' : (ders.durum !== "iptal" && ders.durum !== "tamamlandi" ? ' draggable="true" style="cursor:grab" ondragstart="dersDrag(event, \'' + esc(ders.id) + '\'); this.style.opacity=\'0.45\'" ondragend="dersDropHedef=null; this.style.opacity=\'\'"' : '')) +
+          ' data-durum="dolu" tabindex="0" onkeydown="ksHucreEnter(event, \'' + esc(ders.id) + '\')"' + '>' +
             birebirHucreHTML(ders, ogrenci, ders.ogrenciAd || "", sinif, durumRenkG); /* DERS-KARTI-TASIMA-YAMASI: gunluk hücreden kart butonu kaldırıldı. D35-AD-SINIF: üyeler hücre İÇİNDE (ayrı üye satırı KALDIRILDI) */
 
           html += '</td>';
@@ -7741,7 +7753,7 @@ function gunlukTablo() {
              KİLİT koşulu "anahtar VAR" (key in avail.sinif): sınıf adı BOŞ olsa bile hücre KİLİTLİ kalır,
              drop-zone "+" AÇILMAZ. Chip YALNIZ sınıf adı DOLUYSA çizilir (ad boşsa uydurma "Sınıf" YOK).
              Kilit ayrıca MEVCUT istekBurak/dersBurak kuralında (avail.sinif → kilitli) zaten reddeder. */
-          html += '<td class="dnd-kilit px-1.5 py-1.5 text-center border-r border-slate-200">' + (ogrtAvail.avail.sinif[dowIdx28 + "-" + slot.no] ? sinifChipHTML(ogrtAvail.avail.sinif[dowIdx28 + "-" + slot.no]) : "") + '</td>';
+          html += '<td class="dnd-kilit px-1.5 py-1.5 text-center border-r border-slate-200" data-durum="sinif">' + (ogrtAvail.avail.sinif[dowIdx28 + "-" + slot.no] ? sinifChipHTML(ogrtAvail.avail.sinif[dowIdx28 + "-" + slot.no]) : "") + '</td>';
         } else if (ogrtId) {
           /* GUNLUK-DERS-TASI-YAMASI: boş hücre = MEVCUT drop-zone yolu (aynı dnd-bos + istekDragOver/istekDragLeave +
              istekBurak → dersBurak devri). Mola hücresi bu dala HİÇ girmez (slot.mola dalı üstte).
@@ -7750,15 +7762,15 @@ function gunlukTablo() {
           /* KS-GRID-OKUNURLUK: kilitliyken "+" HİÇ çizilmez (düz boş hücre; tıklanabilir sanılmaz).
              Kilit açıkken "+" yalnız satır/alan hover'ında görünür (CSS .ks-bos-arti; dokunmatikte soluk kalır); aria-label eklidir. */
           html += cizelgeKilitAktifMi()
-            ? '<td class="dnd-bos px-1.5 py-2 border-r border-slate-200" style="cursor:not-allowed"' +
+            ? '<td class="dnd-bos px-1.5 py-2 border-r border-slate-200" style="cursor:not-allowed" data-durum="kilitli"' +
             ' data-drop-ogrt="' + esc(ogrtId) + '" data-drop-gun="' + dowIdx(gunKey) + '" data-drop-saat="' + slot.b + '"' +
-            ' title="Çizelge kilitli — düzenlemek için kilidi açın" aria-label="Boş saat — çizelge kilitli, düzenlemek için kilidi açın"></td>'
-            : '<td class="dnd-bos px-1.5 py-2 border-r border-slate-200 transition-colors"' +
+            ' title="Çizelge kilitli — düzenlemek için kilidi açın" aria-label="Boş saat — çizelge kilitli, düzenlemek için kilidi açın"><span class="sr-only">Kilitli</span></td>'
+            : '<td class="dnd-bos px-1.5 py-2 border-r border-slate-200 transition-colors" data-durum="bos"' +
             ' data-drop-ogrt="' + esc(ogrtId) + '" data-drop-gun="' + dowIdx(gunKey) + '" data-drop-saat="' + slot.b + '"' +
             ' ondragover="istekDragOver(event, this)" ondragleave="istekDragLeave(this)" ondrop="istekBurak(event, this, \'' + esc(ogrtId) + '\', \'' + gunKey + '\', \'' + slot.b + '\')" title="Boş saat — ders kartını ya da havuz isteğini bırakın" aria-label="Boş saat — ders kartını ya da havuz isteğini bırakın">' +
-            '<span class="ks-bos-arti text-[11px] text-slate-300 select-none" aria-hidden="true">+</span></td>';
+            '<span class="ks-bos-arti text-[11px] text-slate-300 select-none" aria-hidden="true">+</span><span class="sr-only">Boş</span></td>';
         } else {
-          html += '<td class="px-1.5 py-2 border-r border-slate-200"></td>';
+          html += '<td class="px-1.5 py-2 border-r border-slate-200" data-durum="bos"><span class="sr-only">Boş</span></td>';
         }
       }
     });
@@ -7775,7 +7787,7 @@ function gunlukTablo() {
     SAAT_SLOTLARI.forEach(function (slot) {
       if (slot.mola) {
         // KS-GRID-OKUNURLUK: Mola gövde hücresi boş nötr şerit (Boş satırları da aynı).
-        html += '<td class="ks-mola-td px-1.5 py-2 border-r border-slate-200" aria-hidden="true"></td>';
+        html += '<td class="ks-mola-td px-1.5 py-2 border-r border-slate-200" aria-hidden="true" data-durum="kapali"></td>';
       } else {
         var kod = slot.no, key28 = dowIdx28 + "-" + kod;
         var dolu28 = DB.dersler.some(function (x) { return x.ogretmenId === ogrtId && x.tarih === gunKey && ksKodOf(x.saat) === kod && x.durum !== "iptal"; }) ||
@@ -7788,21 +7800,21 @@ function gunlukTablo() {
              Hücre çerçevesi günlük tablonun kendi kenarlık kuralıdır (border-r); CHIP markup'ı birebir aynı. */
           var snf28 = (t.avail && t.avail.sinif && key28 in t.avail.sinif) ? t.avail.sinif[key28] : "";
           if (!dolu28 && snf28) {
-            html += '<td class="dnd-kilit px-1.5 py-1.5 text-center border-r border-slate-200">' + sinifChipHTML(snf28) + '</td>';
+            html += '<td class="dnd-kilit px-1.5 py-1.5 text-center border-r border-slate-200" data-durum="sinif">' + sinifChipHTML(snf28) + '</td>';
           } else {
-            html += '<td class="px-1.5 py-2 border-r border-slate-200 bg-slate-100/70" title="Kilitli — bu saatte ders veremez">' +
+            html += '<td class="px-1.5 py-2 border-r border-slate-200 bg-slate-100/70" data-durum="' + (dolu28 ? "dolu" : "kapali") + '" title="Kilitli — bu saatte ders veremez">' +
               '<span class="text-[11px] font-bold text-slate-400 select-none">' + (dolu28 ? "Dolu" : "Kapalı") + '</span></td>';
           }
         } else {
           /* CIZELGE-KILIT: "Boş" ek satırlarında da kilitliyken drop handler'ları basılmaz */
           html += cizelgeKilitAktifMi()
-            ? '<td class="dnd-bos px-1.5 py-2 border-r border-slate-200" style="cursor:not-allowed"' +
+            ? '<td class="dnd-bos px-1.5 py-2 border-r border-slate-200" style="cursor:not-allowed" data-durum="kilitli"' +
             ' data-drop-ogrt="' + esc(ogrtId) + '" data-drop-gun="' + dowIdx28 + '" data-drop-saat="' + slot.b + '"' +
-            ' title="Çizelge kilitli — düzenlemek için kilidi açın" aria-label="Boş saat — çizelge kilitli, düzenlemek için kilidi açın"></td>'
-            : '<td class="dnd-bos px-1.5 py-2 border-r border-slate-200 transition-colors"' +
+            ' title="Çizelge kilitli — düzenlemek için kilidi açın" aria-label="Boş saat — çizelge kilitli, düzenlemek için kilidi açın"><span class="sr-only">Kilitli</span></td>'
+            : '<td class="dnd-bos px-1.5 py-2 border-r border-slate-200 transition-colors" data-durum="bos"' +
             ' data-drop-ogrt="' + esc(ogrtId) + '" data-drop-gun="' + dowIdx28 + '" data-drop-saat="' + slot.b + '"' +
             ' ondragover="istekDragOver(event, this)" ondragleave="istekDragLeave(this)" ondrop="istekBurak(event, this, \'' + esc(ogrtId) + '\', \'' + gunKey + '\', \'' + slot.b + '\')" title="Boş saat — ders kartını ya da havuz isteğini bırakın" aria-label="Boş saat — ders kartını ya da havuz isteğini bırakın">' +
-            '<span class="ks-bos-arti text-[11px] text-slate-300 select-none" aria-hidden="true">+</span></td>';
+            '<span class="ks-bos-arti text-[11px] text-slate-300 select-none" aria-hidden="true">+</span><span class="sr-only">Boş</span></td>';
         }
       }
     });
@@ -7814,6 +7826,19 @@ function gunlukTablo() {
 
 
 function renderDersler() {
+  /* KS-GRID-DUZEN/C3: geç boot tazelemeleri (takip-sistem.js gunleriTazele) DOM'u yeniden kurarken
+     mevcut yatay kaydırma konumunu koru — otomatik/kullanıcı kaydırması sıfırlanmasın. */
+  var ksKaydirYedek = {};
+  try {
+    if (typeof document !== "undefined" && typeof document.querySelectorAll === "function") {
+      Array.prototype.forEach.call(document.querySelectorAll("#derslerBolum [data-izgara-kart]"), function (k) {
+        var kb = k.querySelector ? k.querySelector(".ks-tablo-kaydir") : null;
+        if (kb && kb.scrollLeft > 0) {
+          ksKaydirYedek[(k.getAttribute("data-izgara-kart") || "") + "|" + (k.getAttribute("data-izgara-tarih") || "")] = kb.scrollLeft;
+        }
+      });
+    }
+  } catch (e) {}
   /* DERS-ARAMA: arama metni YALNIZ bu tabloyu filtreler (üstteki özet/analiz etkilenmez) */
   var seciliGunler = ui.filtre === "hafta" ? gunSecimDizisi() : [];
   var gunFiltreAktif = seciliGunler.length > 0;
@@ -8080,6 +8105,17 @@ function renderDersler() {
 
   /* CIZELGE-KILIT: render sonrası güvence — başlıkta buton yoksa DOM'a doğrudan eklenir (idempotent) */
   cizelgeKilitBtnOnar();
+  try {
+    if (typeof document !== "undefined" && typeof document.querySelectorAll === "function") {
+      Array.prototype.forEach.call(document.querySelectorAll("#derslerBolum [data-izgara-kart]"), function (k) {
+        var anahtar = (k.getAttribute("data-izgara-kart") || "") + "|" + (k.getAttribute("data-izgara-tarih") || "");
+        var kb = k.querySelector ? k.querySelector(".ks-tablo-kaydir") : null;
+        if (kb && ksKaydirYedek[anahtar] > 0) kb.scrollLeft = ksKaydirYedek[anahtar];
+      });
+    }
+  } catch (e) {}
+  /* C3: bugün görünümünde açılışta mevcut/gelecek saate bir kez ortala (programatik kaydırma ipucunu gizlemez). */
+  ksGunlukOtoKaydir();
 }
 function durumTik(id, durum) {
   var l = DB.dersler.find(function (x) { return x.id === id; });
@@ -9844,6 +9880,60 @@ if (typeof document !== "undefined" && document.addEventListener) {
 /* İlk açılışta bir kez kısayol ipucu; Ctrl+K kullanıldıysa gösterilmez. */
 if (typeof setTimeout === "function") setTimeout(komutIpucuGoster, 1500);
 
+/* ---- B5/2: Hücreden Ders Detayı modalı (mevcut modal altyapısı: Escape, dış tıklama, odak tuzağı) ---- */
+function dersDetayKapat() {
+  modalKapandi("dersDetayModal");
+  var m = (typeof document !== "undefined" && document.getElementById) ? document.getElementById("dersDetayModal") : null;
+  if (m && m.classList) m.classList.add("hidden");
+}
+/* Dolu hücre klavye erişimi: Enter/Space → detay modalı (olay iç içe butondan geldiyse çalışmaz). */
+function ksHucreEnter(ev, dersId) {
+  if (!ev || ev.target !== ev.currentTarget) return;
+  var k = ev.key || "";
+  if (k === "Enter" || k === " " || k === "Spacebar") {
+    if (typeof ev.preventDefault === "function") ev.preventDefault();
+    if (typeof ev.stopPropagation === "function") ev.stopPropagation();
+    dersDetayAc(dersId);
+  }
+}
+function dersDetayAc(dersId) {
+  var d = (Array.isArray(DB.dersler) ? DB.dersler : []).filter(function (x) { return x && x.id === dersId; })[0] || null;
+  var ekMi = false;
+  if (!d) {
+    d = (Array.isArray(DB.ekDersler) ? DB.ekDersler : []).filter(function (x) { return x && x.id === dersId; })[0] || null;
+    ekMi = !!d;
+  }
+  if (!d) return;
+  var satirlar = [];
+  function satir(etiket, deger) {
+    if (deger === undefined || deger === null || String(deger).trim() === "") return "";
+    return '<div class="flex items-start justify-between gap-3 py-2 border-b border-slate-100"><span class="text-[11px] font-bold uppercase tracking-wide text-slate-400 shrink-0">' + esc(etiket) + '</span><span class="text-[12.5px] font-semibold text-slate-700 text-right min-w-0">' + esc(String(deger)) + '</span></div>';
+  }
+  if (ekMi) {
+    satirlar.push(satir("Sınıf", d.sinif || ""));
+    satirlar.push(satir("Öğretmen", d.ogretmenAd || ""));
+  } else {
+    var adlar = (typeof grupOgrenciAdlari === "function") ? grupOgrenciAdlari(d) : [];
+    var ogrAd = adlar.length > 1 ? adlar.join(", ") : (d.ogrenciAd || (adlar[0] || ""));
+    satirlar.push(satir("Öğrenci", ogrAd));
+    var anaO = (Array.isArray(DB.ogrenciler) ? DB.ogrenciler : []).filter(function (x) { return x && x.id === (d.ogrenciId || (typeof dersOgrenciIds === "function" ? (dersOgrenciIds(d)[0] || "") : "")); })[0] || null;
+    if (anaO && anaO.sinif) satirlar.push(satir("Sınıf", anaO.sinif));
+    var DD = DERS[d.dersId];
+    if (DD && DD.ad) satirlar.push(satir("Ders", DD.ad));
+    if (d.konu) satirlar.push(satir("Konu", d.konu));
+    satirlar.push(satir("Öğretmen", d.ogretmenAd || ""));
+  }
+  var durumAd = d.durum === "tamamlandi" ? "Yapıldı" : (d.durum === "iptal" ? "İptal" : "Planlandı");
+  satirlar.push(satir("Tarih", d.tarih ? (fmtTR(d.tarih) + " " + (GUNLER[dowIdx(d.tarih)] || "")) : ""));
+  satirlar.push(satir("Saat", saatEtiket(d.saat)));
+  satirlar.push(satir("Durum", durumAd));
+  var bas = $("dersDetayBaslik"), alt = $("dersDetayAlt"), icerik = $("dersDetayIcerik"), modal = $("dersDetayModal");
+  if (bas) bas.textContent = ekMi ? "Ek Ders" : "Ders Detayı";
+  if (alt) alt.textContent = (d.tarih ? fmtTR(d.tarih) : "") + " · " + saatEtiket(d.saat);
+  if (icerik) icerik.innerHTML = satirlar.join("");
+  if (modal && modal.classList) { modal.classList.remove("hidden"); modalAcildi("dersDetayModal"); }
+}
+
 /* ---- PNG raporu ---- */
 var pngDosyaAdi = ""; /* AYLIK-VELI-RAPORU: dolu ise indirilen dosya adı budur (yoksa genel ad) */
 function pngAc() {
@@ -10142,7 +10232,7 @@ function ksKaydirKullaniciEtkilesimi() {
   ksKaydirKullaniciBayragi = true;
   try {
     if (ksKaydirBayrakZaman) clearTimeout(ksKaydirBayrakZaman);
-    ksKaydirBayrakZaman = setTimeout(function () { ksKaydirKullaniciBayragi = false; }, 1200);
+    ksKaydirBayrakZaman = setTimeout(function () { ksKaydirKullaniciBayragi = false; }, 5000);
   } catch (e) {}
 }
 function ksYanaKaydirIpucuGizle(kaydirEl) {
@@ -10159,6 +10249,38 @@ function ksKaydirKaydirilinca(kaydirEl, scrollLeft) {
   if (!(scrollLeft > 0)) return false;
   ksKaydirKullaniciBayragi = false;
   return ksYanaKaydirIpucuGizle(kaydirEl);
+}
+/* C3: bugün görünümünde mevcut/gelecek en yakın saate bir kez ortala (Mola hariç).
+   Yalnız günlük ızgarada, konteyner yatay taşıyorsa (mobil) çalışır; 1280px'te kaydırma yapmaz.
+   Programatik scrollLeft kullanıcı bayrağı açmadığı için "yana kaydır" ipucu gizlenmez. */
+var ksGunlukOtoKaydirTarih = "";
+function ksGunlukOtoKaydir() {
+  if (typeof document === "undefined" || typeof document.querySelectorAll !== "function") return;
+  var bugun = (typeof todayKey === "function") ? todayKey() : "";
+  if (!bugun || ksGunlukOtoKaydirTarih === bugun) return;
+  var kartlar = document.querySelectorAll('#derslerBolum [data-izgara-kart="gunluk"][data-izgara-tarih="' + bugun + '"]');
+  if (!kartlar || !kartlar.length) return;
+  var simdi = new Date();
+  var dk = simdi.getHours() * 60 + simdi.getMinutes();
+  function dkCevir(t) { var p = String(t || "").split(":"); return (parseInt(p[0], 10) || 0) * 60 + (parseInt(p[1], 10) || 0); }
+  var secSira = KISA_KOD.length - 1;
+  for (var i = 0; i < KISA_KOD.length; i++) {
+    if (dk <= dkCevir(KISA_KOD[i].e)) { secSira = i; break; }
+  }
+  var thPos = secSira < 4 ? secSira : secSira + 1; /* Mola kolonu (4. sıra) atlanır */
+  var yapildi = false;
+  Array.prototype.forEach.call(kartlar, function (kart) {
+    var kaydir = kart && kart.querySelector ? kart.querySelector(".ks-tablo-kaydir") : null;
+    if (!kaydir || !(kaydir.scrollWidth > kaydir.clientWidth + 1)) return;
+    var th = kart.querySelectorAll("thead th")[thPos + 1];
+    if (!th) return;
+    var br = kaydir.getBoundingClientRect(), tr = th.getBoundingClientRect();
+    var max = kaydir.scrollWidth - kaydir.clientWidth;
+    var hedef = kaydir.scrollLeft + (tr.left - br.left) - (kaydir.clientWidth - tr.width) / 2;
+    kaydir.scrollLeft = Math.max(0, Math.min(max, Math.round(hedef)));
+    yapildi = true;
+  });
+  if (yapildi) ksGunlukOtoKaydirTarih = bugun;
 }
 if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
   document.addEventListener("pointerdown", function (ev) {
@@ -10179,6 +10301,10 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
 if (typeof window !== "undefined") {
   window.ksYanaKaydirIpucuGizle = ksYanaKaydirIpucuGizle;
   window.ksKaydirKaydirilinca = ksKaydirKaydirilinca;
+  window.ksGunlukOtoKaydir = ksGunlukOtoKaydir;
+  window.dersDetayAc = dersDetayAc;
+  window.dersDetayKapat = dersDetayKapat;
+  window.ksHucreEnter = ksHucreEnter;
   window.izgaraKopyala = izgaraKopyala;
   window.izgaraIndir = izgaraIndir;
   window.izgaraPngUret = izgaraPngUret;

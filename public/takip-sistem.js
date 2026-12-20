@@ -5779,13 +5779,17 @@ window.__sysAnalizAra = function() {
 
     /* app.js'in günlük boş hücresiyle BİREBİR aynı drop-zone + tıklama ile form doldurma. */
     function bosHucre(ogrtId, tarih, slot, gi) {
-      return '<td class="dnd-bos px-1.5 py-2 border-r border-slate-200 transition-colors"' +
+      /* B2/2 + B3: klavye ile seçilebilir boş gün hücresi (Enter/Space → __bosGunHucreSec) + data-durum/sr-only. */
+      var cagri = "'" + escY(ogrtId) + "', '" + tarih + "', '" + slot.b + "'";
+      return '<td class="dnd-bos px-1.5 py-2 border-r border-slate-200 transition-colors" data-durum="bos"' +
         ' data-drop-ogrt="' + escY(ogrtId) + '" data-drop-gun="' + gi + '" data-drop-saat="' + slot.b + '"' +
         ' ondragover="istekDragOver(event, this)" ondragleave="istekDragLeave(this)"' +
         ' ondrop="istekBurak(event, this, \'' + escY(ogrtId) + '\', \'' + tarih + '\', \'' + slot.b + '\')"' +
-        ' onclick="__bosGunHucreSec(\'' + escY(ogrtId) + '\', \'' + tarih + '\', \'' + slot.b + '\')"' +
-        ' title="Boş saat — tıklayın ya da ders kartını/havuz isteğini bırakın" aria-label="Boş saat — tıklayın ya da ders kartını/havuz isteğini bırakın" style="cursor:pointer">' +
-        '<span class="ks-bos-arti text-[11px] text-slate-300 select-none" aria-hidden="true">+</span></td>';
+        ' tabindex="0" role="button"' +
+        ' onclick="__bosGunHucreSec(' + cagri + ')"' +
+        ' onkeydown="if(event.target===this&&(event.key===\'Enter\'||event.key===\' \')){event.preventDefault();__bosGunHucreSec(' + cagri + ');}"' +
+        ' title="Boş saat — tıklayın ya da ders kartını/havuz isteğini bırakın" aria-label="Boş hücre — ders seç" style="cursor:pointer">' +
+        '<span class="ks-bos-arti text-[11px] text-slate-300 select-none" aria-hidden="true">+</span><span class="sr-only">Boş</span></td>';
     }
 
     /* KAPALI-OGRT-GIZLE: o gün Mola dışındaki TÜM slotları Kapalı (Pazar dahil) ve dersi/sınıf dersi yoksa true. */
@@ -5879,25 +5883,25 @@ window.__sysAnalizAra = function() {
         slotlar.forEach(function (slot) {
           if (slot.mola) {
             /* KS-GRID-OKUNURLUK: Mola gövde hücresi BOŞ nötr şerit — metin her satırda tekrarlanmaz (bilgi başlıkta bir kez). */
-            html += '<td class="ks-mola-td px-1.5 py-2 border-r border-slate-200" aria-hidden="true"></td>';
+            html += '<td class="ks-mola-td px-1.5 py-2 border-r border-slate-200" aria-hidden="true" data-durum="kapali"></td>';
             return;
           }
           var key = gi + "-" + slot.no;
           var sinifAd = Object.prototype.hasOwnProperty.call(sinif, key) ? sinif[key] : "";
           if (sinifAd || Object.prototype.hasOwnProperty.call(sinif, key)) {
             /* Sınıf Dersi: normal tablodaki gibi kilitli chip (ad boşsa hücre yine kilitli) */
-            html += '<td class="dnd-kilit px-1.5 py-1.5 text-center border-r border-slate-200">' + (sinifAd ? sinifChip(sinifAd) : "") + '</td>';
+            html += '<td class="dnd-kilit px-1.5 py-1.5 text-center border-r border-slate-200" data-durum="sinif">' + (sinifAd ? sinifChip(sinifAd) : "") + '</td>';
           } else if (kapali.indexOf(key) >= 0) {
-            html += '<td class="px-1.5 py-2 border-r border-slate-200 bg-slate-100/70" title="Kilitli — bu saatte ders veremez">' +
+            html += '<td class="px-1.5 py-2 border-r border-slate-200 bg-slate-100/70" data-durum="kapali" title="Kilitli — bu saatte ders veremez">' +
               '<span class="text-[11px] font-bold text-slate-400 select-none">Kapalı</span></td>';
           } else if (gi === 6) {
             /* Pazar: app.js istekBurak bu günü reddediyor — çalışmayan drop-zone çizilmez. */
-            html += '<td class="px-1.5 py-2 border-r border-slate-200 bg-slate-100/70" title="Pazar — kurum kapalı">' +
+            html += '<td class="px-1.5 py-2 border-r border-slate-200 bg-slate-100/70" data-durum="kapali" title="Pazar — kurum kapalı">' +
               '<span class="text-[11px] font-bold text-slate-400 select-none">Kapalı</span></td>';
           } else if (t.id) {
             html += bosHucre(t.id, tarih, slot, gi);
           } else {
-            html += '<td class="px-1.5 py-2 border-r border-slate-200"></td>'; /* kimliksiz öğretmen: ölü hedef yok */
+            html += '<td class="px-1.5 py-2 border-r border-slate-200" data-durum="bos"><span class="sr-only">Boş</span></td>'; /* kimliksiz öğretmen: ölü hedef yok */
           }
         });
         html += '</tr>';

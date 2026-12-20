@@ -170,19 +170,19 @@ t("CSS: ks-adsoyad ortaya hizalı (text-align: center) — günlük + haftalık 
 const giThead = gi.slice(0, gi.indexOf("</thead>")), giBody = gi.slice(gi.indexOf("<tbody>"));
 t("gunlukTablo: Mola gövde hücreleri boş nötr şerit (tbody'de Mola metni YOK; başlıkta Mola / 12:00 / 13:00 VAR)",
   giThead.includes(">Mola<") && giThead.includes(">12:00<") && giThead.includes(">13:00<") &&
-  gi.includes('<td class="ks-mola-td px-1.5 py-2 border-r border-slate-200" aria-hidden="true"></td>') &&
+  gi.includes('<td class="ks-mola-td px-1.5 py-2 border-r border-slate-200" aria-hidden="true" data-durum="kapali"></td>') &&
   !giBody.includes(">Mola<") && !giBody.includes("12:00-13:00"),
   "molaTd=" + (giBody.match(/ks-mola-td/g) || []).length);
 const hiThead = hi.slice(0, hi.indexOf("</thead>")), hiBody = hi.slice(hi.indexOf("<tbody>"));
 t("haftalikOgrtTablo: Mola gövde hücreleri boş nötr şerit (tbody'de Mola metni YOK; başlıkta Mola / 12:00 / 13:00 VAR)",
   hiThead.includes(">Mola<") && hiThead.includes(">12:00<") && hiThead.includes(">13:00<") &&
-  hi.includes('<td class="ks-mola-td px-1.5 py-1.5 text-center border-l border-slate-100" aria-hidden="true"></td>') &&
+  hi.includes('<td class="ks-mola-td px-1.5 py-1.5 text-center border-l border-slate-100" aria-hidden="true" data-durum="kapali"></td>') &&
   !hiBody.includes(">Mola<") && !hiBody.includes("12:00-13:00"),
   "molaTd=" + (hiBody.match(/ks-mola-td/g) || []).length);
 const bosBlok = takipSrc.slice(takipSrc.indexOf("function bosGunTabloHTML"), takipSrc.indexOf("window.__bosGunHucreSec"));
 t("üç ızgara: Mola gövdesi boş (ks-mola-td; günlük + haftalık + bosGunTabloHTML kaynağı)",
   (giBody.match(/class="ks-mola-td/g) || []).length >= 1 && (hiBody.match(/class="ks-mola-td/g) || []).length >= 1 &&
-  bosBlok.includes("html += '<td class=\"ks-mola-td px-1.5 py-2 border-r border-slate-200\" aria-hidden=\"true\"></td>';") &&
+  bosBlok.includes("html += '<td class=\"ks-mola-td px-1.5 py-2 border-r border-slate-200\" aria-hidden=\"true\" data-durum=\"kapali\"></td>';") &&
   bosBlok.includes("slot.mola ? \"ks-mola-th bg-slate-200\" : \"bg-slate-50\"") &&
   !bosBlok.includes("bg-emerald-50/60") && !bosBlok.includes(">Mola</div>"));
 t("CSS: Mola rengi nötr gri (açık + koyu tema), yeşil mola kuralı YOK",
@@ -196,8 +196,10 @@ t("CSS: Mola rengi nötr gri (açık + koyu tema), yeşil mola kuralı YOK",
 console.log("5) Boş hücre + işareti (kilit açık / kilitli):");
 const MOLA_YOK = 'data-drop-saat="12:00"';
 t("gunlukTablo (kilit açık): boş hücrede ks-bos-arti + aria-hidden + aria-label + drop handler",
-  gi.includes('title="Boş saat — ders kartını ya da havuz isteğini bırakın" aria-label="Boş saat — ders kartını ya da havuz isteğini bırakın">' +
-    '<span class="ks-bos-arti text-[11px] text-slate-300 select-none" aria-hidden="true">+</span></td>') &&
+  gi.includes('<td class="dnd-bos px-1.5 py-2 border-r border-slate-200 transition-colors" data-durum="bos"' +
+    ' data-drop-ogrt="' + T1.id + '" data-drop-gun="0" data-drop-saat="08:50"' +
+    ' ondragover="istekDragOver(event, this)" ondragleave="istekDragLeave(this)" ondrop="istekBurak(event, this, \'' + T1.id + '\', \'' + P0 + '\', \'08:50\')" title="Boş saat — ders kartını ya da havuz isteğini bırakın" aria-label="Boş saat — ders kartını ya da havuz isteğini bırakın">' +
+    '<span class="ks-bos-arti text-[11px] text-slate-300 select-none" aria-hidden="true">+</span><span class="sr-only">Boş</span></td>') &&
   giBody.includes('ondrop="istekBurak(event, this,') && !gi.includes(MOLA_YOK));
 ui.cizelgeKilitli = true;
 ui.filtre = "gun"; ui.gunSecim = P0; ui.anchor = P0; ui.haftalikOgrtId = null;
@@ -208,16 +210,20 @@ ui.cizelgeKilitli = false;
 const giKBody = giK.slice(giK.indexOf("<tbody>")), hiKBody = hiK.slice(hiK.indexOf("<tbody>"));
 t("gunlukTablo (kilitli): boş hücrede + YOK, drop handler YOK, aria-label + title VAR",
   (giKBody.match(/>\+<\/span>/g) || []).length === 0 && !giKBody.includes("ondrop=") &&
-  giKBody.includes('aria-label="Boş saat — çizelge kilitli, düzenlemek için kilidi açın"></td>') &&
+  giKBody.includes('data-durum="kilitli"') &&
+  giKBody.includes('aria-label="Boş saat — çizelge kilitli, düzenlemek için kilidi açın"><span class="sr-only">Kilitli</span></td>') &&
   giKBody.includes('title="Çizelge kilitli — düzenlemek için kilidi açın"'),
   "plus=" + (giKBody.match(/>\+<\/span>/g) || []).length);
 t("haftalikOgrtTablo (kilit açık): boş hücrede ks-bos-arti + aria-hidden + aria-label + drop handler",
-  hi.includes('title="Boş saat — havuzdan istek kartı sürükleyip bırakın" aria-label="Boş saat — havuzdan istek kartı sürükleyip bırakın">' +
-    '<span class="ks-bos-arti text-[11px] text-slate-300 select-none" aria-hidden="true">+</span></td>') &&
+  hi.includes('<td class="dnd-bos px-1.5 py-1.5 text-center border-l border-slate-100 transition-colors" data-durum="bos"' +
+    ' data-drop-ogrt="' + T1.id + '" data-drop-gun="0" data-drop-saat="08:50"' +
+    ' ondragover="istekDragOver(event, this)" ondragleave="istekDragLeave(this)" ondrop="istekBurak(event, this, \'' + T1.id + '\', \'' + P0 + '\', \'08:50\')" title="Boş saat — havuzdan istek kartı sürükleyip bırakın" aria-label="Boş saat — havuzdan istek kartı sürükleyip bırakın">' +
+    '<span class="ks-bos-arti text-[11px] text-slate-300 select-none" aria-hidden="true">+</span><span class="sr-only">Boş</span></td>') &&
   hiBody.includes('ondrop="istekBurak(event, this,') && !hi.includes(MOLA_YOK));
 t("haftalikOgrtTablo (kilitli): boş hücrede + YOK, drop handler YOK, aria-label + title VAR",
   (hiKBody.match(/>\+<\/span>/g) || []).length === 0 && !hiKBody.includes("ondrop=") &&
-  hiKBody.includes('aria-label="Boş saat — çizelge kilitli, düzenlemek için kilidi açın"></td>') &&
+  hiKBody.includes('data-durum="kilitli"') &&
+  hiKBody.includes('aria-label="Boş saat — çizelge kilitli, düzenlemek için kilidi açın"><span class="sr-only">Kilitli</span></td>') &&
   hiKBody.includes('title="Çizelge kilitli — düzenlemek için kilidi açın"'),
   "plus=" + (hiKBody.match(/>\+<\/span>/g) || []).length);
 t("CSS: boş hücre + varsayılan gizli, satır/alan hover'ında görünür, dokunmatikte (hover: none) görünür",
@@ -227,8 +233,9 @@ t("CSS: boş hücre + varsayılan gizli, satır/alan hover'ında görünür, dok
   html.includes("@media (hover: none) { table.ks-gun-grid td.dnd-bos .ks-bos-arti { opacity: 1; } }"));
 const bosHucreBlok = takipSrc.slice(takipSrc.indexOf("function bosHucre("), takipSrc.indexOf("function tumSlotKapaliMi"));
 t("bosGunTabloHTML kaynağı: boş hücrede ks-bos-arti + aria-hidden + aria-label (kilit mekanizması yok → açık davranış)",
-  bosHucreBlok.includes('aria-label="Boş saat — tıklayın ya da ders kartını/havuz isteğini bırakın"') &&
-  bosHucreBlok.includes('<span class="ks-bos-arti text-[11px] text-slate-300 select-none" aria-hidden="true">+</span></td>') &&
+  bosHucreBlok.includes('data-durum="bos"') && bosHucreBlok.includes('tabindex="0" role="button"') &&
+  bosHucreBlok.includes('aria-label="Boş hücre — ders seç"') &&
+  bosHucreBlok.includes('<span class="ks-bos-arti text-[11px] text-slate-300 select-none" aria-hidden="true">+</span><span class="sr-only">Boş</span></td>') &&
   bosHucreBlok.includes('ondrop="istekBurak(event, this,') && !bosBlok.includes("onclick=\"__bosGunHucreSec"));
 t("app.js: her '+' spanı ks-bos-arti + aria-hidden taşır (kilitli dalda çıplak '+' YOK)",
   (appKaynak.match(/>\+<\/span>/g) || []).length === 3 &&

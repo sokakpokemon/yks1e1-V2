@@ -183,7 +183,7 @@ const dBirebir = dersYap({});
 DB.dersler.push(dBirebir);
 let h = haftaGorunum();
 t("birebir ders hücresi draggable + dersDrag(event, ...) taşıyor",
-  h.includes('<td class="dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100" draggable="true" style="cursor:grab" ondragstart="dersDrag(event, \'' + dBirebir.id + '\'); this.style.opacity=\'0.45\'" ondragend="dersDropHedef=null; this.style.opacity=\'\'">'));
+  h.includes('<td class="dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100" data-durum="dolu" tabindex="0" onkeydown="ksHucreEnter(event, \'' + dBirebir.id + '\')" draggable="true" style="cursor:grab" ondragstart="dersDrag(event, \'' + dBirebir.id + '\'); this.style.opacity=\'0.45\'" ondragend="dersDropHedef=null; this.style.opacity=\'\'">'));
 t("birebir hücre içeriği değişmedi (tam ad)", h.includes('title="' + O1.ad + '"'));
 
 /* grup dersi (ana öğrenci + 1 ek üye) → draggable DEĞİL */
@@ -209,7 +209,7 @@ temizle(); DB.dersler.push(dersYap({ id: "kd-d-rose" }));
 T.avail.sinif = { [dowIdx(gelecekPzt) + "-2"]: "MEZUN SAY 1" };
 h = haftaGorunum();
 t("rose Sınıf Dersi hücresi draggable DEĞİL",
-  h.includes('<td class="dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100"><div class="rounded-lg bg-rose-100 border border-rose-200') &&
+  h.includes('<td class="dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100" data-durum="sinif"><div class="rounded-lg bg-rose-100 border border-rose-200') &&
   !tdBlok(h, "MEZUN SAY 1").includes("draggable"));
 t("rose hücrede sınıf adı görünür, hiç draggable yok (o hücrede)", h.includes(">MEZUN SAY 1<") && !tdBlok(h, "MEZUN SAY 1").includes("draggable"));
 T.avail.sinif = {};
@@ -218,14 +218,14 @@ T.avail.sinif = {};
 DB.ekDersler.push({ id: "kd-ek1", sinif: "KD 12 SAY 1", dersId: dersKey, konu: "", ogretmenId: T.id, ogretmenAd: T.ad, tarih: gelecekPzt, saat: KISA_KOD[10].b, kod: ksKodOf(KISA_KOD[10].b), durum: "planlandi", olusturma: "2026-09-01", donemId: aktifDonemId() });
 h = haftaGorunum();
 t("amber Ek Ders hücresi draggable DEĞİL",
-  h.includes('<td class="dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100"><div class="rounded-lg bg-amber-100 border border-amber-300') &&
+  h.includes('<td class="dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100" data-durum="dolu" tabindex="0" onkeydown="ksHucreEnter(event, \'' + "kd-ek1" + '\')"><div class="relative rounded-lg bg-amber-100 border border-amber-300') &&
   !tdBlok(h, "Ek Ders").includes("draggable"));
 
 /* Kapalı (slate) → draggable DEĞİL ve drop-zone da değil */
 T.avail.musait = [dowIdx(gelecekPzt) + "-5"];
 h = haftaGorunum();
 t("gri Kapalı hücresi draggable DEĞİL, o slotta drop-zone da DEĞİL",
-  h.includes('<td class="dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100 bg-slate-100"><span class="text-[11px] text-slate-400">—</span></td>') &&
+  h.includes('<td class="dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100 bg-slate-100" data-durum="kapali"><span class="text-[11px] text-slate-400">—</span></td>') &&
   !h.includes('data-drop-gun="0" data-drop-saat="' + KISA_KOD[4].b + '"'));
 T.avail.musait = [];
 
@@ -239,10 +239,10 @@ temizle();
 /* ---- 3) Drop-zone + mevcut istek kartı akışı korundu ---- */
 console.log("3) Drop-zone ve istek kartı akışı korundu:");
 h = haftaGorunum();
-const beklenenZone = '<td class="dnd-bos px-1.5 py-1.5 text-center border-l border-slate-100 transition-colors"' +
+const beklenenZone = '<td class="dnd-bos px-1.5 py-1.5 text-center border-l border-slate-100 transition-colors" data-durum="bos"' +
   ' data-drop-ogrt="' + T.id + '" data-drop-gun="0" data-drop-saat="' + KOD6 + '"' +
   ' ondragover="istekDragOver(event, this)" ondragleave="istekDragLeave(this)" ondrop="istekBurak(event, this, \'' + T.id + '\', \'' + gelecekPzt + '\', \'' + KOD6 + '\')" title="Boş saat — havuzdan istek kartı sürükleyip bırakın" aria-label="Boş saat — havuzdan istek kartı sürükleyip bırakın">' +
-  '<span class="ks-bos-arti text-[11px] text-slate-300 select-none" aria-hidden="true">+</span></td>';
+  '<span class="ks-bos-arti text-[11px] text-slate-300 select-none" aria-hidden="true">+</span><span class="sr-only">Boş</span></td>';
 t("boş \"+\" drop-zone markup'ı birebir korundu (dnd-bos + data-* + istekBurak)", h.includes(beklenenZone));
 t("mola (12:00) için drop-zone YOK — KISA_KOD'da mola yok", !KISA_KOD.some(k => k.b === "12:00" || k.mola) && !h.includes('data-drop-saat="12:00"'));
 t("ksKodOf(\"12:00\") = '' (mola kısa kodda yok)", ksKodOf("12:00") === "");

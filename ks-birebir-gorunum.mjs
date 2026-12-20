@@ -73,7 +73,7 @@ const temizle = () => { DB.dersler = DB.dersler.filter(l => !(l.tarih === gelece
 
 function hucreIcerik(htmlStr) {
   /* birebirHucreHTML çıktısını td'den çıkar */
-  const m = htmlStr.match(/<div class="rounded-lg border[^"]*"[^>]*>[\s\S]*?<\/div><\/td>/) || null;
+  const m = htmlStr.match(/<div class="(?:relative )?rounded-lg border[^"]*"[^>]*>[\s\S]*?<\/div><\/td>/) || null;
   const blok = m ? m[0] : (htmlStr.match(/<div class="rounded-lg border[\s\S]*?title="[^"]*">[\s\S]*?<\/div><\/div><\/td>/) || [""])[0];
   /* KS-GRID-OKUNURLUK: hücre satırı = ks-adsoyad içinde ad (ks-ad) + soyad (ks-soyad) ayrı spanlar + sınıf kodu (ks-sinif).
      Tam ad = ad + soyad spanlarının boşlukla birleşimi (title'da ham tam ad korunur). */

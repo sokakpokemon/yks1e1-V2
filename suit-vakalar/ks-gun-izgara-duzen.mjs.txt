@@ -21,3 +21,8 @@ kart içi butonlarda :focus-visible halkası (2px teal, outline-offset 2px)
 üç kopya: app.js, takip-sistem.js, index.html byte-birebir
 üç index.html: KS-GRID-DUZEN CSS bloğu ve güncel ?v= damgaları
 ks-gun-izgara-duzen.mjs test.mjs'te tam 1 kez
+B3: üç ızgarada hücrelerde data-durum değerleri (dolu/bos/kapali/sinif/kilitli)
+B3: boş/kilitli boş hücrede sr-only 'Boş'/'Kilitli'; Mola aria-hidden korunur (üç ızgara)
+B5/2: dolu hücrede 'Ders detayı' butonu (aria-label, draggable=false, stopPropagation, yakalama dışı) + td Enter/Space + modal
+B2/2: boş gün hücresi klavye erişimi — tabindex=0, role=button, Enter/Space, aria-label 'Boş hücre — ders seç'
+C3: bugün görünümü otomatik kaydırma — yalnız taşmada mevcut saate ortalar, bir kez; ipucu gizlenmez

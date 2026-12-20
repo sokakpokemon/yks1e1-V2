@@ -181,9 +181,14 @@ test.describe("KS-GRID-DUZEN ızgara yerleşimi", () => {
 
     /* ilk gerçek kullanıcı yatay kaydırması → ipucu gizlenir */
     const kutuLoc = kart.locator(".ks-tablo-kaydir");
-    await kutuLoc.scrollIntoViewIfNeeded();
-    const kutu = await kutuLoc.boundingBox();
-    const fareY = Math.max(20, Math.min(780, kutu.y + Math.min(120, kutu.height / 2)));
+    const kutu = await kutuLoc.evaluate((el) => {
+      el.scrollIntoView({ block: "nearest" });
+      const r = el.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width, height: r.height };
+    });
+    const gorunurUst = Math.max(0, kutu.y);
+    const gorunurAlt = Math.min(812, kutu.y + kutu.height);
+    const fareY = Math.max(20, Math.min(780, (gorunurUst + gorunurAlt) / 2));
     await page.mouse.move(kutu.x + kutu.width / 2, fareY);
     await page.mouse.wheel(240, 0);
     await page.waitForFunction(() => {
@@ -274,5 +279,181 @@ test.describe("KS-GRID-DUZEN ızgara yerleşimi", () => {
     expect(dar.docW).toBeLessThanOrEqual(dar.vw);
     expect(dar.boxScrollW).toBeGreaterThan(dar.boxClientW);
     expect(dar.hintDisplay).toBe("flex");
+  });
+
+  test("375px: dolu hücre detay butonu modal açar; Enter/Space ile de açılır; Escape ve dış tıklama kapatır", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/index.html");
+    await page.waitForTimeout(500); /* takip-sistem.js geç boot tazelemeleri (100/400 ms) bitsin */
+    const bugun = await page.evaluate(() => todayKey());
+    const dersId = await page.evaluate((bugun) => {
+      const T = DB.ogretmenler[0];
+      const O = DB.ogrenciler[0];
+      const id = "e2e-detay-" + Date.now();
+      DB.dersler.push({
+        id, donemId: aktifDonemId(), ogrenciId: O.id, ogrenciAd: O.ad,
+        dersId: Object.keys(DERS)[0], konu: "E2E Konu", ogretmenId: T.id, ogretmenAd: T.ad,
+        tarih: bugun, saat: KISA_KOD[1].b, kod: KISA_KOD[1].no, durum: "planlandi", olusturma: todayKey()
+      });
+      ui.cizelgeKilitli = false;
+      ui.filtre = "gun"; ui.anchor = bugun; ui.gunSecim = bugun; ui.haftalikOgrtId = null;
+      renderDersler();
+      return id;
+    }, bugun);
+
+    const hucre = page.locator(`#derslerBolum td[data-durum="dolu"][onkeydown*="${dersId}"]`).first();
+    await expect(hucre).toBeVisible();
+    await expect(hucre).toHaveAttribute("tabindex", "0");
+    const btn = hucre.locator(".ks-hucre-detay-btn");
+    await expect(btn).toBeVisible();
+    await expect(btn).toHaveAttribute("aria-label", "Ders detayı");
+    await expect(btn).toHaveAttribute("draggable", "false");
+    await expect(btn).toHaveAttribute("data-izgara-yakala-disi", "1");
+    const btnBox = await btn.boundingBox();
+    expect(btnBox.width).toBeGreaterThanOrEqual(24);
+    expect(btnBox.height).toBeGreaterThanOrEqual(24);
+
+    await btn.click();
+    const modal = page.locator("#dersDetayModal");
+    await expect(modal).toBeVisible();
+    await expect(page.locator("#dersDetayIcerik")).toContainText("E2E Konu");
+    await expect(modal).not.toContainText("Kilitli");
+
+    await page.keyboard.press("Escape");
+    await expect(modal).toBeHidden();
+
+    await hucre.focus();
+    await page.keyboard.press("Enter");
+    await expect(modal).toBeVisible();
+    await modal.locator(".absolute.inset-0").click({ position: { x: 5, y: 5 } });
+    await expect(modal).toBeHidden();
+
+    await hucre.focus();
+    await page.keyboard.press("Space");
+    await expect(modal).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(modal).toBeHidden();
+  });
+
+  test("375px: boş gün hücresi Enter/Space ile seçilir (form dolar) ve aria-label anlamlıdır", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/index.html");
+    await page.waitForTimeout(500); /* takip-sistem.js geç boot tazelemeleri (100/400 ms) bitsin */
+    const bosTarih = "2031-02-03";
+    await page.evaluate((tarih) => {
+      ui.cizelgeKilitli = false;
+      ui.filtre = "gun"; ui.anchor = tarih; ui.gunSecim = tarih; ui.haftalikOgrtId = null;
+      renderDersler();
+    }, bosTarih);
+    const bosTd = page.locator('#derslerBolum table.ks-gun-grid td.dnd-bos[tabindex="0"]').first();
+    await expect(bosTd).toBeVisible();
+    await expect(bosTd).toHaveAttribute("role", "button");
+    await expect(bosTd).toHaveAttribute("data-durum", "bos");
+    await expect(bosTd).toHaveAttribute("aria-label", "Boş hücre — ders seç");
+    await expect(bosTd.locator(".sr-only")).toHaveText("Boş");
+
+    const ilkSaat = await bosTd.getAttribute("data-drop-saat");
+    expect(ilkSaat).toBeTruthy();
+    await bosTd.focus();
+    await page.keyboard.press("Enter");
+    const sonra = await page.evaluate(() => ({
+      ogr: document.getElementById("f-ogretmen").value,
+      tarih: document.getElementById("f-tarih").value,
+      saat: document.getElementById("f-saat").value
+    }));
+    expect(sonra.ogr).not.toBe("");
+    expect(sonra.tarih).toBe(bosTarih);
+    expect(sonra.saat).toBe(ilkSaat);
+
+    const ikinci = page.locator(`#derslerBolum table.ks-gun-grid td.dnd-bos[tabindex="0"][data-drop-saat]:not([data-drop-saat="${ilkSaat}"])`).first();
+    const ikinciSaat = await ikinci.getAttribute("data-drop-saat");
+    await ikinci.focus();
+    await page.keyboard.press("Space");
+    const saat2 = await page.evaluate(() => document.getElementById("f-saat").value);
+    expect(saat2).toBe(ikinciSaat);
+    expect(saat2).not.toBe(ilkSaat);
+  });
+
+  test("375px: bugün görünümünde açılışta mevcut/gelecek saate otomatik kaydırılır; ipucu görünür kalır; tekrar render kaydırmaz", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/index.html");
+    await page.waitForTimeout(500); /* takip-sistem.js geç boot tazelemeleri (100/400 ms) bitsin */
+    const bugun = await page.evaluate(() => todayKey());
+    await page.evaluate((bugun) => {
+      const T = DB.ogretmenler[0];
+      const O = DB.ogrenciler[0];
+      DB.dersler.push({
+        id: "e2e-c3-" + Date.now(), donemId: aktifDonemId(), ogrenciId: O.id, ogrenciAd: O.ad,
+        dersId: Object.keys(DERS)[0], konu: "E2E C3", ogretmenId: T.id, ogretmenAd: T.ad,
+        tarih: bugun, saat: KISA_KOD[1].b, kod: KISA_KOD[1].no, durum: "planlandi", olusturma: todayKey()
+      });
+    }, bugun);
+    await page.locator('[data-gun-gorunum-btn="tablo"]').first().click();
+    await expect(page.locator(`#derslerBolum [data-izgara-kart="gunluk"][data-izgara-tarih="${bugun}"]`)).toBeVisible();
+
+    const ilk = await page.evaluate((bugun) => {
+      const kart = document.querySelector(`#derslerBolum [data-izgara-kart="gunluk"][data-izgara-tarih="${bugun}"]`);
+      const box = kart.querySelector(".ks-tablo-kaydir");
+      const ths = [...kart.querySelectorAll("thead th")];
+      const simdi = new Date();
+      const dk = simdi.getHours() * 60 + simdi.getMinutes();
+      let sira = KISA_KOD.length - 1;
+      for (let i = 0; i < KISA_KOD.length; i++) {
+        const p = KISA_KOD[i].e.split(":");
+        if (dk <= (+p[0]) * 60 + (+p[1])) { sira = i; break; }
+      }
+      const thPos = sira < 4 ? sira : sira + 1;
+      const th = ths[thPos + 1];
+      const br = box.getBoundingClientRect(), tr = th.getBoundingClientRect();
+      const hint = kart.querySelector(".ks-yana-kaydir");
+      return {
+        scrollLeft: box.scrollLeft,
+        max: box.scrollWidth - box.clientWidth,
+        thText: th.innerText.replace(/\s+/g, " ").trim(),
+        thVisible: tr.left >= br.left - 1 && tr.right <= br.right + 1,
+        hintDisplay: hint ? getComputedStyle(hint).display : null,
+        ipucuGizli: hint ? hint.classList.contains("ks-ipucu-gizli") : null
+      };
+    }, bugun);
+    expect(ilk.max).toBeGreaterThan(0);
+    expect(ilk.scrollLeft).toBeGreaterThan(0);
+    expect(ilk.thVisible).toBe(true);
+    expect(ilk.thText.length).toBeGreaterThan(0);
+    expect(ilk.hintDisplay).toBe("flex");
+    expect(ilk.ipucuGizli).toBe(false);
+    await expect(page.locator(".ks-yana-kaydir").first()).toBeVisible();
+
+    const tekrar = await page.evaluate((bugun) => {
+      const kart = document.querySelector(`#derslerBolum [data-izgara-kart="gunluk"][data-izgara-tarih="${bugun}"]`);
+      kart.querySelector(".ks-tablo-kaydir").scrollLeft = 0;
+      renderDersler();
+      const kart2 = document.querySelector(`#derslerBolum [data-izgara-kart="gunluk"][data-izgara-tarih="${bugun}"]`);
+      return kart2.querySelector(".ks-tablo-kaydir").scrollLeft;
+    }, bugun);
+    expect(tekrar).toBe(0);
+  });
+
+  test("1280px: bugün görünümünde taşma yok, otomatik kaydırma yapılmaz", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/index.html");
+    await page.waitForTimeout(500); /* takip-sistem.js geç boot tazelemeleri (100/400 ms) bitsin */
+    const bugun = await page.evaluate(() => todayKey());
+    await page.evaluate((bugun) => {
+      const T = DB.ogretmenler[0];
+      const O = DB.ogrenciler[0];
+      DB.dersler.push({
+        id: "e2e-c3-" + Date.now(), donemId: aktifDonemId(), ogrenciId: O.id, ogrenciAd: O.ad,
+        dersId: Object.keys(DERS)[0], konu: "E2E C3", ogretmenId: T.id, ogretmenAd: T.ad,
+        tarih: bugun, saat: KISA_KOD[1].b, kod: KISA_KOD[1].no, durum: "planlandi", olusturma: todayKey()
+      });
+    }, bugun);
+    await page.locator('[data-gun-gorunum-btn="tablo"]').first().click();
+    const sonuc = await page.evaluate((bugun) => {
+      const kart = document.querySelector(`#derslerBolum [data-izgara-kart="gunluk"][data-izgara-tarih="${bugun}"]`);
+      const box = kart.querySelector(".ks-tablo-kaydir");
+      return { scrollLeft: box.scrollLeft, max: box.scrollWidth - box.clientWidth };
+    }, bugun);
+    expect(sonuc.max).toBeLessThanOrEqual(1);
+    expect(sonuc.scrollLeft).toBe(0);
   });
 });

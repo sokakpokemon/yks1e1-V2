@@ -248,8 +248,10 @@ t("PNG: üretim sonrası kaydırma kabı eski haline döner (maxHeight/overflow/
 
 /* PNG yakalama hedefi: ekranda kalanlar işaretli (data-izgara-yakala-disi), lejant işaretsiz. */
 t("PNG hedefi: aksiyon çubuğu + kilit açıklaması + yana kaydırma ipucu + kaydırma gölgesi işaretli, lejant ve tablo işaretsiz (üç ızgara)",
-  (gi.match(/data-izgara-yakala-disi="1"/g) || []).length === 4 &&
-  (hi.match(/data-izgara-yakala-disi="1"/g) || []).length === 4 &&
+  (gi.match(/data-izgara-yakala-disi="1"/g) || []).length === 4 + (gi.match(/class="ks-hucre-detay-btn" data-izgara-yakala-disi="1"/g) || []).length &&
+  (gi.match(/class="ks-hucre-detay-btn" data-izgara-yakala-disi="1"/g) || []).length >= 1 &&
+  (hi.match(/data-izgara-yakala-disi="1"/g) || []).length === 4 + (hi.match(/class="ks-hucre-detay-btn" data-izgara-yakala-disi="1"/g) || []).length &&
+  (hi.match(/class="ks-hucre-detay-btn" data-izgara-yakala-disi="1"/g) || []).length >= 1 &&
   (bosBlok.match(/data-izgara-yakala-disi="1"/g) || []).length === 3 &&
   gi.includes('<div class="ks-tablo-kaydir-golge" aria-hidden="true" data-izgara-yakala-disi="1"></div>') &&
   hi.includes('<div class="ks-tablo-kaydir-golge" aria-hidden="true" data-izgara-yakala-disi="1"></div>') &&

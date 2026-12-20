@@ -122,14 +122,14 @@ kOgr.avail.sinif["1-4"] = "MEZUN SAY 1"; /* Salı (dowIdx=1) 4. ders = sınıf d
 const sinifGunHTML = gunlukTablo();
 const chipTd28 = (() => { const i = sinifGunHTML.indexOf(">MEZUN SAY 1<"); if (i < 0) return ""; const b = sinifGunHTML.lastIndexOf("<td", i); return sinifGunHTML.slice(b, sinifGunHTML.indexOf("</td>", i) + 5); })();
 t("günlük Boş satırında sınıf dersi hücresi GERÇEK sınıf adı chip'i (haftalıkla birebir markup)",
-  sinifGunHTML.includes('<td class="dnd-kilit px-1.5 py-1.5 text-center border-r border-slate-200">' + CHIP28 + '</td>'), chipTd28.slice(0, 140));
+  sinifGunHTML.includes('<td class="dnd-kilit px-1.5 py-1.5 text-center border-r border-slate-200" data-durum="sinif">' + CHIP28 + '</td>'), chipTd28.slice(0, 140));
 t("günlükte literal 'Sınıf' etiketi YOK; sınıf slotu KİLİTLİ (dnd-bos/drop hedefi DEĞİL)",
   !sinifGunHTML.includes(">Sınıf</span>") && chipTd28.includes("dnd-kilit") && !chipTd28.includes("dnd-bos") && !chipTd28.includes("istekBurak") && !chipTd28.includes("draggable"));
 ui.haftalikOgrtId = kOgr.id;
 const hafta28 = haftalikOgrtTablo();
 ui.haftalikOgrtId = null;
 t("haftalık pembe chip DEĞİŞMEDİ (aynı td frame + aynı chip; chip sayısı = sınıf slotu sayısı)",
-  hafta28.includes('<td class="dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100">' + CHIP28 + '</td>') && (hafta28.match(/bg-rose-100 border border-rose-200/g) || []).length === Object.keys(kOgr.avail.sinif).length);
+  hafta28.includes('<td class="dnd-kilit px-1.5 py-1.5 text-center border-l border-slate-100" data-durum="sinif">' + CHIP28 + '</td>') && (hafta28.match(/bg-rose-100 border border-rose-200/g) || []).length === Object.keys(kOgr.avail.sinif).length);
 t("tek üretici: sinifChipHTML tanımı 1 · chip markup literali 1 · çağrı 3 (haftalık + günlük Boş satırı + günlük ANA satır)",
   (scripts.match(/function sinifChipHTML\(/g) || []).length === 1 && (scripts.match(/bg-rose-100 border border-rose-200/g) || []).length === 1 && (scripts.match(/sinifChipHTML\(/g) || []).length === 4 && scripts.slice(scripts.indexOf("function haftalikOgrtTablo() {")).includes("sinifChipHTML(avail.sinif[key])") && gunlukBolge28(scripts).includes("sinifChipHTML(snf28)") && gunlukBolge28(scripts).includes("sinifChipHTML(ogrtAvail.avail.sinif["));
 kOgr.avail.sinif["1-4"] = ""; /* sınıf adı BOŞ → uydurma etiket YASAK */
