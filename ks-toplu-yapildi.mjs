@@ -175,15 +175,21 @@ t("Geri Al sonrası toast + durum temizliği; ikinci Geri Al işlem yapmaz",
 /* ---- 3) Bugün / Seçili günler / Geçen hafta / Bu ay ---- */
 console.log("3) Diğer kapsamlar ve sınırlar:");
 haftaKur();
+/* Pazartesi günü HAFTA_BAS === BUGUN olur; hafta fixture'ının bugüne düşen kayıtları çıkarılır ki
+   "yalnız bugün" ölçümü yalnız bugun-plan'ı ölçsün (h-plan1 seçili güne taşınır, planlandi kalır). */
+if (BUGUN === HAFTA_BAS || BUGUN === addDaysKey(HAFTA_BAS, 6)) {
+  DB.dersler = DB.dersler.filter((l) => l.tarih !== BUGUN);
+  DB.dersler.push(dersYap("h-plan1", DIGER_GUN));
+}
 DB.dersler.push(dersYap("bugun-plan", BUGUN), dersYap("diger-plan", DIGER_GUN, { donemId: D }));
 gunSec(DIGER_GUN);
 topluKapsamSec("bugun");
 t("Bugün: seçili gün olsa bile yalnız bugün işaretlenir",
   bul("bugun-plan").durum === "tamamlandi" && bul("bugun-plan").katilimDurumu === "yapildi" && bul("diger-plan").durum === "planlandi" && bul("h-plan1").durum === "planlandi");
 haftaKur();
-/* HAFTA_BAS+6 Pazar günü bugüne denk gelirse (Pazar günü çalıştırma) h-pazar da bugün sayılır;
-   "bugüne çalışır" senaryosu yalnız bugun-plan'ı ölçsün diye h-pazar çıkarılır. */
-DB.dersler = DB.dersler.filter((l) => l.id !== "h-pazar");
+/* Hafta fixture'ının bugüne düşen kayıtları (Pazar: h-pazar, Pazartesi: h-plan1/h-plan2) çıkarılır;
+   "bugüne çalışır" senaryosu yalnız bugun-plan'ı ölçsün. */
+DB.dersler = DB.dersler.filter((l) => l.tarih !== BUGUN);
 DB.dersler.push(dersYap("bugun-plan", BUGUN), dersYap("diger-plan", DIGER_GUN));
 topluKapsamSec("secili");
 t("Seçili günler: seçim yoksa bugüne çalışır (mevcut davranış)",

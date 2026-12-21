@@ -15,6 +15,7 @@ export const elleManifest = {
   "ks-grup-gorunum.mjs": 53, /* D55-RAPOR-EMOJI: 51 + 2 (PNG raporu tablo başlıkları: 7 <th> emoji ÖNEKLİ birebir + başlık METİNLERİ önek öncesiyle AYNI) */
   "ks-istekten-grup.mjs": 32,
   "ks-grup-istegi.mjs": 68,
+  "ks-istek-sil.mjs": 27, /* ISTEK-SIL: elle sayım (boot 1 · sil butonu 3 · onay 5 · onay sonrası 7 · Geri Al 3 · dönüşmüş 2 · statik 6 = 27) */
   "ks-benzersiz-id.mjs": 46,
   "ks-gercek-kadro.mjs": 80,
   "ks-donem-ilk.mjs": 46,

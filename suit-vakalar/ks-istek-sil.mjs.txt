@@ -1,0 +1,27 @@
+boot hatasız
+bekleyen kartta istekSil butonu var (çöp kutusu + aria-label)
+dönüştürülmüş kartta da mevcut sil butonu var (davranış korunur)
+havuzda 2 bekleyen istek sayacı
+onay modalı açıldı
+onay başlığı + metni birebir
+onay öncesi kayıt silinmedi
+onay öncesi localStorage değişmedi
+vazgeç (kapat): kayıt duruyor, modal gizli
+modal kapandı
+kayıt DB.istekler'den kaldırıldı
+diğer istekler korundu
+DB.dersler dokunulmadı
+saveDB yazıldı: localStorage'da silinen kayıt yok
+havuz tazelendi: kart yok, sayaç 1 bekleyen istek
+toast 'İstek silindi' + Geri Al düğmesi
+kayıt aynı sırayla geri geldi (tüm alanlar birebir)
+havuz tazelendi: kart yeniden görünür, sayaç 2 bekleyen istek
+ikinci Geri Al işlem yapmaz (kopya yok)
+dönüştürülmüş istek silindi
+dönüştürülmüş kartın silinmesi DB.dersler'e dokunmadı
+sil butonu bekliyor koşulundan bağımsız tek markup (tüm kartlarda)
+silme yalnız DB.istekler'e yazar; DB.dersler'e dokunmaz
+bu süit test.mjs'te tam 1 kez
+toast metni 'İstek silindi' + geriAl bağlantısı kaynakta
+metin kaynakta birebir
+Geri Al kaydı eski sırasına koyar (splice)

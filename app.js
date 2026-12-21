@@ -5586,7 +5586,7 @@ function renderHavuz() {
       (bekliyor
         ? '<button onclick="formaAktar(\'' + r.id + '\')" title="Sürükleyip planlama formuna bırakın veya tıklayın" class="shrink-0 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[11.5px] font-bold px-3.5 py-2 shadow-sm hover:shadow-md transition-all duration-200"><i class="fa-solid fa-calendar-plus"></i>Eşleştir &amp; Planla</button>'
         : '<span class="text-[11px] text-emerald-600 font-bold shrink-0"><i class="fa-solid fa-check mr-1"></i>Derse dönüştürüldü</span>') +
-      '<button onclick="istekSil(\'' + r.id + '\')" class="w-7 h-7 rounded-full text-slate-300 hover:text-rose-500 hover:bg-rose-50 shrink-0"><i class="fa-solid fa-trash-can text-[12px]"></i></button>' +
+      '<button type="button" onclick="istekSil(\'' + r.id + '\')" aria-label="İsteği sil" title="İsteği sil" class="w-7 h-7 rounded-full text-slate-300 hover:text-rose-500 hover:bg-rose-50 shrink-0"><i class="fa-solid fa-trash-can text-[12px]"></i></button>' +
       (bekliyor ? istekUyeButonHTML(r) : "") + /* D37-HUCRE-GRUP: buton kart DOM'unun İÇİNDE (w-full satır — ayrı grid öğesi DEĞİL) */
       '</div>';
     /* D37-HUCRE-GRUP: her istek kart + (açıksa) editör TEK dış grid hücresinde gruplanır; editör kartın ALTINDA,
@@ -5746,11 +5746,43 @@ function istekUyeKaydet(id) {
   renderHavuz();
   toast("İstek üyeleri güncellendi ✓ (" + istekOgrenciIds(r).length + " üye)");
 }
+/* İSTEK-SIL: havuz kartındaki Sil butonu (bekleyen ve dönüştürülmüş kartlarda aynı) önce
+   mevcut onayAc modalıyla onay ister. Onay sonrası YALNIZ DB.istekler'den kaldırılır;
+   ders kayıtlarına (DB.dersler) dokunulmaz. Toast'ta Geri Al snapshot ile kaydı eski sırasına koyar. */
+var istekSilSnapshot = null;
 function istekSil(id) {
+  var r = DB.istekler.find(function (x) { return x.id === id; });
+  if (!r) return;
+  onayAc({
+    baslik: "İsteği Sil",
+    metin: "Bu isteği silmek istediğinize emin misiniz?",
+    onay: "Sil",
+    tehlikeli: true
+  }, function () { istekSilOnayli(id); });
+}
+function istekSilOnayli(id) {
+  var sira = -1;
+  for (var i = 0; i < DB.istekler.length; i++) { if (DB.istekler[i].id === id) { sira = i; break; } }
+  if (sira === -1) return;
   if (ui.istekUyeId === id) { ui.istekUyeId = null; ui.istekUyeTaslak = []; ui.istekUyeArama = ""; } /* D39 */
-  DB.istekler = DB.istekler.filter(function (r) { return r.id !== id; });
-  toast("İstek silindi.");
-  renderHavuz();
+  var kayit = DB.istekler[sira];
+  istekSilSnapshot = { kayit: kayit, sira: sira };
+  DB.istekler.splice(sira, 1);
+  saveDB();
+  yenile();
+  toast("İstek silindi", "basari", { geriAl: true, geriAlFn: "istekSilGeriAl" });
+}
+function istekSilGeriAl() {
+  var s = istekSilSnapshot;
+  if (!s || !s.kayit) return;
+  istekSilSnapshot = null;
+  if (!DB.istekler.some(function (x) { return x.id === s.kayit.id; })) {
+    var idx = s.sira < 0 ? 0 : (s.sira > DB.istekler.length ? DB.istekler.length : s.sira);
+    DB.istekler.splice(idx, 0, s.kayit);
+  }
+  saveDB();
+  yenile();
+  toast("İstek geri alındı.");
 }
 
 

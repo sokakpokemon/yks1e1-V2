@@ -14,6 +14,7 @@ export const manifest = {
   "ks-grup-gorunum.mjs": 53, /* D55-RAPOR-EMOJI: 51 + 2 (PNG raporu tablo başlıkları: 7 <th> emoji ÖNEKLİ birebir + başlık METİNLERİ önek öncesiyle AYNI) */
   "ks-istekten-grup.mjs": 32,
   "ks-grup-istegi.mjs": 68,
+  "ks-istek-sil.mjs": 27, /* ISTEK-SIL: havuz kartında sil butonu (bekleyen + dönüştürülmüş) · onayAc modalı · onay öncesi dokunmama · DB.istekler'den kaldırma + saveDB + havuz/sayaç tazeleme · DB.dersler korunur · toast "İstek silindi" + Geri Al snapshot */
   "ks-benzersiz-id.mjs": 46,
   "ks-gercek-kadro.mjs": 80,
   "ks-donem-ilk.mjs": 46,
