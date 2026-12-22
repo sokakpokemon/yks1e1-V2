@@ -142,6 +142,7 @@ function dogrula(ad, siteler, src, c, status) {
     { suit: "ks-kart-kolon.mjs", siteNo: 51, satir: 220, gerekce: "DÖNGÜ-20 satır kayması (eski siteNo 48/L208 → 51/L220): dış-çökme dalı (normal koşumda girilmez); onu kapatan kalıcı fixture: aynı blokta 'kart-kolon fixture: onarım catch dalı GERÇEKTEN ateşlendi'" },
     { suit: "ks-dongu28.mjs", siteNo: 2, satir: 62, gerekce: "DÖNGÜ-28: boot hatası catch dalı — normal koşumda boot hatasız → catch 0 hit DOĞRU (catch-içi t( THROW'a çevrildiği için gizli test yok; onu kapatan test koşumun kendisidir)" },
     { suit: "ks-dongu29.mjs", siteNo: 2, satir: 59, gerekce: "DÖNGÜ-29: boot hatası catch dalı — normal koşumda boot hatasız → catch 0 hit DOĞRU (catch-içi t( THROW'a çevrildiği için gizli test yok; onu kapatan test koşumun kendisidir)" },
+    { suit: "ks-istek-sil.mjs", siteNo: 2, satir: 61, gerekce: "ISTEK-SIL: boot hatası catch dalı — normal koşumda boot hatasız → catch 0 hit DOĞRU (catch-içi t( THROW'a çevrildiği için gizli test yok; onu kapatan test koşumun kendisidir)" },
   ];
   /* İstisna bütünlüğü: listedeki her suit/site ikilisi GERÇEK bir hit=0 site olmalı —
      gereksiz giriş de FAIL sayılır (sessiz genişleme yok). */
@@ -219,5 +220,6 @@ if (!PARALEL) {
   }
 }
 console.log(rapor.join("\n"));
-console.log(hepsiOk ? "\nTAMLIK KANITI: 48/48 süitte her statik t( noktası koştu; vaka listesi tam." : "\nEKSİK VAR — yukarıda.");
+const suitSayisi = Object.keys(manifest).length;
+console.log(hepsiOk ? "\nTAMLIK KANITI: " + suitSayisi + "/" + suitSayisi + " süitte her statik t( noktası koştu; vaka listesi tam." : "\nEKSİK VAR — yukarıda.");
 process.exit(hepsiOk ? 0 : 1);

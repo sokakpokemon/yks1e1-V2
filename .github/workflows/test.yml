@@ -23,6 +23,9 @@ jobs:
       - name: Regresyon süitleri
         run: npm test
 
+      - name: Statik tamlık kontrolü
+        run: node statik-eksiksizlik.mjs --paralel
+
       - name: Tarayıcı kurulumu (E2E)
         run: npx playwright install --with-deps chromium
 

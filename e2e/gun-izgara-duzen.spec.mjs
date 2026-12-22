@@ -15,6 +15,28 @@ async function tabloAc(page) {
     await page.locator('[data-gun-gorunum-btn="tablo"]').first().click();
   }
   await expect(page.locator("#derslerBolum table.ks-gun-grid").first()).toBeVisible();
+  /* Geç boot tazelemeleri (takip-sistem.js 100/400 ms) bitsin: ızgara DOM'u sabitlensin. */
+  await page.waitForTimeout(500);
+}
+
+/* Test saatini bugünün tarihinde sabit bir saate (yerel) sabitler; todayKey değişmez,
+saate bağlı otomatik kaydırma davranışı her koşumda aynı olur. */
+async function saatiSabitle(page, saat, dakika) {
+  await page.addInitScript(({ h, m }) => {
+    const GercekDate = Date;
+    const taban = new GercekDate();
+    taban.setHours(h, m, 0, 0);
+    const tabanMs = taban.getTime();
+    const basMs = GercekDate.now();
+    class SabitDate extends GercekDate {
+      constructor(...args) {
+        if (args.length === 0) super(tabanMs + (GercekDate.now() - basMs));
+        else super(...args);
+      }
+      static now() { return tabanMs + (GercekDate.now() - basMs); }
+    }
+    window.Date = SabitDate;
+  }, { h: saat, m: dakika });
 }
 
 test.describe("KS-GRID-DUZEN ızgara yerleşimi", () => {
@@ -179,17 +201,10 @@ test.describe("KS-GRID-DUZEN ızgara yerleşimi", () => {
     });
     await page.waitForTimeout(100);
 
-    /* ilk gerçek kullanıcı yatay kaydırması → ipucu gizlenir */
+    /* ilk gerçek kullanıcı yatay kaydırması → ipucu gizlenir.
+       hover(): kutuyu görünür alana kaydırır ve fare gerçekten kutu üstünde (hit-target) durur. */
     const kutuLoc = kart.locator(".ks-tablo-kaydir");
-    const kutu = await kutuLoc.evaluate((el) => {
-      el.scrollIntoView({ block: "nearest" });
-      const r = el.getBoundingClientRect();
-      return { x: r.x, y: r.y, width: r.width, height: r.height };
-    });
-    const gorunurUst = Math.max(0, kutu.y);
-    const gorunurAlt = Math.min(812, kutu.y + kutu.height);
-    const fareY = Math.max(20, Math.min(780, (gorunurUst + gorunurAlt) / 2));
-    await page.mouse.move(kutu.x + kutu.width / 2, fareY);
+    await kutuLoc.hover();
     await page.mouse.wheel(240, 0);
     await page.waitForFunction(() => {
       const t = [...document.querySelectorAll("#derslerBolum table.ks-gun-grid")].find((x) => x.offsetParent !== null);
@@ -376,6 +391,8 @@ test.describe("KS-GRID-DUZEN ızgara yerleşimi", () => {
 
   test("375px: bugün görünümünde açılışta mevcut/gelecek saate otomatik kaydırılır; ipucu görünür kalır; tekrar render kaydırmaz", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
+    /* TARIH-BAGIMSIZ: saat 14:05'e sabit (sabah/gece koşumunda hedef kolon değişmesin). */
+    await saatiSabitle(page, 14, 5);
     await page.goto("/index.html");
     await page.waitForTimeout(500); /* takip-sistem.js geç boot tazelemeleri (100/400 ms) bitsin */
     const bugun = await page.evaluate(() => todayKey());

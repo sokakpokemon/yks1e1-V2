@@ -112,6 +112,8 @@ t("Bugünün tarihi takvimde özel renkle vurgulanır (teal halka)",
 /* ---- 5) Önceki / sonraki ay ---- */
 t("Takvimin üstünde önceki/sonraki ay butonları",
   reg["derslerBolum"].innerHTML.includes("navGit(-1)") && reg["derslerBolum"].innerHTML.includes("navGit(1)"));
+/* TARIH-BAGIMSIZ: ay geçişi sabit bir aydan sınanır (gerçek bugünün ayına bağlı kalmasın). */
+api.ui.anchor = "2026-12-01";
 api.navGit(1);
 const sonrakiAy = api.ayGridVerisi(api.ui.anchor);
 t("Sonraki ay butonu: Ocak 2027 ızgarasına geçer",
@@ -177,6 +179,7 @@ t("Ayna kopyalar: aylık takvim + öğrenci detay deneme bölümü üç kopyada"
   appKopya.every(s => s.includes("ayTakvimHTML") && s.includes("takvimGunSec") && s.includes("__dsOgrenciBolumHTML")));
 const tm = readFileSync("test.mjs", "utf8");
 t("ks-aylik-takvim.mjs test.mjs'te tam 1 kez", (tm.match(/ks-aylik-takvim\.mjs/g) || []).length === 1);
+/* TARIH-BAGIMSIZ: ay geçişi testi yukarıda sabit anchor (2026-12-01) ile koşar. */
 
 console.log(fail === 0 ? "HEPSİ GEÇTİ" : "BAZI TESTLER KIRMIZI");
 process.exit(fail);
