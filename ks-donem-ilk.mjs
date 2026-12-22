@@ -98,7 +98,7 @@ t("grup istek (ogrenciIds'li) sayısı değişmedi", n1.istekler.filter((r) => r
 
 /* ---- 6) Alan koruma (donemId dışı deep-equal) ---- */
 console.log("6) Ders/istek alanları korunuyor (donemId dışında):");
-t("her dersin donemId dışı alanları birebir", n1.dersler.every((l, i) => alanEsit(l, eski.dersler[i], "donemId")));
+t("her dersin donemId dışı alanları birebir", n1.dersler.every((l, i) => { const { katilimNotu, ...k } = l; return alanEsit(k, eski.dersler[i], "donemId") && katilimNotu === ""; })); /* KATILIM-NOTU: yeni "" varsayılan migration alanı bilinçli */
 t("her isteğin donemId dışı alanları birebir", n1.istekler.every((r, i) => alanEsit(r, eski.istekler[i], "donemId")));
 t("ders sırası ve ID'leri aynı", JSON.stringify(n1.dersler.map((l) => l.id)) === JSON.stringify(eski.dersler.map((l) => l.id)));
 t("istek sırası ve ID'leri aynı", JSON.stringify(n1.istekler.map((r) => r.id)) === JSON.stringify(eski.istekler.map((r) => r.id)));

@@ -1,0 +1,37 @@
+boot hatasız (katilimNotu + not modalı yüzeyi)
+normalize: katilimNotu eksik kayda "" varsayılanı ekler, mevcut notu korur
+normalize idempotent: ikinci normalize aynı sonucu verir (not korunur)
+normalize: sayısal katilimNotu string'e çevrilir
+katilimNotu(l): yoksa "", doluysa aynı string
+Gelmedi: durum hemen işaretlenir (iptal + katilmadi)
+Gelmedi: not modalı açılır, başlık 'Öğrenci Gelmedi — Açıklama', input boş
+boş bırakılıp Kaydet: not boş kalır, modal kapanır
+Kaydet: not kayda yazılır, modal kapanır
+Kaydet: localStorage arşivine yazılır + onay toast'ı
+satırda not göstergesi: data-katilim-not + not metni + düzenleme butonu
+not göstergesine tıklanınca aynı modal açılır, input mevcut notla dolu
+not düzenlenebilir: kayıt + satır yeni notu gösterir, eski not kalmaz
+Atla: değişiklik kaydedilmez, mevcut not korunur, modal kapanır
+Escape: modal kapanır, not değişmez
+not silinebilir: boş Kaydet notu temizler, satırda gösterge kalmaz
+Yapıldı'ya çevrilince not temizlenir ("") + durum tamamlandi/yapildi
+Planlandı'ya çevrilince not temizlenir ("") + modal kapalı
+Gelmedi tekrar tıklanınca mevcut not korunur + modal notla ön dolu açılır
+Gelmedi dışındaki kayıtta eski not satırda gösterilmez
+Rapor Merkezi Ders Listesi: Gelmedi satırında not görünür (data-rp-not + metin)
+Rapor Merkezi Ders Listesi: sütun eklenmedi (5 başlık), not rozetin yanında
+Rapor Merkezi Ders Listesi: Gelmedi dışı satırda not gösterilmez (gizli eski not yok)
+Rapor Merkezi CSV: 'Açıklama' sütunu başlıkta var (6 sütun)
+Rapor Merkezi CSV: Gelmedi satırında not dolu
+Rapor Merkezi CSV: Yapıldı/Planlandı satırlarında Açıklama boş
+Özel Rapor CSV: 'Açıklama' sütunu başlıkta var (10 sütun)
+Özel Rapor CSV: birebir Gelmedi satırında not dolu (her üye satırında ortak not)
+Özel Rapor CSV: Yapıldı/Planlandı birebir satırlarında Açıklama boş
+Öğrenci Detayı ders geçmişinde Gelmedi notu görünür
+Aylık Veli Raporu: Gelmedi Açıklamaları bölümü notları gösterir
+Devamsızlık Raporu: not oranı/sayıları etkilemez, tabloda not görünmez
+Grup dersi: tek kayıt + ortak not, grup üyesi filtresinde 1 satırda görünür
+Modal markup (üç kopya): role=dialog + aria-modal + aria-labelledby + backdrop dış tıklama + Kaydet/Atla
+Modal kaydı: MODAL_IDLERI + Escape dalı + durumBirlesikTik Gelmedi'de modal açar
+Üç kopya senkron: app.js + index.html (katilimNotu modeli + not modalı)
+bu süit test.mjs'te tam 1 kez

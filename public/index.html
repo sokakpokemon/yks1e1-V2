@@ -202,7 +202,7 @@
   .print-goster { display:none; }
   @media print {
     body { background:#fff !important; }
-    .no-print, #pngModal, #onayModal, #waModal, #odWaModal, #ogrenciDetayModal, #veliHaftaModal, #komutPaletiModal, #topluAyModal, #toastAlan { display:none !important; }
+    .no-print, #pngModal, #onayModal, #katilimNotModal, #waModal, #odWaModal, #ogrenciDetayModal, #veliHaftaModal, #komutPaletiModal, #topluAyModal, #toastAlan { display:none !important; }
     body * { visibility:hidden; }
     #yazdir, #yazdir * { visibility:visible; }
     #yazdir { position:absolute; left:0; top:0; width:100%; border:none; box-shadow:none; border-radius:0; }
@@ -601,6 +601,26 @@
   </div>
 </div>
 
+<!-- ============ KATILIM NOTU MODALI (Öğrenci Gelmedi açıklaması) ============ -->
+<div id="katilimNotModal" role="dialog" aria-modal="true" aria-labelledby="katilimNotBaslik" aria-hidden="true" tabindex="-1" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+  <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onclick="katilimNotKapat()"></div>
+  <div class="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6 belir">
+    <div class="flex items-start gap-4">
+      <div class="w-11 h-11 rounded-full flex items-center justify-center text-white shrink-0 bg-rose-500 text-lg"><i class="fa-solid fa-note-sticky"></i></div>
+      <div class="flex-1">
+        <h3 id="katilimNotBaslik" class="font-bold text-slate-900 text-[15px]">Öğrenci Gelmedi — Açıklama</h3>
+        <p id="katilimNotAlt" class="text-[13px] text-slate-500 mt-1.5 leading-relaxed">İsteğe bağlı bir açıklama notu ekleyin.</p>
+        <label for="katilimNotInput" class="block text-[11px] font-extrabold text-slate-400 uppercase tracking-wider mt-3 mb-1">Açıklama (isteğe bağlı)</label>
+        <input id="katilimNotInput" type="text" maxlength="200" autocomplete="off" data-otomatik-odak placeholder="Örn. hastaydı" onkeydown="if(event.key==='Enter'){event.preventDefault();katilimNotKaydet();}" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13px] font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-400/40" />
+      </div>
+    </div>
+    <div class="flex justify-end gap-2 mt-6">
+      <button type="button" id="katilimNotAtlaBtn" onclick="katilimNotAtla()" class="rounded-full px-4 py-2 text-[13px] font-semibold text-slate-600 hover:bg-slate-100 transition-colors">Atla</button>
+      <button type="button" id="katilimNotKaydetBtn" onclick="katilimNotKaydet()" class="rounded-full px-5 py-2 text-[13px] font-bold text-white bg-teal-500 hover:bg-teal-600 shadow-sm transition-colors">Kaydet</button>
+    </div>
+  </div>
+</div>
+
 <!-- ============ WHATSAPP MODALI ============ -->
 <div id="waModal" role="dialog" aria-modal="true" aria-labelledby="waBaslik" aria-hidden="true" tabindex="-1" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <!-- D64-MODAL: arka plan tıklaması KAPATMAZ; kapatma yalnız X ve Kapat butonuyla. -->
@@ -778,7 +798,7 @@
 <!-- ============ BİLDİRİM ============ -->
 <div id="toastAlan" role="status" aria-live="polite" aria-atomic="true" class="no-print fixed bottom-5 right-5 z-[60] flex flex-col gap-2 items-end"></div>
 
-<script src="app.js?v=616d178ebcbd5599"></script>
+<script src="app.js?v=6a9a50954d61fe61"></script>
 
 <script>
 /* ============ TAKİP SEKME DESTEĞİ — SINIF BAZLI YOKLAMA (eklendi — mevcut fonksiyonlara dokunmaz) ============ */

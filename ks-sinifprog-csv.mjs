@@ -241,7 +241,7 @@ console.log("8) Eski yedek: precedence kuralı (normalize kapısı):");
   t("eski yedek: program hedef döneme bağlandı (kayıpsız; normalize ekstra boş sınıf anahtarları ekleyebilir)",
     alanEsit(v2.sinifProgDonemler[v2.sinifProgDonemId]["12 SAY 1"], ["1-8"]) && alanEsit(v2.sinifProgDonemler[v2.sinifProgDonemId]["ESKİ SINIF"], ["2-3"]));
   t("eski yedek: DB.sinifProg identity-rebind edilmiş canonical nesne", v2.sinifProg === v2.sinifProgDonemler[v2.sinifProgDonemId]);
-  t("eski yedek: ders/istekler korunur", alanEsit(v2.dersler, eskiYedek.dersler) && v2.istekler.length === 0);
+  t("eski yedek: ders/istekler korunur", v2.dersler.length === eskiYedek.dersler.length && v2.dersler.every((l, i) => { const { katilimNotu, ...k } = l; const { katilimNotu: _e, ...e } = eskiYedek.dersler[i]; return alanEsit(k, e) && (katilimNotu === "" || katilimNotu === _e); }) && v2.istekler.length === 0); /* KATILIM-NOTU: "" varsayılan migration alanı bilinçli */
   /* normalize (kadroDuzelt) eksik öğretmen kadrosunu TAMAMLAR — mevcut öğrenci/öğretmen KORUNMALI (subset), yedekteki kimlikler değişmez */
   t("eski yedek: ogrenci/ogretmen korunur (kadro tamamlayabilir); sinifIds eski sınıfları kapsıyor",
     eskiYedek.ogrenciler.every((o) => v2.ogrenciler.some((x) => x.id === o.id && x.ad === o.ad)) &&

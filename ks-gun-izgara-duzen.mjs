@@ -241,7 +241,7 @@ t("B5/2: dolu hücrede 'Ders detayı' butonu (aria-label, draggable=false, stopP
     return gE.includes(btn) && hE.includes(btn) && gE.includes(tdAttr) && hE.includes(tdAttr) &&
       !btn.includes("Kilitli") && gE.includes('title="Dolu — bu hücreye bırakılamaz"') && hE.includes('title="Dolu — bu hücreye bırakılamaz"') &&
       typeof dersDetayAc === "function" && typeof dersDetayKapat === "function" && typeof ksHucreEnter === "function" &&
-      appSrc.includes('MODAL_IDLERI = ["onayModal", "waModal", "pngModal", "ogrenciDetayModal", "odWaModal", "veliHaftaModal", "komutPaletiModal", "topluAyModal", "dersDetayModal"]') &&
+      appSrc.includes('MODAL_IDLERI = ["onayModal", "katilimNotModal", "waModal", "pngModal", "ogrenciDetayModal", "odWaModal", "veliHaftaModal", "komutPaletiModal", "topluAyModal", "dersDetayModal"]') &&
       appSrc.includes('if (id === "dersDetayModal") { if (typeof dersDetayKapat === "function") dersDetayKapat(); return; }') &&
       html.includes('id="dersDetayModal"') && html.includes('onclick="dersDetayKapat()"') && html.includes('id="dersDetayIcerik"') &&
       html.includes("[data-cizelge-kilit-btn]:focus-visible,") && html.includes(".ks-hucre-detay-btn:focus-visible { outline: 2px solid #14b8a6; outline-offset: 2px; }") &&

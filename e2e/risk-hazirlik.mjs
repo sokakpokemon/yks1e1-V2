@@ -98,6 +98,11 @@ export async function riskSatiriHazirla(page) {
     const gelmedi = satir.getByRole("button", { name: "Öğrenci Gelmedi" });
     await gelmedi.click();
     await expect(gelmedi).toHaveAttribute("aria-pressed", "true");
+    /* KATILIM-NOTU: Gelmedi seçimi işaretlendikten sonra açıklama notu modalı açılır;
+       bu akış not girmez — Atla ile kapatılır. */
+    await expect(page.locator("#katilimNotModal")).toBeVisible();
+    await page.locator("#katilimNotAtlaBtn").click();
+    await expect(page.locator("#katilimNotModal")).toBeHidden();
   }
 
   /* Risk Radarı kartı çıktı ve öğrenci satırında "Devamsızlık" rozeti var. */
