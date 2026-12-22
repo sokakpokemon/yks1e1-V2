@@ -447,7 +447,7 @@ t("haftalık süitteki stale günlük assert güncellendi (draggable DEĞİL →
   readFileSync("ks-ders-tasi.mjs", "utf8").includes("günlük tablo birebir hücresi draggable"));
 t("haftalık süitteki draggable kaynak sayısı 2'ye güncellendi",
   readFileSync("ks-ders-tasi.mjs", "utf8").includes("'draggable=\"true\" style=\"cursor:grab\"') === 2"));
-t("yama script'i mevcut (assert'li, idempotent)", readFileSync("ks-yama-gunluk-ders-tasi.mjs", "utf8").includes("GUNLUK-DERS-TASI-YAMASI"));
+t("yama script'i mevcut (assert'li, idempotent)", readFileSync("eski-testler/ks-yama-gunluk-ders-tasi.mjs", "utf8").includes("GUNLUK-DERS-TASI-YAMASI"));
 
 console.log("");
 console.log(fail ? "BAZI TESTLER BAŞARISIZ" : "HEPSİ GEÇTİ");
