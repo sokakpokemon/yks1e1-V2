@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "postbuild": "node scripts/copy-static.mjs && node scripts/publish-guard.mjs",
     "test": "node test.mjs",
+    "senkron": "node scripts/senkron-kopya.mjs",
     "e2e": "playwright test",
     "lint": "eslint .",
     "format": "prettier --write .",
