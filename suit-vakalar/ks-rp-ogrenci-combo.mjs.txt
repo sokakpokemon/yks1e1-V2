@@ -15,7 +15,7 @@ seçili öğrenci listede işaretli (check) ve × butonu görünür
 seçili öğrenci + diğer filtreler AND (Ahmet + 12-B → 0 kayıt · + 11EA1 → 1 kayıt)
 Filtreleri Temizle tüm filtreleri + combobox durumunu sıfırlar
 CSV İndir seçili öğrenci filtresiyle aynı çıktı (başlık + 2 Mehmet satırı; Ahmet/Ayşe yok)
-Sınıf/Öğretmen/Durum/Başlangıç/Bitiş filtreleri dropdown/input olarak korunur (öğrenci hariç)
+Sınıf/Durum/Başlangıç/Bitiş filtreleri dropdown/input olarak korunur (öğrenci + öğretmen combobox)
 seçiliyken yazınca eski filtre kalkar, liste yeni aramaya göre açılır (Ayşe)
 klavye: ArrowDown/ArrowUp sonuçlar arasında gezinir, Enter seçili öğrenciyi seçer
 klavye: Esc ve dışarı tıklama açılır listeyi kapatır

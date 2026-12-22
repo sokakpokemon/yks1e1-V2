@@ -171,8 +171,8 @@ t("CSV İndir seçili öğrenci filtresiyle aynı çıktı (başlık + 2 Mehmet 
   "satir=" + csvSatir.length);
 W.__rpTemizle();
 const hDiger = W.__rpEkran();
-t("Sınıf/Öğretmen/Durum/Başlangıç/Bitiş filtreleri dropdown/input olarak korunur (öğrenci hariç)",
-  hDiger.includes('<select id="rpSinif"') && hDiger.includes('<select id="rpOgrt"') && hDiger.includes('<select id="rpDurum"') && hDiger.includes('id="rpBas" type="date"') && hDiger.includes('id="rpBit" type="date"') && !hDiger.includes('<select id="rpOgr"'));
+t("Sınıf/Durum/Başlangıç/Bitiş filtreleri dropdown/input olarak korunur (öğrenci + öğretmen combobox)",
+  hDiger.includes('<select id="rpSinif"') && hDiger.includes('id="rpOgrtArama"') && hDiger.includes('<select id="rpDurum"') && hDiger.includes('id="rpBas" type="date"') && hDiger.includes('id="rpBit" type="date"') && !hDiger.includes('<select id="rpOgr"') && !hDiger.includes('<select id="rpOgrt"'));
 
 /* ---- 5) Seçiliyken yazma + klavye + dışarı tıklama ---- */
 W.__rpOgrSec("o3");
