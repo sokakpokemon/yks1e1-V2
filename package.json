@@ -10,6 +10,7 @@
     "test": "node test.mjs",
     "senkron": "node scripts/senkron-kopya.mjs",
     "suit-kaydet": "node scripts/suit-kaydet.mjs",
+    "tarih-matrisi": "node scripts/tarih-matrisi.mjs",
     "e2e": "playwright test",
     "lint": "eslint .",
     "format": "prettier --write .",
