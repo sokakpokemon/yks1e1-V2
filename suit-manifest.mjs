@@ -87,7 +87,8 @@ export const manifest = {
   "ks-gun-izgara-hizalama.mjs": 37, /* KS-GRID-HIZALA: ortalama + padding · gün başlığı iki satır (gün + kısa tarih) · saat başlığı korunur · renk lejantı · kilit rozeti aria-pressed + FontAwesome · sticky thead · Kopyala/İndir PNG (mock akış) + PNG yakalama hedefi (aksiyon/kilit notu/ipucu hariç, lejant dahil; ignoreElements + onclone) · üç kopya + damga */
   "ks-rp-ogrenci-combo.mjs": 24, /* RP-OGR-COMBO: Rapor Merkezi › Ders Listesi öğrenci filtresi aramalı seçici — arama · seçim · temizleme · AND · CSV · klavye/Esc/dış tıklama · üç kopya */
   "ks-rp-ogretmen-combo.mjs": 24, /* RP-OGRT-COMBO: Rapor Merkezi › Ders Listesi öğretmen filtresi aramalı seçici — arama (ad/branş/telefon) · ad · branş etiketi · seçim · temizleme · AND · CSV · klavye/Esc/dış tıklama · üç kopya */
-  "ks-katilim-notu.mjs": 37 /* KATILIM-NOTU: katilimNotu modeli + normalize varsayılanı · Gelmedi'de not modalı (kaydet/düzenle/sil/atla/Escape) · durum değişince temizleme · satır göstergesi · Rapor Merkezi Ders Listesi + CSV Açıklama sütunu · Özel Rapor · Öğrenci Detayı · Aylık Veli Raporu · Devamsızlık oranı korunur · grup ortak not · üç kopya + süit kaydı */
+  "ks-katilim-notu.mjs": 37 /* KATILIM-NOTU: katilimNotu modeli + normalize varsayılanı · Gelmedi'de not modalı (kaydet/düzenle/sil/atla/Escape) · durum değişince temizleme · satır göstergesi · Rapor Merkezi Ders Listesi + CSV Açıklama sütunu · Özel Rapor · Öğrenci Detayı · Aylık Veli Raporu · Devamsızlık oranı korunur · grup ortak not · üç kopya + süit kaydı */,
+  "ks-rp-ders-filtre.mjs": 27
 };
 
 /* Süit içi yardımcı: kosan sayacını manifest ile KENDİ sunar.

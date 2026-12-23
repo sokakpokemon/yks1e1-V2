@@ -10874,6 +10874,7 @@ window.__karneAc = function (ogrId) {
     donem: "buDonem",     /* son30 | buDonem | tum */
     /* ÖZEL-RAPOR: kullanıcı hangi veri türlerinin çıktıya gireceğini seçer. */
     sinif: "",           /* SINIF-FILTRESİ: "" = tüm sınıflar; liste + devamsızlık raporunu süzer */
+    ders: "",            /* RP-DERS-FILTRE: "" = tüm dersler; seçili ders/branş kanonik kodu (ör. mat) */
     ozel: { birebir: true, odev: true, sinav: false, gorusme: false, sadeceYapilan: false, bas: "", bit: "" }
   });
 
@@ -10913,6 +10914,77 @@ window.__karneAc = function (ogrId) {
       return '<option value="' + esc(s) + '"' + (s === RP.sinif ? " selected" : "") + ">" + esc(s) + "</option>";
     }).join("");
     return '<div><label class="' + BASLIK_SINIF + '" for="rpSinif">Sınıf</label><select id="rpSinif" onchange="window.__rpFiltre(\'sinif\',this.value)" class="' + SECIM_SINIF + '">' + opt + "</select></div>";
+  }
+  /* RP-DERS-FILTRE: Ders/Branş filtresi — seçenekler DB'deki ders kayıtları (dersId/dersAd) ve
+     öğretmen branşlarından tekrarsız + alfabetik üretilir. Eşleşme trNormalize/bransDersNorm ile
+     kanonik ders koduna çözülür (ör. "turkce" → tur, "MAT" → mat). */
+  function rpDersKodu(ham) {
+    var b = bransDersNorm(ham);
+    if (!b) return "";
+    if (BRANS_AD_ES[b]) b = BRANS_AD_ES[b];
+    var d = DERSLER.filter(function (x) { return bransDersNorm(x.id) === b; })[0];
+    return d ? d.id : b;
+  }
+  function rpDersEtiket(kod) {
+    var d = DERS[kod] || DERSLER.filter(function (x) { return bransDersNorm(x.id) === bransDersNorm(kod); })[0];
+    var ham = d ? d.ad : String(kod || "");
+    if (!ham) return "";
+    return ham.charAt(0).toLocaleUpperCase("tr") + ham.slice(1).toLocaleLowerCase("tr");
+  }
+  function rpDersler() {
+    var gorulen = {}, liste = [];
+    function ekle(ham) {
+      var k = rpDersKodu(ham);
+      if (k && !gorulen[k]) { gorulen[k] = 1; liste.push(k); }
+    }
+    (DB.dersler || []).forEach(function (l) { if (l) { ekle(l.dersId); ekle(l.dersAd); } });
+    (DB.ogretmenler || []).forEach(function (t) { if (t) ekle(t.brans); });
+    return liste.sort(function (a, b) { return rpDersEtiket(a).localeCompare(rpDersEtiket(b), "tr"); });
+  }
+  function rpDersSecHTML() {
+    var liste = rpDersler();
+    if (!liste.length) return "";
+    var opt = '<option value="">Tüm dersler</option>' + liste.map(function (k) {
+      return '<option value="' + esc(k) + '"' + (k === RP.ders ? " selected" : "") + ">" + esc(rpDersEtiket(k)) + "</option>";
+    }).join("");
+    return '<div><label class="' + BASLIK_SINIF + '" for="rpDers">Ders / Branş</label><select id="rpDers" onchange="window.__rpFiltre(\'ders\',this.value)" class="' + SECIM_SINIF + '">' + opt + "</select></div>";
+  }
+  /* RP-TARIH-HIZLI: hızlı tarih aralığı çipleri — hafta başı Pazartesi (dowIdx 0 = Pzt),
+     "bugün" todayKey() yerel tarih. Vurgu, seçili aralığın çip aralığına eşitliğinden hesaplanır;
+     elle tarih değişince vurgu kendiliğinden kalkar. */
+  var RP_HIZLI = [["bu-hafta", "Bu hafta"], ["bu-ay", "Bu ay"], ["son-30", "Son 30 gün"], ["gecen-hafta", "Geçen hafta"], ["gecen-ay", "Geçen ay"]];
+  function rpHaftaBasi(k) {
+    if (!fromKey(k)) return "";
+    return addDaysKey(k, -dowIdx(k));
+  }
+  function rpAyBasi(k) {
+    var d = fromKey(k);
+    if (!d) return "";
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-01";
+  }
+  function rpAySonu(k) {
+    var d = fromKey(k);
+    if (!d) return "";
+    return toKey(new Date(d.getFullYear(), d.getMonth() + 1, 0, 12, 0, 0));
+  }
+  function rpHizliAralik(k, bugun) {
+    bugun = bugun || todayKey();
+    var hb = rpHaftaBasi(bugun);
+    if (k === "bu-hafta") return { bas: hb, bit: addDaysKey(hb, 6) };
+    if (k === "gecen-hafta") { var gh = addDaysKey(hb, -7); return { bas: gh, bit: addDaysKey(gh, 6) }; }
+    if (k === "bu-ay") return { bas: rpAyBasi(bugun), bit: rpAySonu(bugun) };
+    if (k === "gecen-ay") { var gb = addDaysKey(rpAyBasi(bugun), -1); return { bas: rpAyBasi(gb), bit: gb }; }
+    if (k === "son-30") return { bas: addDaysKey(bugun, -30), bit: bugun };
+    return null;
+  }
+  function rpHizliCipHTML() {
+    var bugun = todayKey();
+    return '<div id="rpHizliTarih" class="flex flex-wrap gap-1.5 mb-2" role="group" aria-label="Hızlı tarih aralığı">' + RP_HIZLI.map(function (c) {
+      var a = rpHizliAralik(c[0], bugun);
+      var aktif = !!(a && a.bas && a.bit && RP.bas === a.bas && RP.bit === a.bit);
+      return '<button type="button" data-rp-hizli="' + c[0] + '" aria-pressed="' + (aktif ? "true" : "false") + '" onclick="window.__rpHizli(\'' + c[0] + '\')" class="rounded-full border px-3 py-1 text-[11px] font-bold transition-colors ' +
+        (aktif ? "bg-teal-500 border-teal-500 text-white shadow-sm" : "bg-white border-slate-200 text-slate-500 hover:border-teal-300 hover:text-teal-700") + '">' + c[1] + "</button>";
+    }).join("") + "</div>";
   }
   function rpOgrenciAd(l, m) {
     /* GRUP-UYESI: grup dersinde tüm üyeler tek hücrede görünür (kayıt tek satır). */
@@ -10967,6 +11039,11 @@ window.__karneAc = function (ogrId) {
           var so = (DB.ogrenciler || []).filter(function (o) { return o && (o.id === sid || o.ad === l.ogrenciAd); })[0];
           if (rpSinifOgr(so) !== RP.sinif) return false;
         }
+      }
+      if (RP.ders) {
+        var dersKod = rpDersKodu(l.dersId);
+        var dersAdKod = rpDersKodu(l.dersAd);
+        if (dersKod !== RP.ders && dersAdKod !== RP.ders && trNormalize(l.dersId) !== trNormalize(RP.ders) && trNormalize(l.dersAd) !== trNormalize(RP.ders)) return false;
       }
       if (RP.bas && (!l.tarih || l.tarih < RP.bas)) return false;
       if (RP.bit && (!l.tarih || l.tarih > RP.bit)) return false;
@@ -11219,10 +11296,11 @@ window.__karneAc = function (ogrId) {
       return '<option value="' + d[0] + '"' + (d[0] === RP.durum ? " selected" : "") + ">" + d[1] + "</option>";
     }).join("");
 
-    var filtreler = '<div class="grid grid-cols-2 lg:grid-cols-6 gap-2 mb-3">' +
+    var filtreler = rpHizliCipHTML() + '<div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2 mb-3">' +
       '<div><label class="' + BASLIK_SINIF + '" for="rpOgrArama">Öğrenci</label>' + ogrCombo + "</div>" +
       rpSinifSecHTML() +
       '<div><label class="' + BASLIK_SINIF + '" for="rpOgrtArama">Öğretmen</label>' + ogrtCombo + "</div>" +
+      rpDersSecHTML() +
       '<div><label class="' + BASLIK_SINIF + '" for="rpDurum">Durum</label><select id="rpDurum" onchange="window.__rpFiltre(\'durum\',this.value)" class="' + SECIM_SINIF + '">' + durumOpt + "</select></div>" +
       '<div><label class="' + BASLIK_SINIF + '" for="rpBas">Başlangıç</label><input id="rpBas" type="date" value="' + esc(RP.bas) + '" onchange="window.__rpFiltre(\'bas\',this.value)" class="' + SECIM_SINIF + '" /></div>' +
       '<div><label class="' + BASLIK_SINIF + '" for="rpBit">Bitiş</label><input id="rpBit" type="date" value="' + esc(RP.bit) + '" onchange="window.__rpFiltre(\'bit\',this.value)" class="' + SECIM_SINIF + '" /></div>' +
@@ -11590,8 +11668,14 @@ window.__karneAc = function (ogrId) {
     RP.bolum = b;
     rpCiz();
   };
+  window.__rpHizli = function (k) {
+    var a = rpHizliAralik(k);
+    if (!a || !a.bas || !a.bit) return;
+    RP.bas = a.bas; RP.bit = a.bit;
+    rpCiz();
+  };
   window.__rpFiltre = function (k, v) {
-    if (["ogrenci", "ogretmen", "durum", "bas", "bit", "sinif"].indexOf(k) < 0) return;
+    if (["ogrenci", "ogretmen", "durum", "bas", "bit", "sinif", "ders"].indexOf(k) < 0) return;
     if (k === "ogrenci") { RP.ogrArama = ""; RP.ogrAcik = false; rpOgrAktif = -1; }
     if (k === "ogretmen") { RP.ogrtArama = ""; RP.ogrtAcik = false; rpOgrtAktif = -1; }
     /* U7c: tarih aralığı doğrulaması — başlangıç bitişten sonra olamaz.
@@ -11615,7 +11699,7 @@ window.__karneAc = function (ogrId) {
     rpCiz();
   };
   window.__rpTemizle = function () {
-    RP.ogrenci = ""; RP.ogretmen = ""; RP.durum = "yapilan"; RP.bas = ""; RP.bit = ""; RP.sinif = "";
+    RP.ogrenci = ""; RP.ogretmen = ""; RP.durum = "yapilan"; RP.bas = ""; RP.bit = ""; RP.sinif = ""; RP.ders = "";
     RP.ogrArama = ""; RP.ogrAcik = false; rpOgrAktif = -1;
     RP.ogrtArama = ""; RP.ogrtAcik = false; rpOgrtAktif = -1;
     rpCiz();

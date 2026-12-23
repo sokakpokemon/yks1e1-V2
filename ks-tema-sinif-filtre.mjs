@@ -122,7 +122,7 @@ t("Sınıf filtresi: Filtreleri Temizle sınıfı sıfırlar",
   RP.sinif === "" && temiz.includes("Dilara Öz") && temiz.includes("Buse Yılmaz"));
 t("Sınıf filtresi: CSV indirici aynı süzülmüş listeyi kullanır",
   /window\.__rpCsvIndir = function \(\) \{[\s\S]*?rpListeVerisi\(\)\.liste/.test(appSrc) &&
-  /\["ogrenci", "ogretmen", "durum", "bas", "bit", "sinif"\]/.test(appSrc));
+  /\["ogrenci", "ogretmen", "durum", "bas", "bit", "sinif", "ders"\]/.test(appSrc));
 
 /* ---- 3) Klavye ile gezinme ---- */
 DB.ogrenciler = [
