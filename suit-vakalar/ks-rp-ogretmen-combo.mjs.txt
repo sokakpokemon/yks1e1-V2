@@ -21,4 +21,5 @@ klavye: ArrowDown/ArrowUp sonuçlar arasında gezinir, Enter seçili öğretmeni
 klavye: Esc ve dışarı tıklama açılır listeyi kapatır
 olay bağlantıları: input oninput/onfocus/onkeydown · satır onclick seçim · × temizleme · dış tıklama
 mobil taşma koruması: liste absolute left-0 right-0 + max-h-64 + overflow-x-hidden + satır break-words
+ortak bileşen: iki combobox aynı rpComboOlustur fabrikasından üretilir (tek tanım, iki örnek, ayrı durum/API anahtarları)
 üç kopya app.js RP-OGRT-COMBO içerir + test.mjs'te tam 1 kez

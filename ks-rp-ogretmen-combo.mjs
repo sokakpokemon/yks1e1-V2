@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 24) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-rp-ogretmen-combo.mjs kosan=" + __kosan + " beklenen=26"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-rp-ogretmen-combo.mjs:" + __kosan + ":24"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 25) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-rp-ogretmen-combo.mjs kosan=" + __kosan + " beklenen=25"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-rp-ogretmen-combo.mjs:" + __kosan + ":25"); } });
 /* ks-rp-ogretmen-combo.mjs — RP-OGRT-COMBO regresyon süiti.
    Kapsam: Rapor Merkezi › Ders Listesi öğretmen filtresi (aramalı seçici/combobox):
    arama (ad, branş, telefon) · kısa bilgi (ad · branş) · seçim · temizleme (× / Tüm öğretmenler) ·
@@ -220,11 +220,18 @@ for (const fn of (docListeners.click || [])) { try { fn({ target: { id: "disari"
 const disOk = escListe.classList.contains("hidden") && RP.ogrtAcik === false;
 t("klavye: Esc ve dışarı tıklama açılır listeyi kapatır", escOk && disOk, "esc=" + escOk + " dis=" + disOk);
 
-const kaynakOk = appSrc.includes('oninput="window.__rpOgrtAra(this.value)"') && appSrc.includes('onfocus="window.__rpOgrtAc()"') && appSrc.includes('onclick="window.__rpOgrtAc()"') && appSrc.includes('onkeydown="window.__rpOgrtTus(event)"') && /k === "ArrowDown" \|\| k === "ArrowUp"/.test(appSrc) && appSrc.includes('k === "Enter"') && appSrc.includes('k === "Escape"') && appSrc.includes('onclick="window.__rpOgrtTemizle()"') && appSrc.includes("window.__rpOgrtSec(this.dataset.rpOgrtId || \\'\\')");
+const kaynakOk = h0.includes('oninput="window.__rpOgrtAra(this.value)"') && h0.includes('onfocus="window.__rpOgrtAc()"') && h0.includes('onclick="window.__rpOgrtAc()"') && h0.includes('onkeydown="window.__rpOgrtTus(event)"') && /k === "ArrowDown" \|\| k === "ArrowUp"/.test(appSrc) && appSrc.includes('k === "Enter"') && appSrc.includes('k === "Escape"') && h0.includes('onclick="window.__rpOgrtTemizle()"') && h0.includes("window.__rpOgrtSec(this.dataset.rpOgrtId || '')") && appSrc.includes('rpComboOlustur');
 t("olay bağlantıları: input oninput/onfocus/onkeydown · satır onclick seçim · × temizleme · dış tıklama",
   kaynakOk);
 t("mobil taşma koruması: liste absolute left-0 right-0 + max-h-64 + overflow-x-hidden + satır break-words",
   h0.includes("absolute z-50 left-0 right-0 top-full mt-1 max-h-64 overflow-y-auto overflow-x-hidden") && h0.includes("rp-ogr-secim w-full min-w-0") && h0.includes("whitespace-normal break-words") && appSrc.includes("whitespace-normal break-words leading-snug"));
+
+t("ortak bileşen: iki combobox aynı rpComboOlustur fabrikasından üretilir (tek tanım, iki örnek, ayrı durum/API anahtarları)",
+  (appSrc.match(/function rpComboOlustur\s*\(/g) || []).length === 1 && (appSrc.match(/rpComboOlustur\(\{/g) || []).length === 2 &&
+  appSrc.includes('apiOnEk: "__rpOgr"') && appSrc.includes('apiOnEk: "__rpOgrt"') &&
+  appSrc.includes('aramaKey: "ogrArama", acikKey: "ogrAcik", secimKey: "ogrenci"') &&
+  appSrc.includes('aramaKey: "ogrtArama", acikKey: "ogrtAcik", secimKey: "ogretmen"') &&
+  typeof W.__rpOgrTus === "function" && typeof W.__rpOgrtTus === "function");
 
 /* ---- 6) Üç kopya + süit kaydı ---- */
 const kopyalar = ["app.js", "public/app.js", "isolate/app.js"].map(p => readFileSync(p, "utf8"));
