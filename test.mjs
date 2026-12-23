@@ -1,9 +1,13 @@
-/* test.mjs — tüm regresyon testlerini sırayla çalıştırır ve özetler.
+/* test.mjs — tüm regresyon testlerini süit başına ayrı Node sürecinde koşturur ve özetler.
    SUITE_DONE kapısı: her süit çıktıda TAM BİR 'SUITE_DONE:<ad>:<kosan>:<beklenen>'
    satırı basmak ZORUNDA; kosan === beklenen === manifest olmalı. Marker yoksa,
-   çiftse veya sayılar uyuşmazsa süit FAIL sayılır. */
-import { spawnSync } from "node:child_process";
+   çiftse veya sayılar uyuşmazsa süit FAIL sayılır.
+   KOŞUM: Promise havuzu (varsayılan: os.availableParallelism, en fazla 8 işçi).
+   Her süit kendi sürecinde koşar; çıktılar süit sırasına göre bütün olarak basılır.
+   TEST_ISCI=1..8 ortam değişkeni işçi sayısını sabitler (TEST_ISCI=1 = sıralı). */
+import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { availableParallelism, cpus } from "node:os";
 import { manifest } from "./suit-manifest.mjs";
 import { elleManifest } from "./elle-vaka-manifesti.mjs";
 import { elleVakaAdlari } from "./elle-vaka-adlari.mjs";
@@ -17,9 +21,59 @@ console.log("YKS Birebir Takip — test runner (SUITE_DONE kapısı aktif)");
 const dusenler = [];
 let toplamGecen = 0, toplamTest = 0;
 
-for (const name of suites) {
+const isciHam = process.env.TEST_ISCI;
+const isciSayisi = (() => {
+  if (isciHam !== undefined && isciHam !== "") {
+    const n = Number(isciHam);
+    if (Number.isInteger(n) && n >= 1 && n <= 8) return n;
+    console.error(`TEST_ISCI geçersiz: ${JSON.stringify(isciHam)} — 1..8 tam sayı olmalı.`);
+    process.exit(1);
+  }
+  const cpu = typeof availableParallelism === "function" ? availableParallelism() : cpus().length;
+  return Math.min(8, Math.max(1, cpu || 1));
+})();
+
+/* Süit başına ayrı süreç; tüm çıktı (stdout+stderr) tamponlanır, sırayla basılır. */
+function suitKos(name) {
+  return new Promise((resolve) => {
+    const p = spawn(process.execPath, [name], { env: { ...process.env }, stdio: ["ignore", "pipe", "pipe"] });
+    const out = [], err = [];
+    let bitti = false;
+    const bitir = (status, hata) => {
+      if (bitti) return;
+      bitti = true;
+      resolve({ status, stdout: Buffer.concat(out).toString("utf8"), stderr: Buffer.concat(err).toString("utf8"), hata });
+    };
+    p.stdout.on("data", (d) => out.push(d));
+    p.stderr.on("data", (d) => err.push(d));
+    p.on("close", (kod) => bitir(kod));
+    p.on("error", (e) => bitir(null, e));
+  });
+}
+
+const sonuclar = new Array(suites.length);
+const hazir = suites.map(() => {
+  let coz;
+  const p = new Promise((r) => { coz = r; });
+  return { p, coz };
+});
+let sirada = 0;
+async function isci() {
+  for (;;) {
+    const i = sirada++;
+    if (i >= suites.length) return;
+    sonuclar[i] = await suitKos(suites[i]);
+    hazir[i].coz();
+  }
+}
+const havuz = Promise.all(Array.from({ length: Math.min(isciSayisi, suites.length) }, () => isci()));
+
+for (let i = 0; i < suites.length; i++) {
+  await hazir[i].p;
+  const name = suites[i];
+  const r = sonuclar[i];
   console.log(`\n===== ${name} =====`);
-  const r = spawnSync(process.execPath, [name], { encoding: "utf8" });
+  if (r.hata) process.stderr.write(`SÜREÇ HATASI (${name}): ${r.hata.message}\n`);
   if (r.stdout) process.stdout.write(r.stdout);
   if (r.stderr) process.stderr.write(r.stderr);
 
@@ -102,6 +156,8 @@ for (const name of suites) {
     console.log(`→ ${name}: BAŞARISIZ`);
   }
 }
+
+await havuz;
 
 console.log("\n===== ÖZET =====");
 const manifestToplam = Object.values(manifest).reduce((a, b) => a + b, 0);
