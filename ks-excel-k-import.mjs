@@ -12,7 +12,7 @@ const t = (ad, cond) => { __kosan++;  if (cond) { ok++; console.log("✓ " + ad)
 t("import işaret dosyası mevcut", existsSync("ks-excel-k-import-uygulandi.flag"));
 
 /* 2) Yama ikinci koşumda no-op (exit 2, 'Zaten uygulanmış') */
-const r = spawnSync(process.execPath, ["ks-yama-excel-k-import.mjs"], { encoding: "utf8" });
+const r = spawnSync(process.execPath, ["eski-testler/ks-yama-excel-k-import.mjs"], { encoding: "utf8" });
 t("yama 2. koşum no-op (exit 2)", r.status === 2);
 t("yama 2. koşum 'Zaten uygulanmış' diyor", (r.stdout || "").includes("Zaten uygulanmış"));
 

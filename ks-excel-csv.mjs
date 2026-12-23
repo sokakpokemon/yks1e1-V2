@@ -272,7 +272,7 @@ DB.ogrenciler.find((o) => o.id === "ogr-ayse-1").ad = "DEĞİŞTİ";
 /* csvGeriAl davranışı: EXCEL_CSV_SNAPSHOT'ı global'den alamayız; amaç fonksiyon DB'yi snapshot'a döndürür.
    Süit bunu yama kaynak assert'iyle (EXCEL_CSV_SNAPSHOT + saveDB + yenile) ve fonksiyon varlığıyla doğrular. */
 t("csvGeriAl fonksiyonu mevcut", typeof csvGeriAl === "function");
-t("yama kaynağında TEK saveDB başarı yolunda (kaynak assert)", readFileSync("ks-yama-excel-csv.mjs", "utf8").includes('EXCEL_CSV_SNAPSHOT = JSON.stringify(DB);\n    DB = sonuc.kopya;\n    saveDB();\n    yenile();'));
+t("yama kaynağında TEK saveDB başarı yolunda (kaynak assert)", readFileSync("eski-testler/ks-yama-excel-csv.mjs", "utf8").includes('EXCEL_CSV_SNAPSHOT = JSON.stringify(DB);\n    DB = sonuc.kopya;\n    saveDB();\n    yenile();'));
 /* Snapshot dönüşü simülasyonu: DB'yi snapshot'a döndür */
 const dbSnapshot = JSON.parse(snapshotSim);
 t("snapshot DB'ye dönüş tam (eklenen kaybolur)", dbSnapshot.ogrenciler.every((o) => o.id !== "ogr-fazla"));
