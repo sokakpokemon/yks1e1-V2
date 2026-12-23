@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 25) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-rp-ogrenci-combo.mjs kosan=" + __kosan + " beklenen=25"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-rp-ogrenci-combo.mjs:" + __kosan + ":25"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 34) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-rp-ogrenci-combo.mjs kosan=" + __kosan + " beklenen=34"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-rp-ogrenci-combo.mjs:" + __kosan + ":34"); } });
 /* ks-rp-ogrenci-combo.mjs — RP-OGR-COMBO regresyon süiti.
    Kapsam: Rapor Merkezi › Ders Listesi öğrenci filtresi (aramalı seçici/combobox):
    arama (ad+soyad, numaraNorm, sınıf, telNorm) · seçim · temizleme (× / Tüm öğrenciler) ·
@@ -226,6 +226,75 @@ t("ortak bileşen: iki combobox aynı rpComboOlustur fabrikasından üretilir (t
   appSrc.includes('aramaKey: "ogrArama", acikKey: "ogrAcik", secimKey: "ogrenci"') &&
   appSrc.includes('aramaKey: "ogrtArama", acikKey: "ogrtAcik", secimKey: "ogretmen"') &&
   typeof W.__rpOgrTus === "function" && typeof W.__rpOgrtTus === "function");
+
+/* ---- 5b) Erişilebilirlik (ARIA + klavye + odak) ve modal denetimi ---- */
+const a11yInput = (h0.match(/<input id="rpOgrArama"[^>]*>/) || [""])[0];
+t("ARIA: input role=combobox + aria-haspopup=listbox + aria-autocomplete=list + aria-controls + kapalı aria-expanded=false",
+  a11yInput.includes('role="combobox"') && a11yInput.includes('aria-haspopup="listbox"') && a11yInput.includes('aria-autocomplete="list"') && a11yInput.includes('aria-controls="rpOgrListe"') && a11yInput.includes('aria-expanded="false"') && a11yInput.includes('aria-activedescendant=""') && h0.includes('id="rpOgrListe" role="listbox"'));
+RP.ogrenci = ""; RP.ogrArama = ""; RP.ogrAcik = false;
+const a11yInpA = createEl("rpOgrArama"); a11yInpA.value = ""; reg.rpOgrArama = a11yInpA;
+const a11yListeA = createEl("rpOgrListe"); a11yListeA.classList.add("hidden"); reg.rpOgrListe = a11yListeA;
+const a11yCanliEl = createEl("rpOgrListeCanli"); reg.rpOgrListeCanli = a11yCanliEl;
+W.__rpOgrAc();
+const aA1 = a11yInpA.getAttribute("aria-expanded") === "true" && !a11yListeA.classList.contains("hidden") && a11yCanliEl.textContent === "4 sonuç";
+W.__rpOgrKapat();
+const aA2 = a11yInpA.getAttribute("aria-expanded") === "false" && a11yListeA.classList.contains("hidden") && a11yInpA.getAttribute("aria-activedescendant") === "";
+t("aria-expanded açık/kapalı geçer (Ac → true, Kapat → false) ve aria-live bölgesi sonuç sayısını yazar",
+  aA1 && aA2, "açık=" + aA1 + " kapalı=" + aA2 + " canlı=" + a11yCanliEl.textContent);
+const a11yBos2 = listAfter("zzzz");
+const a11yTum = listAfter("");
+const a11yOptIds = [...a11yTum.matchAll(/<button[^>]*role="option"[^>]*id="rpOgrListe-opt-(\d+)"/g)].map(m => m[1]);
+const a11yOptSay = (a11yTum.match(/role="option"/g) || []).length;
+const a11yOptD1 = (a11yTum.match(/<button type="button" role="option" id="rpOgrListe-opt-\d+" aria-selected="(?:true|false)"/g) || []).length === 5 && (a11yTum.match(/<button type="button" role="option" id="rpOgrListe-opt-\d+" aria-selected="(?:true|false)"/g) || []).length === a11yOptSay;
+t("listbox seçenekleri: her sonuç role=option + benzersiz id; boş durum role=status + aria-live=polite",
+  a11yOptSay === 5 && a11yOptIds.length === 5 && new Set(a11yOptIds).size === 5 && a11yOptD1 &&
+  /<div role="status" aria-live="polite" class="px-3 py-2[^"]*">Eşleşen öğrenci yok<\/div>/.test(a11yBos2) &&
+  h0.includes('id="rpOgrListeCanli" class="sr-only" role="status" aria-live="polite" aria-atomic="true"') && h0.includes('aria-label="Öğrenci sonuçları"'),
+  "opt=" + a11yOptSay + " id=" + a11yOptIds.join(","));
+const a11yInpB = createEl("rpOgrArama"); a11yInpB.value = ""; reg.rpOgrArama = a11yInpB;
+const a11yListeB = createEl("rpOgrListe"); a11yListeB.classList.add("hidden"); reg.rpOgrListe = a11yListeB;
+RP.ogrenci = ""; RP.ogrArama = ""; RP.ogrAcik = false;
+W.__rpOgrAc();
+const a11yOptsB = [0, 1, 2].map(i => { const e = createEl("opt" + i); e.setAttribute("role", "option"); e.setAttribute("id", "rpOgrListe-opt-" + i); e.setAttribute("data-rp-ogr-id", i === 0 ? "" : i === 1 ? "o1" : "o2"); e.setAttribute("aria-selected", "false"); return e; });
+a11yListeB.querySelectorAll = () => a11yOptsB;
+W.__rpOgrTus({ key: "ArrowDown", preventDefault() {} });
+const aD1 = a11yInpB.getAttribute("aria-activedescendant") === "rpOgrListe-opt-1" && a11yOptsB[1].getAttribute("aria-selected") === "true" && a11yOptsB[0].getAttribute("aria-selected") === "false";
+W.__rpOgrTus({ key: "ArrowDown", preventDefault() {} });
+const aD2 = a11yInpB.getAttribute("aria-activedescendant") === "rpOgrListe-opt-2" && a11yOptsB[2].getAttribute("aria-selected") === "true" && a11yOptsB[1].getAttribute("aria-selected") === "false";
+W.__rpOgrTus({ key: "ArrowUp", preventDefault() {} });
+const aD3 = a11yInpB.getAttribute("aria-activedescendant") === "rpOgrListe-opt-1" && a11yOptsB[1].getAttribute("aria-selected") === "true";
+t("ARIA aktif öğe: aria-selected yalnız aktif öğede true; input aria-activedescendant ↑/↓ ile değişir",
+  aD1 && aD2 && aD3, "d1=" + aD1 + " d2=" + aD2 + " d3=" + aD3 + " ad=" + a11yInpB.getAttribute("aria-activedescendant"));
+W.__rpOgrTus({ key: "End", preventDefault() {} });
+const aE1 = a11yOptsB[2].getAttribute("aria-selected") === "true" && a11yInpB.getAttribute("aria-activedescendant") === "rpOgrListe-opt-2";
+W.__rpOgrTus({ key: "Home", preventDefault() {} });
+const aE2 = a11yOptsB[0].getAttribute("aria-selected") === "true" && a11yInpB.getAttribute("aria-activedescendant") === "rpOgrListe-opt-0";
+W.__rpOgrTus({ key: "Tab", preventDefault() {} });
+const aE3 = a11yListeB.classList.contains("hidden") && RP.ogrAcik === false && a11yInpB.getAttribute("aria-expanded") === "false" && a11yInpB.getAttribute("aria-activedescendant") === "";
+t("klavye: Home ilk sonuca, End son sonuca gider; Tab combobox'tan çıkınca liste kapanır",
+  aE1 && aE2 && aE3, "end=" + aE1 + " home=" + aE2 + " tab=" + aE3);
+listAfter("11ea1");
+const a11yMetin2 = global.document.getElementById("rpOgrListeCanli").textContent;
+listAfter("zzzz");
+const a11yMetin0 = global.document.getElementById("rpOgrListeCanli").textContent;
+t("sonuç duyurusu: aria-live bölgesi sonuç sayısını günceller ('2 sonuç' · 'Sonuç yok')",
+  a11yMetin2 === "2 sonuç" && a11yMetin0 === "Sonuç yok" && h0.includes('role="status" aria-live="polite" aria-atomic="true"'),
+  "iki=" + a11yMetin2 + " sıfır=" + a11yMetin0);
+const a11yCss = html.includes("#rpOgrArama:focus-visible") && html.includes("#rpOgrCombo .rp-ogr-secim:focus-visible") && /outline:\s*2px solid #14b8a6/.test(html) && /outline-offset:\s*2px/.test(html) && /#rpOgrCombo \.rp-ogr-secim\[aria-selected="true"\]/.test(html) && /background-color:\s*#ccfbf1/.test(html);
+t("odak görünürlüğü: input ve sonuç :focus-visible 2px teal + offset 2px; aktif öğe belirgin arka plan",
+  a11yCss && appSrc.includes("hover:bg-teal-50/70") && appSrc.includes('(aktifMi ? " bg-teal-50" : "")'));
+const a11yModalIdler = ["onayModal", "katilimNotModal", "waModal", "odWaModal", "veliHaftaModal", "komutPaletiModal", "pngModal", "dersDetayModal", "ogrenciDetayModal", "topluAyModal"];
+const a11yModalEtiket = a11yModalIdler.map(id => {
+  const m = html.match(new RegExp('id="' + id + '"[^>]*>'));
+  if (!m) return "";
+  const etiket = (m[0].match(/aria-labelledby="([^"]+)"/) || [])[1] || "";
+  return (m[0].includes('role="dialog"') && m[0].includes('aria-modal="true"') && m[0].includes('aria-hidden="true"') && m[0].includes('tabindex="-1"') && etiket && html.includes('id="' + etiket + '"')) ? id : "";
+});
+t("modal markup: 10 modal role=dialog + aria-modal=true + aria-labelledby (hedef başlık var) + aria-hidden + tabindex=-1",
+  a11yModalEtiket.every(Boolean), "eksik=" + a11yModalIdler.filter((id, i) => !a11yModalEtiket[i]).join(","));
+const a11yTrap = appSrc.includes("function modalAcildi(") && appSrc.includes("function modalKapandi(") && appSrc.includes("__modalSonOdak") && appSrc.includes("function modalOdakElemanlari(") && appSrc.includes('e.key === "Tab"') && appSrc.includes('e.key === "Escape"') && appSrc.includes('if (id === "waModal") return;') && appSrc.includes('data-otomatik-odak') && appSrc.includes("geri.focus()") && appSrc.includes('modalAcildi("onayModal")') && appSrc.includes('modalAcildi("katilimNotModal")') && appSrc.includes('modalKapandi("veliHaftaModal")') && appSrc.includes('modalKapandi("dersDetayModal")') && appSrc.includes('modalAcildi("pngModal")') && appSrc.includes('modalKapandi("pngModal")') && html.includes('modalAcildi("odWaModal")') && html.includes('modalKapandi("odWaModal")');
+t("modal odak tuzağı: açılışta ilk odağa odak + Tab/Shift+Tab döngüsü + Escape (waModal hariç) + kapanınca açan öğeye dönüş",
+  a11yTrap);
 
 /* ---- 6) Üç kopya + süit kaydı ---- */
 const kopyalar = ["app.js", "public/app.js", "isolate/app.js"].map(p => readFileSync(p, "utf8"));

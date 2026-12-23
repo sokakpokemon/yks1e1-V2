@@ -130,6 +130,14 @@
   .ks-gunluk-kart-btn:focus-visible,
   .ks-hucre-detay-btn:focus-visible { outline: 2px solid #14b8a6; outline-offset: 2px; }
   table.ks-gun-grid td[tabindex]:focus-visible { outline: 2px solid #14b8a6; outline-offset: -2px; }
+  /* RP-COMBO-A11Y: Rapor Merkezi öğrenci/öğretmen combobox'ları — belirgin klavye odak halkası (2px teal, offset 2px)
+     ve aktif (klavyeyle seçili) sonuç öğesi arka planı. Görsel değişiklik yalnız bunlarla sınırlıdır. */
+  #rpOgrArama:focus-visible,
+  #rpOgrtArama:focus-visible,
+  #rpOgrCombo .rp-ogr-secim:focus-visible,
+  #rpOgrtCombo .rp-ogr-secim:focus-visible { outline: 2px solid #14b8a6; outline-offset: 2px; }
+  #rpOgrCombo .rp-ogr-secim[aria-selected="true"],
+  #rpOgrtCombo .rp-ogr-secim[aria-selected="true"] { background-color: #ccfbf1; }
   /* B5/2: dolu hücre köşesindeki küçük "Ders detayı" butonu (24-28px dokunma hedefi, hücre içeriğiyle çakışmaz). */
   table.ks-gun-grid td .ks-hucre-detay-btn { position: absolute; top: 1px; right: 1px; width: 26px; height: 26px; min-width: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 9999px; background: rgba(255, 255, 255, 0.9); color: #0f766e; font-size: 11px; line-height: 1; cursor: pointer; opacity: 0.8; }
   table.ks-gun-grid td .ks-hucre-detay-btn:hover { opacity: 1; background: #ffffff; }
@@ -703,9 +711,10 @@
 </div>
 
 <!-- ============ KOMUT PALETİ (Ctrl+K / Cmd+K) ============ -->
-<div id="komutPaletiModal" role="dialog" aria-modal="true" aria-label="Komut Paleti" aria-hidden="true" tabindex="-1" class="no-print hidden fixed inset-0 z-[60] flex items-start justify-center p-4 pt-[12vh]">
+<div id="komutPaletiModal" role="dialog" aria-modal="true" aria-labelledby="komutPaletiBaslik" aria-label="Komut Paleti" aria-hidden="true" tabindex="-1" class="no-print hidden fixed inset-0 z-[60] flex items-start justify-center p-4 pt-[12vh]">
   <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-md" onclick="komutPaletiKapat()"></div>
   <div class="relative w-full max-w-xl bg-white rounded-2xl shadow-2xl overflow-hidden belir">
+    <h2 id="komutPaletiBaslik" class="sr-only">Komut Paleti</h2>
     <div class="flex items-center gap-2.5 px-4 py-3 border-b border-slate-100">
       <i class="fa-solid fa-magnifying-glass text-slate-400"></i>
       <input id="komutPaletiInput" type="text" autocomplete="off" data-otomatik-odak oninput="__komutPaletiCiz()" placeholder="Öğrenci, öğretmen, ders veya ödev ara..." class="flex-1 bg-transparent text-[13.5px] font-semibold text-slate-800 placeholder-slate-400 focus:outline-none" />
@@ -720,11 +729,12 @@
 </div>
 
 <!-- ============ PNG RAPOR MODALI ============ -->
-<div id="pngModal" role="dialog" aria-modal="true" aria-label="PNG Rapor Önizlemesi" aria-hidden="true" tabindex="-1" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+<div id="pngModal" role="dialog" aria-modal="true" aria-labelledby="pngModalBaslik" aria-label="PNG Rapor Önizlemesi" aria-hidden="true" tabindex="-1" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center p-4">
   <div class="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onclick="pngKapat()"></div>
   <!-- MOBIL-PNG: kart telefonda 95vw'ye sınırlanır, iki eksende kaydırılır; kapat/indir çubuğu
        kaydırma alanının dışına alınıp sticky (top+left) yapıldı → 900px'lik rapor kaydırılsa da hep görünür. -->
   <div class="relative w-[95vw] max-w-[95vw] md:max-w-4xl max-h-[90vh] overflow-auto bg-white rounded-2xl shadow-2xl belir">
+    <h2 id="pngModalBaslik" class="sr-only">PNG Rapor Önizlemesi</h2>
     <div class="sticky top-0 left-0 z-50 w-full bg-white/90 backdrop-blur p-2 flex justify-end gap-2 no-print">
       <button onclick="pngYakala()" class="rounded-full bg-teal-500 hover:bg-teal-600 text-white text-xs font-bold px-4 py-2 shadow"><i class="fa-solid fa-download mr-1"></i>Tekrar İndir</button>
       <button onclick="pngKapat()" class="rounded-full bg-white text-slate-600 text-xs font-bold px-3 py-2 shadow"><i class="fa-solid fa-xmark"></i></button>
@@ -798,7 +808,7 @@
 <!-- ============ BİLDİRİM ============ -->
 <div id="toastAlan" role="status" aria-live="polite" aria-atomic="true" class="no-print fixed bottom-5 right-5 z-[60] flex flex-col gap-2 items-end"></div>
 
-<script src="app.js?v=f7ed5a0eecd08915"></script>
+<script src="app.js?v=6b4e0ff43cc8ded1"></script>
 
 <script>
 /* ============ TAKİP SEKME DESTEĞİ — SINIF BAZLI YOKLAMA (eklendi — mevcut fonksiyonlara dokunmaz) ============ */

@@ -45,7 +45,11 @@ test.describe("Rapor Merkezi › Ders Listesi — öğrenci combobox", () => {
     const ogrtStat = page.locator('[data-rp-stat="ogretmen"]');
 
     await expect(inp).toHaveAttribute("role", "combobox");
+    await expect(inp).toHaveAttribute("aria-haspopup", "listbox");
+    await expect(inp).toHaveAttribute("aria-controls", "rpOgrListe");
     await expect(inp).toHaveAttribute("aria-expanded", "false");
+    await expect(liste).toHaveAttribute("role", "listbox");
+    await expect(liste.locator('[role="option"]').first()).toHaveAttribute("id", "rpOgrListe-opt-0");
     await expect(liste).toBeHidden();
     await expect(satirlar).toHaveCount(4);
 
@@ -166,6 +170,15 @@ test.describe("Rapor Merkezi › Ders Listesi — öğrenci combobox", () => {
     await inp.click();
     await inp.fill("11ea1");
     await expect(liste).toBeVisible();
+    await expect(inp).toHaveAttribute("aria-activedescendant", "rpOgrListe-opt-1");
+    await page.keyboard.press("End");
+    await expect(liste.locator('[data-rp-ogr-secim][aria-selected="true"]')).toContainText("Mehmet Kaya");
+    await expect(inp).toHaveAttribute("aria-activedescendant", "rpOgrListe-opt-2");
+    await page.keyboard.press("Home");
+    await expect(liste.locator('[data-rp-ogr-secim][aria-selected="true"]')).toContainText("Tüm öğrenciler");
+    await expect(inp).toHaveAttribute("aria-activedescendant", "rpOgrListe-opt-0");
+    await page.keyboard.press("ArrowDown");
+    await expect(liste.locator('[data-rp-ogr-secim][aria-selected="true"]')).toContainText("Ahmet Yıldız");
     await page.keyboard.press("ArrowDown");
     await expect(liste.locator('[data-rp-ogr-secim][aria-selected="true"]')).toContainText("Mehmet Kaya");
     await page.keyboard.press("Enter");
@@ -190,6 +203,14 @@ test.describe("Rapor Merkezi › Ders Listesi — öğrenci combobox", () => {
     await inp.click();
     await expect(liste).toBeVisible();
     await page.keyboard.press("Escape");
+    await expect(liste).toBeHidden();
+    await expect(inp).toHaveAttribute("aria-expanded", "false");
+
+    /* Tab ile çıkınca kapanır */
+    await inp.click();
+    await expect(liste).toBeVisible();
+    await inp.focus();
+    await page.keyboard.press("Tab");
     await expect(liste).toBeHidden();
     await expect(inp).toHaveAttribute("aria-expanded", "false");
 

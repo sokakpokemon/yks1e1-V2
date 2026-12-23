@@ -11154,7 +11154,7 @@ window.__karneAc = function (ogrId) {
       function satir(id, etiket, idx) {
         var secili = !!id && id === RP[cfg.secimKey];
         var aktifMi = idx === aktifIdx;
-        return '<button type="button" role="option" aria-selected="' + (aktifMi ? "true" : "false") + '" ' + cfg.veriOnEk + '-secim="1" ' + cfg.veriOnEk + '-idx="' + idx + '" ' + cfg.veriOnEk + '-id="' + esc(id) + '" onclick="window.' + cfg.apiOnEk + 'Sec(this.dataset.' + cfg.datasetOnEk + 'Id || \'\')" class="rp-ogr-secim w-full min-w-0 text-left px-2.5 py-2 text-[12px] font-semibold rounded-lg hover:bg-teal-50/70 focus:outline-none focus:bg-teal-50/70 flex items-start gap-2 whitespace-normal break-words' + (aktifMi ? " bg-teal-50" : "") + '">' +
+        return '<button type="button" role="option" id="' + optId(idx) + '" aria-selected="' + (aktifMi ? "true" : "false") + '" ' + cfg.veriOnEk + '-secim="1" ' + cfg.veriOnEk + '-idx="' + idx + '" ' + cfg.veriOnEk + '-id="' + esc(id) + '" onclick="window.' + cfg.apiOnEk + 'Sec(this.dataset.' + cfg.datasetOnEk + 'Id || \'\')" class="rp-ogr-secim w-full min-w-0 text-left px-2.5 py-2 text-[12px] font-semibold rounded-lg hover:bg-teal-50/70 focus:outline-none focus:bg-teal-50/70 flex items-start gap-2 whitespace-normal break-words' + (aktifMi ? " bg-teal-50" : "") + '">' +
           '<span class="flex-1 min-w-0 whitespace-normal break-words leading-snug text-slate-700">' + esc(etiket) + "</span>" +
           (secili ? '<i class="fa-solid fa-check text-[10px] text-teal-600 mt-1 shrink-0"></i>' : "") + "</button>";
       }
@@ -11164,9 +11164,20 @@ window.__karneAc = function (ogrId) {
         html += '<div class="my-1 border-t border-slate-100"></div>';
         sonuc.forEach(function (x, i) { html += satir(x.id, cfg.etiket(x), i + 1); });
       } else {
-        html += '<div class="px-3 py-2 text-[12px] font-medium text-slate-400">' + cfg.bosMesaj + "</div>";
+        html += '<div role="status" aria-live="polite" class="px-3 py-2 text-[12px] font-medium text-slate-400">' + cfg.bosMesaj + "</div>";
       }
       return html;
+    }
+    function optId(idx) { return cfg.listeId + "-opt-" + idx; }
+    function canliId() { return cfg.listeId + "Canli"; }
+    /* Sonuç sayısı duyurusu: ekran okuyucu için küçük aria-live bölgesi (ör. "3 sonuç"). */
+    function canliGuncelle(adet) {
+      var c = document.getElementById(canliId());
+      if (c) c.textContent = adet ? (adet + " sonuç") : "Sonuç yok";
+    }
+    function aktifDescendantGuncelle() {
+      var inp = document.getElementById(cfg.aramaId);
+      if (inp && inp.setAttribute) inp.setAttribute("aria-activedescendant", aktif >= 0 ? optId(aktif) : "");
     }
     function aktifGuncelle() {
       var liste = document.getElementById(cfg.listeId);
@@ -11178,6 +11189,7 @@ window.__karneAc = function (ogrId) {
         if (opts[i].setAttribute) opts[i].setAttribute("aria-selected", sec ? "true" : "false");
         if (sec && typeof opts[i].scrollIntoView === "function") { try { opts[i].scrollIntoView({ block: "nearest" }); } catch (e) {} }
       }
+      aktifDescendantGuncelle();
     }
     function ac() {
       var inp = document.getElementById(cfg.aramaId);
@@ -11195,13 +11207,18 @@ window.__karneAc = function (ogrId) {
       liste.classList.remove("hidden");
       RP[cfg.acikKey] = true;
       if (inp.setAttribute) inp.setAttribute("aria-expanded", "true");
+      aktifDescendantGuncelle();
+      canliGuncelle(sonuclar(q).length);
     }
     function kapat() {
       RP[cfg.acikKey] = false;
       var liste = document.getElementById(cfg.listeId);
       if (liste) liste.classList.add("hidden");
       var inp = document.getElementById(cfg.aramaId);
-      if (inp && inp.setAttribute) inp.setAttribute("aria-expanded", "false");
+      if (inp && inp.setAttribute) {
+        inp.setAttribute("aria-expanded", "false");
+        inp.setAttribute("aria-activedescendant", "");
+      }
     }
     function ara(v) {
       var deger = v == null ? "" : String(v);
@@ -11218,6 +11235,8 @@ window.__karneAc = function (ogrId) {
             if (typeof yeniInp.focus === "function") { try { yeniInp.focus(); } catch (e) {} }
             if (typeof yeniInp.setSelectionRange === "function") { try { var n = String(yeniInp.value || "").length; yeniInp.setSelectionRange(n, n); } catch (e2) {} }
           }
+          aktifDescendantGuncelle();
+          canliGuncelle(sonuclar(deger).length);
           return;
         }
       }
@@ -11231,6 +11250,8 @@ window.__karneAc = function (ogrId) {
         liste.classList.remove("hidden");
       }
       if (inp && inp.setAttribute) inp.setAttribute("aria-expanded", "true");
+      aktifDescendantGuncelle();
+      canliGuncelle(sonuclar(deger).length);
     }
     function sec(id) {
       var yeni = String(id == null ? "" : id);
@@ -11254,6 +11275,13 @@ window.__karneAc = function (ogrId) {
         if (aktif < 0) aktif = k === "ArrowDown" ? (opts.length > 1 ? 1 : 0) : 0;
         else aktif = k === "ArrowDown" ? Math.min(opts.length - 1, aktif + 1) : Math.max(0, aktif - 1);
         aktifGuncelle();
+      } else if (k === "Home" || k === "End") {
+        if (!acik) return;
+        if (ev && ev.preventDefault) ev.preventDefault();
+        var optsUc = typeof liste.querySelectorAll === "function" ? liste.querySelectorAll("[" + cfg.veriOnEk + "-secim]") : [];
+        if (!optsUc.length) return;
+        aktif = k === "Home" ? 0 : optsUc.length - 1;
+        aktifGuncelle();
       } else if (k === "Enter") {
         if (!acik) return;
         if (ev && ev.preventDefault) ev.preventDefault();
@@ -11272,10 +11300,13 @@ window.__karneAc = function (ogrId) {
       var inputDeger = secili ? rpKisiAd(secili) : (RP[cfg.aramaKey] || "");
       var acik = !!RP[cfg.acikKey];
       var listeArama = secili && !RP[cfg.aramaKey] ? "" : (RP[cfg.aramaKey] || "");
+      var canliAdet = sonuclar(listeArama).length;
+      var aktifDesc = acik && aktif >= 0 ? optId(aktif) : "";
       return '<div id="' + cfg.kutuId + '" class="relative">' +
-        '<input id="' + cfg.aramaId + '" type="text" role="combobox" aria-autocomplete="list" aria-expanded="' + (acik ? "true" : "false") + '" aria-controls="' + cfg.listeId + '" aria-label="' + cfg.aramaEtiket + '" autocomplete="off" value="' + esc(inputDeger) + '" title="' + esc(inputDeger || cfg.aramaIpucu) + '" placeholder="' + cfg.aramaYer + '" oninput="window.' + cfg.apiOnEk + 'Ara(this.value)" onfocus="window.' + cfg.apiOnEk + 'Ac()" onclick="window.' + cfg.apiOnEk + 'Ac()" onkeydown="window.' + cfg.apiOnEk + 'Tus(event)" class="' + SECIM_SINIF + ' pr-8" />' +
+        '<input id="' + cfg.aramaId + '" type="text" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="' + (acik ? "true" : "false") + '" aria-controls="' + cfg.listeId + '" aria-activedescendant="' + aktifDesc + '" aria-label="' + cfg.aramaEtiket + '" autocomplete="off" value="' + esc(inputDeger) + '" title="' + esc(inputDeger || cfg.aramaIpucu) + '" placeholder="' + cfg.aramaYer + '" oninput="window.' + cfg.apiOnEk + 'Ara(this.value)" onfocus="window.' + cfg.apiOnEk + 'Ac()" onclick="window.' + cfg.apiOnEk + 'Ac()" onkeydown="window.' + cfg.apiOnEk + 'Tus(event)" class="' + SECIM_SINIF + ' pr-8" />' +
         '<button type="button" id="' + cfg.temizleBtnId + '" aria-label="' + cfg.temizleEtiket + '" title="Temizle" onclick="window.' + cfg.apiOnEk + 'Temizle()" class="' + ((inputDeger || RP[cfg.secimKey]) ? "" : "hidden ") + 'absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-colors"><i class="fa-solid fa-xmark text-[11px]"></i></button>' +
         '<div id="' + cfg.listeId + '" role="listbox" aria-label="' + cfg.listeEtiket + '" class="' + (acik ? "" : "hidden ") + 'absolute z-50 left-0 right-0 top-full mt-1 max-h-64 overflow-y-auto overflow-x-hidden rounded-xl border border-slate-200 bg-white shadow-xl p-1">' + sonucHTML(listeArama, aktif) + "</div>" +
+        '<span id="' + canliId() + '" class="sr-only" role="status" aria-live="polite" aria-atomic="true">' + (canliAdet ? (canliAdet + " sonuç") : "Sonuç yok") + "</span>" +
         "</div>";
     }
     return {

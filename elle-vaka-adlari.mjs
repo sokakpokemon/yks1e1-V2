@@ -3668,6 +3668,15 @@ export const elleVakaAdlari = {
       "olay bağlantıları: input oninput/onfocus/onkeydown · satır onclick seçim · × temizleme · dış tıklama",
       "mobil taşma koruması: liste absolute left-0 right-0 + max-h-64 + overflow-x-hidden + satır break-words",
       "ortak bileşen: iki combobox aynı rpComboOlustur fabrikasından üretilir (tek tanım, iki örnek, ayrı durum/API anahtarları)",
+      "ARIA: input role=combobox + aria-haspopup=listbox + aria-autocomplete=list + aria-controls + kapalı aria-expanded=false",
+      "aria-expanded açık/kapalı geçer (Ac → true, Kapat → false) ve aria-live bölgesi sonuç sayısını yazar",
+      "listbox seçenekleri: her sonuç role=option + benzersiz id; boş durum role=status + aria-live=polite",
+      "ARIA aktif öğe: aria-selected yalnız aktif öğede true; input aria-activedescendant ↑/↓ ile değişir",
+      "klavye: Home ilk sonuca, End son sonuca gider; Tab combobox'tan çıkınca liste kapanır",
+      "sonuç duyurusu: aria-live bölgesi sonuç sayısını günceller ('2 sonuç' · 'Sonuç yok')",
+      "odak görünürlüğü: input ve sonuç :focus-visible 2px teal + offset 2px; aktif öğe belirgin arka plan",
+      "modal markup: 10 modal role=dialog + aria-modal=true + aria-labelledby (hedef başlık var) + aria-hidden + tabindex=-1",
+      "modal odak tuzağı: açılışta ilk odağa odak + Tab/Shift+Tab döngüsü + Escape (waModal hariç) + kapanınca açan öğeye dönüş",
       "üç kopya app.js RP-OGR-COMBO içerir + test.mjs'te tam 1 kez"
    ],
    "ks-gun-izgara-hizalama.mjs": [
@@ -3734,6 +3743,15 @@ export const elleVakaAdlari = {
       "olay bağlantıları: input oninput/onfocus/onkeydown · satır onclick seçim · × temizleme · dış tıklama",
       "mobil taşma koruması: liste absolute left-0 right-0 + max-h-64 + overflow-x-hidden + satır break-words",
       "ortak bileşen: iki combobox aynı rpComboOlustur fabrikasından üretilir (tek tanım, iki örnek, ayrı durum/API anahtarları)",
+      "ARIA: input role=combobox + aria-haspopup=listbox + aria-autocomplete=list + aria-controls + kapalı aria-expanded=false",
+      "aria-expanded açık/kapalı geçer (Ac → true, Kapat → false) ve aria-live bölgesi sonuç sayısını yazar",
+      "listbox seçenekleri: her sonuç role=option + benzersiz id; boş durum role=status + aria-live=polite",
+      "ARIA aktif öğe: aria-selected yalnız aktif öğede true; input aria-activedescendant ↑/↓ ile değişir",
+      "klavye: Home ilk sonuca, End son sonuca gider; Tab combobox'tan çıkınca liste kapanır",
+      "sonuç duyurusu: aria-live bölgesi sonuç sayısını günceller ('2 sonuç' · 'Sonuç yok')",
+      "odak görünürlüğü: input ve sonuç :focus-visible 2px teal + offset 2px; aktif öğe belirgin arka plan",
+      "modal markup: 10 modal role=dialog + aria-modal=true + aria-labelledby (hedef başlık var) + aria-hidden + tabindex=-1",
+      "modal odak tuzağı: açılışta ilk odağa odak + Tab/Shift+Tab döngüsü + Escape (waModal hariç) + kapanınca açan öğeye dönüş",
       "üç kopya app.js RP-OGRT-COMBO içerir + test.mjs'te tam 1 kez"
    ],
    "ks-katilim-notu.mjs": [

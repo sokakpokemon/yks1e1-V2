@@ -86,8 +86,8 @@ export const elleManifest = {
   "ks-gun-izgara-duzen.mjs": 28, /* KS-GRID-DUZEN: elle sayım — boot 1 · gunlukTablo 5 · CSS 6 · haftalikOgrtTablo 2 · bosGunTabloHTML 1 · üç kopya 1 · damga/CSS 1 · süit kaydı 1 = 18 */
   "ks-gun-izgara-okunurluk.mjs": 36, /* KS-GRID-OKUNURLUK: adSoyadAyir + iki satır ad/soyad (ortak birebirHucreHTML) · sınıf kodu bloğu + nowrap/ellipsis · Mola boş nötr şerit · boş hücre + kilit/hover/aria · üç kopya + damga */
   "ks-gun-izgara-hizalama.mjs": 37, /* KS-GRID-HIZALA: elle sayım — boot 1 · hizalama/padding/colgroup 4 · gün başlığı+saat 6 · lejant 3 · kilit 2 · sticky 2 · Kopyala/İndir+PNG 15 (hedef işaretleme + ignoreElements + onclone dahil) · kopya/damga/kayıt 2 · akış hata 2 = 37 */
-  "ks-rp-ogrenci-combo.mjs": 25, /* RP-OGR-COMBO: elle sayım — boot 1 · markup 3 · arama 6 · seçim/temizleme 4 · AND/Temizle/CSV/diğer 4 · yazma/klavye/Esc/dış/olay/taşma 6 = 24 */
-  "ks-rp-ogretmen-combo.mjs": 25, /* RP-OGRT-COMBO: elle sayım — boot 1 · markup 3 · arama 6 · seçim/temizleme 5 · AND/Temizle/CSV/diğer 3 · yazma/klavye/Esc/dış/olay/taşma 5 · kopya 1 = 24 */
+  "ks-rp-ogrenci-combo.mjs": 34, /* RP-OGR-COMBO: elle sayım — boot 1 · markup 3 · arama 6 · seçim/temizleme 4 · AND/Temizle/CSV/diğer 4 · yazma/klavye/Esc/dış/olay/taşma 6 = 24 */
+  "ks-rp-ogretmen-combo.mjs": 34, /* RP-OGRT-COMBO: elle sayım — boot 1 · markup 3 · arama 6 · seçim/temizleme 5 · AND/Temizle/CSV/diğer 3 · yazma/klavye/Esc/dış/olay/taşma 5 · kopya 1 = 24 */
   "ks-katilim-notu.mjs": 37 /* KATILIM-NOTU: elle sayım — boot 1 · veri modeli 4 · Gelmedi+modal 5 · satır/düzenleme 7 · durum değişimi 4 · rapor (liste+CSV) 6 · Özel Rapor 3 · detay/aylık/devamsızlık/grup 4 · statik+kopyalar+süit 3 = 37 */,
   "ks-rp-ders-filtre.mjs": 27
 };
