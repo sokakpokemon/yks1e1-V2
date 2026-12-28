@@ -89,5 +89,7 @@ export const elleManifest = {
   "ks-rp-ogrenci-combo.mjs": 34, /* RP-OGR-COMBO: elle sayım — boot 1 · markup 3 · arama 6 · seçim/temizleme 4 · AND/Temizle/CSV/diğer 4 · yazma/klavye/Esc/dış/olay/taşma 6 = 24 */
   "ks-rp-ogretmen-combo.mjs": 34, /* RP-OGRT-COMBO: elle sayım — boot 1 · markup 3 · arama 6 · seçim/temizleme 5 · AND/Temizle/CSV/diğer 3 · yazma/klavye/Esc/dış/olay/taşma 5 · kopya 1 = 24 */
   "ks-katilim-notu.mjs": 37 /* KATILIM-NOTU: elle sayım — boot 1 · veri modeli 4 · Gelmedi+modal 5 · satır/düzenleme 7 · durum değişimi 4 · rapor (liste+CSV) 6 · Özel Rapor 3 · detay/aylık/devamsızlık/grup 4 · statik+kopyalar+süit 3 = 37 */,
-  "ks-rp-ders-filtre.mjs": 27
+  "ks-rp-ders-filtre.mjs": 27,
+  "ks-depolama-kalkani.mjs": 22,
+  "ks-analiz-genisletme.mjs": 25
 };

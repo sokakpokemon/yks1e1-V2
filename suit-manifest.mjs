@@ -88,7 +88,9 @@ export const manifest = {
   "ks-rp-ogrenci-combo.mjs": 34, /* RP-OGR-COMBO: Rapor Merkezi › Ders Listesi öğrenci filtresi aramalı seçici — arama · seçim · temizleme · AND · CSV · klavye/Esc/dış tıklama · üç kopya */
   "ks-rp-ogretmen-combo.mjs": 34, /* RP-OGRT-COMBO: Rapor Merkezi › Ders Listesi öğretmen filtresi aramalı seçici — arama (ad/branş/telefon) · ad · branş etiketi · seçim · temizleme · AND · CSV · klavye/Esc/dış tıklama · üç kopya */
   "ks-katilim-notu.mjs": 37 /* KATILIM-NOTU: katilimNotu modeli + normalize varsayılanı · Gelmedi'de not modalı (kaydet/düzenle/sil/atla/Escape) · durum değişince temizleme · satır göstergesi · Rapor Merkezi Ders Listesi + CSV Açıklama sütunu · Özel Rapor · Öğrenci Detayı · Aylık Veli Raporu · Devamsızlık oranı korunur · grup ortak not · üç kopya + süit kaydı */,
-  "ks-rp-ders-filtre.mjs": 27
+  "ks-rp-ders-filtre.mjs": 27,
+  "ks-depolama-kalkani.mjs": 22,
+  "ks-analiz-genisletme.mjs": 25
 };
 
 /* Süit içi yardımcı: kosan sayacını manifest ile KENDİ sunar.

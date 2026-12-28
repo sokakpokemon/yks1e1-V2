@@ -19,6 +19,11 @@ YKS kurs/etüt merkezleri için **birebir ders takip uygulaması**. Uygulama tam
   sınıf filtresi (yalnız görünümü daraltır) ve liste neden sayısına göre sıralıdır (en çok
   neden üstte; eşitlikte ada göre).
 - Otomatik yedek: `localStorage` yanında IndexedDB tabanlı yedek katmanı.
+- Depolama kalkanı: Ayarlar'da yerel depolama doluluk oranı çubukla gösterilir; %70'te uyarı,
+  %90'da kritik uyarı ve "Şimdi Yedek Al" butonu çıkar. Yazma başarısız olursa hata kutusu kalıcı kalır.
+- Detaylı Analiz: en çok ders alan öğrenci/öğretmen ve Ek Ders kartlarına ek olarak öğretmen
+  haftalık yük, sınıf katılım oranı, dönem karşılaştırma ve deneme net trendi gösterir; Excel ve
+  Yazdır/PDF dışa aktarması vardır.
 
 ## Teknolojiler
 
@@ -47,7 +52,7 @@ Tarayıcıda çalışan React, Convex, Radix, router veya ORM **yoktur**.
 | `ks-*.mjs` | Tek tek regresyon süitleri. |
 | `suit-vakalar/` | Süit başına donmuş vaka adı listesi. |
 | `public/`, `isolate/` | Yayın kopyaları; kökle byte-birebir tutulur. |
-| `e2e/` | Playwright duman testleri: Risk Radarı satırı çiziliyor mu, "Mesaj" butonu telefonda `wa.me`, bilgisayarda WhatsApp Web URL'ini açıyor mu. |
+| `e2e/` | Playwright duman testleri: Risk Radarı, Rapor Merkezi, accordion'lar ve yedek al/yükle (JSON indirme, onaylı geri yükleme, bozuk/yanlış zarf reddi, IndexedDB otomatik yedek). |
 | `playwright.config.mjs` | E2E ayarı; sayfayı `python3 -m http.server 4173` ile kökten servis eder. |
 | `.github/workflows/test.yml` | CI: her `main` push'unda ve PR'da test + E2E + build. |
 

@@ -1,0 +1,25 @@
+boot hatasız (analizEklentiVerisi + analizEklentiHTML + analizExcelIndir + analizYazdir)
+bu hafta (Pzt–Paz): Fiz Hoca 2 ders (grup dersi tek kayıt), Mat Hoca 1 ders (iptal l3 hariç)
+hafta aralığı bugünü kapsar (bas ≤ bugun ≤ bit)
+12-A: %100 · 3/3 (l1 + l4 + grup l7; iptal l3 sayılmaz)
+12-B: %67 · 2/3 (l2 + grup l7 yapıldı, l5 gelmedi)
+sınıflar orana göre azalan sıralı (12-A önce)
+iki dönem satırı: aktif 2026/2027 (5 ders, 4 yapıldı, 1 ek ders) ve 2025/2026 (1 ders, 1 yapıldı, 1 ek ders)
+Tür sırası TYT → AYT
+TYT: 6 deneme · son 3 ortalama 54 · önceki 3 ortalama 44 · fark +10
+AYT: 2 deneme · son 3 ortalama 25 · önceki yok (fark null)
+eski bölümler korunur (En çok ders alan/veren + Ek Ders kategorisi)
+yeni dört bölüm başlığı + Excel/PDF butonları var
+değerler HTML'de: 2 ders · 2 saat · %67 · 2/3 · (aktif) · +10 net
+HTML'de NaN ve undefined YOK
+salt-okuma: renderAnaliz + analizEklentiVerisi + analizYazdirHTML DB'yi değiştirmez
+boş veri: çökme yok · dört boş mesaj görünür
+boş veri HTML'de NaN/undefined YOK
+analizYazdirHTML: dört bölüm + değerler (Fiz Hoca, %67, +10) + NaN yok
+Excel: 4 sayfa (Öğretmen Haftalık Yük · Sınıf Katılım Oranı · Dönem Karşılaştırma · Deneme Net Trendi)
+Excel: dosya adı şeması + sayfa içeriği (Fiz Hoca, 2; 12-B, 67)
+analizYazdir: yazdırma penceresine Detaylı Analiz HTML'i yazılır ve print() çağrılır
+üç kopya byte-birebir (kök = public = isolate)
+üç index.html app.js damgası = SHA16
+ANALIZ-GENISLETME işareti app.js'te tam 1 kez
+ks-analiz-genisletme.mjs test.mjs'te tam 1 kez

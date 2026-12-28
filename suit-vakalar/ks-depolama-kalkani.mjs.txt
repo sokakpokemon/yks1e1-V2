@@ -1,0 +1,22 @@
+boot hatasız (depolamaDurumu + depolamaKartiHTML + sabitler)
+sabitler: 5 MB sınır · %70 uyarı · %90 kritik
+0 bayt → oran 0 · seviye normal · kb en az 1
+%68 → normal (uyarı eşiği altı)
+%70 → uyari
+%90 → kritik
+sınır üstü (2×) → oran 100'e kırpılır · kritik
+normal: depolamaKalkan + progressbar aria-valuenow=0 + %0 · uyarı ve buton YOK
+uyarı: depolamaUyari + 'Yedek alın' + 'Şimdi Yedek Al' (yedekAl) · kritik metni YOK
+kritik: 'sınır çok yakın' + rose bar + role=alert + yedek butonu
+ayarTab: depolamaKalkan + 'Depolama doluluğu' + 'Yerel depolama' + KB (%)
+ayarTab normalde uyarı/hata kutusu üretmez · NaN/undefined YOK
+ayarTab localStorage'ı LS_KEY için en fazla 1 kez okur (tek geçiş)
+depolama %72 iken ayarTab uyarı kutusu + yedek butonu gösterir
+yazma hatası bayrağı açılır (depolamaDurumu().yazmaHatasi=true)
+bellekteki DB bozulmaz (JSON birebir)
+ayarTab hata kutusunu kalıcı gösterir ('Son kayıt yazılamadı')
+başarılı yazımda bayrak kapanır + hata kutusu kalkar
+üç kopya byte-birebir (kök = public = isolate)
+üç index.html app.js damgası = SHA16
+DEPOLAMA-KALKANI işareti app.js'te tam 1 kez
+ks-depolama-kalkani.mjs test.mjs'te tam 1 kez

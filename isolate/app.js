@@ -990,6 +990,41 @@ function grupPanelYerlestir() {
 function lsYaz(anahtar, deger) {
   try { localStorage.setItem(anahtar, deger); return true; } catch (e) { return false; }
 }
+/* DEPOLAMA-KALKANI: localStorage yaklaşık 5 MB ile sınırlıdır. Yazma başarısız olmadan
+   ÖNCE doluluk oranını gösterir; %70 uyarı, %90 kritik eşik. Yazma hatası kalıcı bayrakla
+   Ayarlar kartında görünür kalır (toast kaybolsa bile kullanıcı görür). */
+var DEPOLAMA_SINIR_BAYT = 5 * 1024 * 1024;
+var DEPOLAMA_UYARI_ORAN = 70;
+var DEPOLAMA_KRITIK_ORAN = 90;
+var depolamaYazmaHatasi = false;
+function depolamaDurumu(bayt) {
+  if (bayt == null) {
+    try { bayt = (localStorage.getItem(LS_KEY) || "").length; } catch (e) { bayt = 0; }
+  }
+  bayt = Number(bayt) || 0;
+  var oran = Math.max(0, Math.min(100, Math.round(bayt / DEPOLAMA_SINIR_BAYT * 100)));
+  var seviye = oran >= DEPOLAMA_KRITIK_ORAN ? "kritik" : (oran >= DEPOLAMA_UYARI_ORAN ? "uyari" : "normal");
+  return { bayt: bayt, kb: Math.max(1, Math.round(bayt / 1024)), oran: oran, seviye: seviye, yazmaHatasi: depolamaYazmaHatasi };
+}
+function depolamaKartiHTML(dep) {
+  dep = dep || depolamaDurumu();
+  var renk = dep.seviye === "kritik" ? "bg-rose-500" : (dep.seviye === "uyari" ? "bg-amber-500" : "bg-teal-500");
+  var html = '<div id="depolamaKalkan" class="mt-2">' +
+    '<div class="flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-500"><span>Depolama doluluğu</span><span id="depolamaOran" style="font-variant-numeric:tabular-nums" class="font-extrabold ' + (dep.seviye === "kritik" ? "text-rose-600" : (dep.seviye === "uyari" ? "text-amber-600" : "text-teal-600")) + '">%' + dep.oran + '</span></div>' +
+    '<div id="depolamaBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + dep.oran + '" aria-label="Yerel depolama doluluk oranı" class="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden mt-1.5"><div class="h-full rounded-full ' + renk + '" style="width:' + dep.oran + '%"></div></div>';
+  if (dep.seviye === "kritik") {
+    html += '<div id="depolamaUyari" role="alert" class="mt-2 rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-[11.5px] text-rose-700 leading-relaxed"><b>Depolama %' + dep.oran + ' dolu — sınır çok yakın.</b> Hemen yedek alın. Eski dönem verilerini Excel/CSV ile dışa aktarın.</div>';
+  } else if (dep.seviye === "uyari") {
+    html += '<div id="depolamaUyari" role="status" class="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-[11.5px] text-amber-800 leading-relaxed"><b>Depolama %' + dep.oran + ' doldu.</b> Yedek alın; gerekirse eski dönem verilerini Excel/CSV ile dışa aktarın.</div>';
+  }
+  if (dep.seviye !== "normal") {
+    html += '<button type="button" onclick="yedekAl()" class="mt-2 rounded-full bg-teal-500 hover:bg-teal-600 text-white text-[11.5px] font-bold px-3.5 py-1.5 shadow-sm transition-colors"><i class="fa-solid fa-download mr-1.5"></i>Şimdi Yedek Al</button>';
+  }
+  if (dep.yazmaHatasi) {
+    html += '<div id="depolamaHata" role="alert" class="mt-2 rounded-xl border border-rose-200 bg-rose-50 p-2.5 text-[11.5px] text-rose-700 leading-relaxed"><b>Son kayıt yazılamadı.</b> Tarayıcı deposu dolu olabilir. Hemen yedek alın ve yer açın.</div>';
+  }
+  return html + "</div>";
+}
 function saveDB() {
   /* EK-DERS-DONEM-YAMASI: ek ders kayıtları localStorage'a yazılmadan ÖNCE aktif döneme damgalanır.
      ek-ders.js push → yenile() → saveDB kapısı buradan geçer; mevcut dolu donemId ASLA üzerine yazılmaz
@@ -997,8 +1032,8 @@ function saveDB() {
   if (typeof DB !== "undefined" && DB && Array.isArray(DB.ekDersler)) DB.ekDersler.forEach(function (l) {
     if (l && typeof l === "object" && (l.donemId == null || l.donemId === "")) l.donemId = aktifDonemId();
   });
-  try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); }
-  catch (e) { toast("Veri kaydedilemedi (tarayıcı deposu dolu olabilir). Yedek alın.", "hata"); }
+  try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); depolamaYazmaHatasi = false; }
+  catch (e) { depolamaYazmaHatasi = true; toast("Veri kaydedilemedi (tarayıcı deposu dolu olabilir). Yedek alın.", "hata"); }
 }
 /* KİMLİK-YAMASI: kimlik eksikleri localStorage'a YAZILMADAN önce kapanır → her kayıt kalıcı, benzersiz ID taşır.
    kimlikleriTamamla idempotenttir; zaten tam olan DB'de hiçbir alanı değiştirmez (JSON birebir aynı kalır). */
@@ -1861,6 +1896,165 @@ function drawDonut(sirali) {
 }
 
 /* ================================================================
+   ANALIZ-GENISLETME: Detaylı Analiz'in ek bölümleri (öğretmen haftalık yük,
+   sınıf katılım oranı, dönem karşılaştırma, deneme net trendi) + Excel/PDF.
+   Yalnız aktif dönem dersleri (iptal hariç) esas alınır; salt-okuma.
+   ================================================================ */
+function analizSayiYaz(n) {
+  if (n == null || !isFinite(Number(n))) return "—";
+  return String(Math.round(Number(n) * 10) / 10).replace(".", ",");
+}
+function analizEklentiVerisi() {
+  var tumDers = Array.isArray(DB.dersler) ? DB.dersler : [];
+  var aktifDersler = aktifDonemKayitlari(tumDers).filter(function (l) { return l && l.durum !== "iptal"; });
+  var bugun = todayKey();
+  var haftaBas = addDaysKey(bugun, -dowIdx(bugun));
+  var haftaBit = addDaysKey(haftaBas, 6);
+  var ogrtAd = {}, ogrSinif = {};
+  (Array.isArray(DB.ogrenciler) ? DB.ogrenciler : []).forEach(function (o) { if (o && o.id) ogrSinif[o.id] = String(o.sinif || "").trim(); });
+  (Array.isArray(DB.ogretmenler) ? DB.ogretmenler : []).forEach(function (t) { if (t && t.id) ogrtAd[t.id] = t.ad || ""; });
+
+  /* 1) Öğretmen haftalık yük: bu hafta (Pzt–Paz) ders sayısı */
+  var haftaMap = {};
+  aktifDersler.forEach(function (l) {
+    if (!l.tarih || l.tarih < haftaBas || l.tarih > haftaBit) return;
+    var k = l.ogretmenId || l.ogretmenAd; if (!k) return;
+    if (!haftaMap[k]) haftaMap[k] = { k: k, ad: l.ogretmenAd || ogrtAd[k] || k, ders: 0 };
+    haftaMap[k].ders++;
+  });
+  var ogrtHafta = Object.keys(haftaMap).map(function (k) { return haftaMap[k]; }).sort(function (a, b) { return b.ders - a.ders || a.ad.localeCompare(b.ad, "tr"); }).slice(0, 5);
+
+  /* 2) Sınıf katılım oranı: yalnız katılımı işaretlenmiş dersler (Yapıldı / Öğrenci Gelmedi) */
+  var sinifMap = {};
+  aktifDersler.forEach(function (l) {
+    var k = katilimDurumu(l); if (k !== "yapildi" && k !== "katilmadi") return;
+    dersOgrenciIds(l).forEach(function (oid) {
+      var s = ogrSinif[oid]; if (!s) return;
+      if (!sinifMap[s]) sinifMap[s] = { sinif: s, yapildi: 0, katilmadi: 0 };
+      if (k === "yapildi") sinifMap[s].yapildi++; else sinifMap[s].katilmadi++;
+    });
+  });
+  var sinifKatilim = Object.keys(sinifMap).map(function (s) {
+    var x = sinifMap[s], top = x.yapildi + x.katilmadi;
+    x.toplam = top; x.oran = top > 0 ? Math.round(x.yapildi / top * 100) : 0;
+    return x;
+  }).sort(function (a, b) { return b.oran - a.oran || a.sinif.localeCompare(b.sinif, "tr"); });
+
+  /* 3) Dönem karşılaştırma: dönem başına ders / yapıldı / ek ders (iptal hariç) */
+  var donemler = Array.isArray(DB.donemler) ? DB.donemler : [];
+  var tumEk = Array.isArray(DB.ekDersler) ? DB.ekDersler : [];
+  var donemSatir = [];
+  donemler.forEach(function (d) {
+    if (!d || !d.id) return;
+    var ders = tumDers.filter(function (l) { return l && (l.donemId || DONEM_ILK_ID) === d.id && l.durum !== "iptal"; });
+    var ek = tumEk.filter(function (l) { return l && (l.donemId || DONEM_ILK_ID) === d.id && l.durum !== "iptal"; });
+    var tamam = ders.filter(function (l) { return durumBirlesik(l) === "yapildi"; }).length;
+    if (!ders.length && !ek.length && d.id !== aktifDonemId()) return;
+    donemSatir.push({ id: d.id, ad: d.ad || d.id, aktif: d.id === aktifDonemId(), ders: ders.length, tamam: tamam, ek: ek.length });
+  });
+
+  /* 4) Deneme net trendi: tür başına son 3 ortalaması, önceki 3 ortalamasına göre fark */
+  var denemeler = (Array.isArray(DB.denemeler) ? DB.denemeler : []).filter(function (k) { return k && k.tur && (k.toplamNet != null || k.net != null); });
+  var turMap = {};
+  denemeler.forEach(function (k) {
+    var tur = String(k.tur).toLowerCase();
+    if (!turMap[tur]) turMap[tur] = [];
+    turMap[tur].push({ tarih: String(k.tarih || ""), id: String(k.id || ""), net: Number(k.toplamNet != null ? k.toplamNet : k.net) || 0 });
+  });
+  function netOrt(arr) { if (!arr.length) return null; var t = 0; arr.forEach(function (x) { t += x.net; }); return Math.round(t / arr.length * 10) / 10; }
+  var netTrend = Object.keys(turMap).map(function (tur) {
+    var dizi = turMap[tur].slice().sort(function (a, b) { return a.tarih.localeCompare(b.tarih) || a.id.localeCompare(b.id); });
+    var son = netOrt(dizi.slice(-3));
+    var onceki = dizi.length > 3 ? netOrt(dizi.slice(-6, -3)) : null;
+    return { tur: tur, adet: dizi.length, son: son, onceki: onceki, fark: onceki != null ? Math.round((son - onceki) * 10) / 10 : null };
+  }).sort(function (a, b) {
+    var sira = { tyt: 0, ayt: 1 };
+    return (sira[a.tur] == null ? 9 : sira[a.tur]) - (sira[b.tur] == null ? 9 : sira[b.tur]) || a.tur.localeCompare(b.tur, "tr");
+  });
+
+  return { haftaBas: haftaBas, haftaBit: haftaBit, ogrtHafta: ogrtHafta, sinifKatilim: sinifKatilim, donemSatir: donemSatir, netTrend: netTrend, aktifDonemAd: aktifDonemAdi() };
+}
+function analizEklentiHTML(v) {
+  v = v || analizEklentiVerisi();
+  function kart(ikon, ikonSinif, baslik, ic) {
+    return '<div class="rounded-2xl border border-slate-100 p-4"><h4 class="text-[12px] font-bold text-slate-500 uppercase tracking-wide flex items-center gap-2 mb-2"><i class="' + ikon + ' ' + ikonSinif + '"></i> ' + baslik + '</h4>' + ic + '</div>';
+  }
+  var haftaHTML;
+  if (!v.ogrtHafta.length) haftaHTML = '<p class="text-[12px] text-slate-400 py-4 text-center">Bu hafta (Pzt–Paz) ders kaydı yok.</p>';
+  else haftaHTML = '<p class="text-[11px] text-slate-400 mb-2">' + esc(fmtTR(v.haftaBas)) + ' – ' + esc(fmtTR(v.haftaBit)) + ' · Pzt–Paz haftası</p>' + v.ogrtHafta.map(function (x, i) {
+    return '<div class="flex items-center gap-3 py-2 border-b border-slate-50 last:border-0"><span class="w-6 h-6 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0 ' + (i === 0 ? "bg-violet-100 text-violet-700" : "bg-slate-50 text-slate-400") + '">' + (i + 1) + '</span><span class="flex-1 min-w-0 text-[13px] font-semibold text-slate-700 truncate">' + esc(x.ad) + '</span><span class="text-[11px] font-bold text-slate-400 bg-slate-50 rounded-full px-2.5 py-1 whitespace-nowrap" style="font-variant-numeric:tabular-nums">' + x.ders + ' ders · ' + x.ders + ' saat</span></div>';
+  }).join("");
+  var sinifHTML;
+  if (!v.sinifKatilim.length) sinifHTML = '<p class="text-[12px] text-slate-400 py-4 text-center">Bu dönemde işaretlenmiş katılım yok.</p>';
+  else sinifHTML = v.sinifKatilim.map(function (x) {
+    var renk = x.oran >= 80 ? "text-emerald-600 bg-emerald-50" : (x.oran >= 60 ? "text-amber-600 bg-amber-50" : "text-rose-600 bg-rose-50");
+    var barRenk = x.oran >= 80 ? "bg-emerald-500" : (x.oran >= 60 ? "bg-amber-500" : "bg-rose-500");
+    return '<div class="py-2 border-b border-slate-50 last:border-0"><div class="flex items-center justify-between gap-2"><span class="text-[13px] font-semibold text-slate-700 truncate">' + esc(x.sinif) + '</span><span class="text-[11px] font-extrabold rounded-full px-2 py-0.5 whitespace-nowrap ' + renk + '" style="font-variant-numeric:tabular-nums">%' + x.oran + ' · ' + x.yapildi + '/' + x.toplam + '</span></div><div class="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden mt-1"><div class="h-full rounded-full ' + barRenk + '" style="width:' + x.oran + '%"></div></div></div>';
+  }).join("");
+  var donemHTML;
+  if (v.donemSatir.length < 2) donemHTML = '<p class="text-[12px] text-slate-400 py-4 text-center">Karşılaştırma için kayıtlı ikinci dönem yok.</p>';
+  else donemHTML = '<table class="w-full text-[12px]"><thead><tr class="text-slate-400 text-[11px] uppercase"><th class="text-left py-1 font-bold">Dönem</th><th class="text-right py-1 font-bold">Ders</th><th class="text-right py-1 font-bold">Yapıldı</th><th class="text-right py-1 font-bold">Ek Ders</th></tr></thead><tbody>' + v.donemSatir.map(function (x) {
+    return '<tr class="border-t border-slate-50 ' + (x.aktif ? "bg-teal-50/50 font-bold text-teal-800" : "text-slate-600") + '"><td class="py-1.5 pr-2"><span class="truncate">' + esc(x.ad) + (x.aktif ? ' <span class="text-[10px] font-extrabold text-teal-600">(aktif)</span>' : "") + '</span></td><td class="py-1.5 text-right" style="font-variant-numeric:tabular-nums">' + x.ders + '</td><td class="py-1.5 text-right" style="font-variant-numeric:tabular-nums">' + x.tamam + '</td><td class="py-1.5 text-right" style="font-variant-numeric:tabular-nums">' + x.ek + '</td></tr>';
+  }).join("") + '</tbody></table>';
+  var netHTML;
+  if (!v.netTrend.length) netHTML = '<p class="text-[12px] text-slate-400 py-4 text-center">Deneme kaydı yok.</p>';
+  else netHTML = v.netTrend.map(function (x) {
+    var farkYazi = x.fark == null ? "—" : ((x.fark > 0 ? "+" : "") + analizSayiYaz(x.fark) + " net");
+    var farkRenk = x.fark == null ? "text-slate-400" : (x.fark > 0 ? "text-emerald-600" : (x.fark < 0 ? "text-rose-600" : "text-slate-500"));
+    return '<div class="flex items-center justify-between gap-3 py-2 border-b border-slate-50 last:border-0"><span class="flex items-center gap-2 min-w-0"><span class="text-[11px] font-extrabold rounded-full bg-sky-50 text-sky-700 px-2 py-0.5">' + esc(x.tur.toUpperCase()) + '</span><span class="text-[12px] text-slate-500 truncate">' + x.adet + ' deneme · son 3 ortalama <b class="text-slate-700">' + analizSayiYaz(x.son) + ' net</b></span></span><span class="text-[11px] font-bold whitespace-nowrap ' + farkRenk + '">' + (x.onceki == null ? "önceki yok" : "önceki 3'e göre " + farkYazi) + '</span></div>';
+  }).join("");
+  return '<div class="px-5 pb-5 grid grid-cols-1 lg:grid-cols-2 gap-4">' +
+    kart("fa-solid fa-chalkboard-user", "text-violet-500", "Öğretmen haftalık yük", haftaHTML) +
+    kart("fa-solid fa-school", "text-teal-500", "Sınıf katılım oranı", sinifHTML) +
+    kart("fa-solid fa-layer-group", "text-indigo-500", "Dönem karşılaştırma", donemHTML) +
+    kart("fa-solid fa-chart-line", "text-sky-500", "Deneme net trendi", netHTML) +
+    "</div>";
+}
+function analizYazdirHTML(v) {
+  v = v || analizEklentiVerisi();
+  function tablo(basliklar, satirlar) {
+    return '<table><thead><tr>' + basliklar.map(function (b) { return '<th>' + esc(b) + '</th>'; }).join("") + '</tr></thead><tbody>' + satirlar.map(function (r) {
+      return '<tr>' + r.map(function (c) { return '<td>' + esc(String(c)) + '</td>'; }).join("") + '</tr>';
+    }).join("") + '</tbody></table>';
+  }
+  return '<div class="sayfa"><h1>Detaylı Analiz</h1><p class="alt">' + esc(v.aktifDonemAd) + ' · ' + esc(fmtTR(todayKey())) + '</p>' +
+    '<div class="k"><h2>Öğretmen haftalık yük (' + esc(fmtTR(v.haftaBas)) + ' – ' + esc(fmtTR(v.haftaBit)) + ')</h2>' + (v.ogrtHafta.length ? tablo(["Öğretmen", "Ders", "Saat"], v.ogrtHafta.map(function (x) { return [x.ad, x.ders, x.ders]; })) : '<p class="alt">Bu hafta ders kaydı yok.</p>') + '</div>' +
+    '<div class="k"><h2>Sınıf katılım oranı</h2>' + (v.sinifKatilim.length ? tablo(["Sınıf", "Oran (%)", "Yapıldı", "Katılmadı", "Toplam"], v.sinifKatilim.map(function (x) { return [x.sinif, "%" + x.oran, x.yapildi, x.katilmadi, x.toplam]; })) : '<p class="alt">Bu dönemde işaretlenmiş katılım yok.</p>') + '</div>' +
+    '<div class="k"><h2>Dönem karşılaştırma</h2>' + (v.donemSatir.length >= 2 ? tablo(["Dönem", "Ders", "Yapıldı", "Ek Ders"], v.donemSatir.map(function (x) { return [x.ad + (x.aktif ? " (aktif)" : ""), x.ders, x.tamam, x.ek]; })) : '<p class="alt">Karşılaştırma için kayıtlı ikinci dönem yok.</p>') + '</div>' +
+    '<div class="k"><h2>Deneme net trendi</h2>' + (v.netTrend.length ? tablo(["Tür", "Deneme", "Son 3 Ortalama", "Önceki 3 Ortalama", "Fark"], v.netTrend.map(function (x) { return [x.tur.toUpperCase(), x.adet, analizSayiYaz(x.son), x.onceki == null ? "—" : analizSayiYaz(x.onceki), x.fark == null ? "—" : ((x.fark > 0 ? "+" : "") + analizSayiYaz(x.fark))]; })) : '<p class="alt">Deneme kaydı yok.</p>') + '</div>' +
+    '</div>';
+}
+function analizExcelIndir() {
+  if (typeof XLSX === "undefined") {
+    if (typeof __libYukle === "function") __libYukle("xlsx").then(analizExcelIndir).catch(function () { toast("Excel kütüphanesi yüklenemedi, internet bağlantınızı kontrol edin.", "hata"); });
+    else toast("Excel kütüphanesi yüklenemedi.", "hata");
+    return;
+  }
+  var v = analizEklentiVerisi();
+  var wb = XLSX.utils.book_new();
+  function sayfa(ad, rows, cols) { var ws = XLSX.utils.aoa_to_sheet(rows); ws["!cols"] = cols; XLSX.utils.book_append_sheet(wb, ws, ad); }
+  sayfa("Öğretmen Haftalık Yük", [["Öğretmen", "Ders", "Saat", "Hafta Başı", "Hafta Sonu"]].concat(v.ogrtHafta.map(function (x) { return [x.ad, x.ders, x.ders, v.haftaBas, v.haftaBit]; })), [{ wch: 32 }, { wch: 10 }, { wch: 10 }, { wch: 14 }, { wch: 14 }]);
+  sayfa("Sınıf Katılım Oranı", [["Sınıf", "Oran (%)", "Yapıldı", "Katılmadı", "Toplam"]].concat(v.sinifKatilim.map(function (x) { return [x.sinif, x.oran, x.yapildi, x.katilmadi, x.toplam]; })), [{ wch: 18 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 12 }]);
+  sayfa("Dönem Karşılaştırma", [["Dönem", "Aktif", "Ders", "Yapıldı", "Ek Ders"]].concat(v.donemSatir.map(function (x) { return [x.ad, x.aktif ? "Evet" : "Hayır", x.ders, x.tamam, x.ek]; })), [{ wch: 24 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 }]);
+  sayfa("Deneme Net Trendi", [["Tür", "Deneme", "Son 3 Ortalama", "Önceki 3 Ortalama", "Fark"]].concat(v.netTrend.map(function (x) { return [x.tur.toUpperCase(), x.adet, x.son, x.onceki == null ? "" : x.onceki, x.fark == null ? "" : x.fark]; })), [{ wch: 12 }, { wch: 12 }, { wch: 18 }, { wch: 20 }, { wch: 10 }]);
+  try {
+    XLSX.writeFile(wb, "yks-detayli-analiz-" + aktifDonemId() + "-" + todayKey() + ".xlsx");
+    toast("Analiz Excel dosyası indirildi ✓");
+  } catch (e) { toast("Excel dosyası oluşturulamadı: " + e.message, "hata"); }
+}
+function analizYazdir() {
+  var w = window.open("", "_blank");
+  if (!w) { toast("Yazdırma penceresi engellendi. Açılır pencerelere izin verin.", "uyari"); return; }
+  try {
+    w.document.open();
+    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Detaylı Analiz</title><style>body{margin:0;background:#fff;font-family:Inter,system-ui,sans-serif;color:#0f172a}@page{size:A4 landscape;margin:8mm}.sayfa{padding:24px 30px}.k{margin-top:16px}.k h2{font-size:13px;margin:0 0 6px}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border-bottom:1px solid #e2e8f0;padding:5px 6px;text-align:left}th{background:#f1f5f9}.alt{color:#64748b;font-size:11px;margin:0 0 8px}</style></head><body>' + analizYazdirHTML() + "</body></html>");
+    w.document.close();
+    w.focus();
+    w.print();
+  } catch (e) { toast("Yazdırma penceresi açılamadı.", "hata"); }
+}
+
+/* ================================================================
    DETAYLI ANALİZ
    ================================================================ */
 function renderAnaliz() {
@@ -1934,7 +2128,12 @@ function renderAnaliz() {
     }).join("") + "</div>";
   }
 
+  var _analizEklenti = analizEklentiVerisi();
   var _analizIcerik =
+        '<div class="px-5 pt-4 pb-1 flex flex-wrap items-center gap-2">' +
+          '<button type="button" id="analizExcelBtn" onclick="analizExcelIndir()" class="rounded-full bg-indigo-500 hover:bg-indigo-600 text-white text-[11.5px] font-bold px-3.5 py-2 shadow-sm transition-colors"><i class="fa-solid fa-file-excel mr-1.5"></i>Excel İndir</button>' +
+          '<button type="button" id="analizPdfBtn" onclick="analizYazdir()" class="rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-[11.5px] font-bold px-3.5 py-2 transition-colors"><i class="fa-solid fa-print mr-1.5"></i>Yazdır / PDF</button>' +
+        "</div>" +
         '<div class="px-5 pb-5 grid grid-cols-1 lg:grid-cols-2 gap-4">' +
           '<div class="rounded-2xl border border-slate-100 p-4"><h4 class="text-[12px] font-bold text-slate-500 uppercase tracking-wide flex items-center gap-2 mb-2"><i class="fa-solid fa-user-graduate text-teal-500"></i> En çok ders alan öğrenciler</h4>' +
             liste(topOgr, function (k) { return topOgrAd[k] || k; }, "Bu dönemde ders kaydı yok.") + "</div>" +
@@ -1949,7 +2148,8 @@ function renderAnaliz() {
               return '<div class="flex items-center gap-3 py-1.5 border-b border-amber-100/60 last:border-0"><span class="w-6 h-6 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0 bg-amber-100 text-amber-700">' + (i + 1) + "</span><span class='flex-1 min-w-0 text-[13px] font-semibold text-slate-700 truncate'>" + esc(x.k) + "</span><span class='text-[11px] font-bold text-slate-400 bg-white rounded-full px-2.5 py-1 whitespace-nowrap'>" + x.n + " ek ders</span></div>";
             }).join("") + "</div>" : "")
           : '<p class="text-[12px] text-slate-400 py-2 text-center">Bu dönemde ek ders kaydı yok.</p>') +
-        "</div></div>";
+        "</div></div>" +
+        analizEklentiHTML(_analizEklenti);
   $("analizBolum").innerHTML = katlaHTML({
     id: "analiz",
     baslik: "Detaylı Analiz",
@@ -5064,8 +5264,8 @@ function mukerrerGeriAl() {
 
 /* ---- Ayarlar & Yedekleme ---- */
 function ayarTab() {
-  var boyut = 0;
-  try { boyut = (localStorage.getItem(LS_KEY) || "").length; } catch (e) {}
+  var depolama = depolamaDurumu();
+  var boyut = depolama.bayt;
   /* Son yedek zamanı: ayrı localStorage anahtarı; yoksa "Henüz yedek alınmadı" */
   var sonYedek = "Henüz yedek alınmadı";
   try {
@@ -5095,7 +5295,8 @@ function ayarTab() {
         '<div class="bg-slate-50 rounded-xl px-3 py-2.5"><div class="text-[18px] font-extrabold text-slate-800" style="font-variant-numeric:tabular-nums">' + Object.keys(DB.sinifProg).length + '</div><div class="text-[11px] text-slate-400 font-semibold">Sınıf programı</div></div>' +
         '<div class="bg-slate-50 rounded-xl px-3 py-2.5"><div class="text-[18px] font-extrabold text-slate-800" style="font-variant-numeric:tabular-nums">' + DB.dersler.length + '</div><div class="text-[11px] text-slate-400 font-semibold">Ders kaydı</div></div>' +
       "</div>" +
-      '<div class="text-[11px] text-slate-400 mt-3"><i class="fa-solid fa-hard-drive mr-1"></i>Yerel depolama: ~' + Math.max(1, Math.round(boyut / 1024)) + " KB · Kuruluş: " + fmtTR(DB.kurulus || todayKey()) + "</div>" +
+      '<div class="text-[11px] text-slate-400 mt-3"><i class="fa-solid fa-hard-drive mr-1"></i>Yerel depolama: ~' + depolama.kb + " KB (%" + depolama.oran + ") · Kuruluş: " + fmtTR(DB.kurulus || todayKey()) + "</div>" +
+      depolamaKartiHTML(depolama) +
       '<div class="text-[11px] text-slate-400 mt-1">Son Yedek: <b>' + esc(sonYedek) + "</b></div>" +
     "</div>" +
     katlaHTML({
