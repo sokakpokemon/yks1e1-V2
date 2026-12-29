@@ -19,5 +19,5 @@ jobs:
       - name: Bağımlılıkları kur
         run: npm ci
 
-      - name: Tarih matrisi (tam: 5 tarih)
+      - name: Tarih matrisi (tam, 5 tarih)
         run: npm run tarih-matrisi
