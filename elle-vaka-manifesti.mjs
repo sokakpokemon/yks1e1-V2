@@ -91,5 +91,6 @@ export const elleManifest = {
   "ks-katilim-notu.mjs": 37 /* KATILIM-NOTU: elle sayım — boot 1 · veri modeli 4 · Gelmedi+modal 5 · satır/düzenleme 7 · durum değişimi 4 · rapor (liste+CSV) 6 · Özel Rapor 3 · detay/aylık/devamsızlık/grup 4 · statik+kopyalar+süit 3 = 37 */,
   "ks-rp-ders-filtre.mjs": 27,
   "ks-depolama-kalkani.mjs": 22,
-  "ks-analiz-genisletme.mjs": 25
+  "ks-analiz-genisletme.mjs": 25,
+  "ks-wa-durum-filtre.mjs": 53
 };

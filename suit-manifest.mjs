@@ -90,7 +90,8 @@ export const manifest = {
   "ks-katilim-notu.mjs": 37 /* KATILIM-NOTU: katilimNotu modeli + normalize varsayılanı · Gelmedi'de not modalı (kaydet/düzenle/sil/atla/Escape) · durum değişince temizleme · satır göstergesi · Rapor Merkezi Ders Listesi + CSV Açıklama sütunu · Özel Rapor · Öğrenci Detayı · Aylık Veli Raporu · Devamsızlık oranı korunur · grup ortak not · üç kopya + süit kaydı */,
   "ks-rp-ders-filtre.mjs": 27,
   "ks-depolama-kalkani.mjs": 22,
-  "ks-analiz-genisletme.mjs": 25
+  "ks-analiz-genisletme.mjs": 25,
+  "ks-wa-durum-filtre.mjs": 53
 };
 
 /* Süit içi yardımcı: kosan sayacını manifest ile KENDİ sunar.

@@ -7439,6 +7439,23 @@ function durumBirlesik(l) {
   if (l.durum === "iptal") return "gelmedi";      /* eski kayıt: katılım alanı yok */
   return "planlandi";
 }
+/* WA-DURUM-FILTRE: WhatsApp penceresi için ayrı durum çözücü (durumBirlesik değişmez).
+   Eski iptal (katılım alanı yok) → null: hiçbir sekmede görünmez.
+   Eski tamamlandi (katılım alanı yok) → yapildi: Yapıldı sekmesine girer. */
+var WA_TASLAK_DURUM = { plan: "planlandi", yapildi: "yapildi", katilmadi: "katilmadi" };
+function waDersDurumu(l) {
+  if (!l || typeof l !== "object") return null;
+  var k = katilimDurumu(l);
+  if (k === "yapildi") return "yapildi";
+  if (k === "katilmadi") return "katilmadi";
+  if (l.durum === "tamamlandi") return "yapildi";
+  if (l.durum === "iptal") return null;
+  return "planlandi";
+}
+function waTaslakDersUygun(l, kod) {
+  var d = waDersDurumu(l);
+  return d !== null && d === (WA_TASLAK_DURUM[waTaslakKodu(kod)] || "planlandi");
+}
 function durumBirlesikTik(id, secim) {
   var l = DB.dersler.find(function (x) { return x.id === id; });
   if (!l) return;
@@ -8490,9 +8507,10 @@ function ogrenciMesajMetni(ogrenciId, taslakKod) {
      Tekli derste [ogrenciId] döner → eski eşleşme birebir korunur. İptal filtresi aynen. */
   /* D60-WA-GUN-DATES: WA modalinda gun seciliyse mesaj da yalniz o gunun derslerini icerir. */
   var _waGunSec = (typeof waGunKaynak === "function") ? waGunKaynak() : null;
+  var _waKod = waTaslakKodu(taslakKod || waAktifTaslak);
   var liste = penceredeDersler().filter(function (l) {
     if (_waGunSec && _waGunSec.indexOf(l) === -1) return false;
-    return (dersOgrenciIds(l).indexOf(o.id) !== -1 || l.ogrenciAd === o.ad) && l.durum !== "iptal";
+    return (dersOgrenciIds(l).indexOf(o.id) !== -1 || l.ogrenciAd === o.ad) && waTaslakDersUygun(l, _waKod);
   });
   if (!liste.length) return null;
   var satirlar = liste.map(function (l, i) {
@@ -8764,7 +8782,7 @@ function waAliciSatirHTML(s, telVar, gonderildi) {
   return '<div class="flex items-center gap-3 rounded-xl border border-slate-100 hover:border-green-200 px-3.5 py-2.5 transition-colors" data-wa-satir="' + s.id + '">' +
     avatar(s.ad, 0) +
     '<div class="flex-1 min-w-0"><b class="text-[13px] text-slate-800 block truncate">' + esc(s.ad) + "</b>" +
-    '<span class="text-[11px] text-slate-400 font-semibold">' + s.n + " ders · " + pencereAdi() + "</span>" + waSonGonderimRozetHTML(s.id) +
+    '<span class="text-[11px] text-slate-400 font-semibold">' + s.n + " ders · " + esc(waTarihEtiket()) + "</span>" + waSonGonderimRozetHTML(s.id) +
     (telVar ? "" : '<span class="ml-2 text-[11px] font-bold text-rose-500">' + uyari + "</span>") +
     "</div>" +
     (telVar
@@ -8786,7 +8804,8 @@ var waSonDizi = [];
    Tek çözücü waAliciBilgisi(s.id, waAliciTipi): öğrenci→tel · anne→anneTel · baba→babaTel. */
 function waAliciListeHTML(dizi) {
   if (!dizi.length) {
-    return '<div class="text-center py-10"><p class="text-3xl mb-2">💬</p><p class="text-[13px] text-slate-400 font-medium">Bu dönemde bilgilendirme yapılacak ders yok.</p></div>';
+    return '<div class="text-center py-10"><p class="text-3xl mb-2">💬</p><p class="text-[13px] text-slate-400 font-medium">' +
+      esc("Seçili tarih (" + waTarihEtiket() + ") için " + waTaslakAdi(waAktifTaslak) + " sekmesinde bilgilendirilecek ders yok.") + '</p></div>';
   }
   var icerik = dizi.map(function (s) {
     return waAliciSatirHTML(s, waAliciBilgisi(s.id, waAliciTipi).varMi, !!waGonderilen[waAktifTaslak + ":" + s.id]);
@@ -8818,38 +8837,50 @@ function waHaftaEtiket(b) {
 }
 function waGunKaynak() {
   /* D60-WA-GUN-DATES: 'bugun'/'yarin' geriye-uyumlu; TARIH (YYYY-AA-GG) tek günü,
-     'hafta:YYYY-AA-GG' ise o Pazartesi'den başlayan 7 günü filtreler (haftalık toplu gönderim). */
+     'hafta:YYYY-AA-GG' ise o Pazartesi'den başlayan 7 günü filtreler (haftalık toplu gönderim).
+     WA-DURUM-FILTRE: eski iptal kayıtları (katılım alanı yok) elenir; katilmadi kayıtları kalır. */
   var g = ui.waGun || "tumu";
   if (g === "bugun") g = todayKey();
   else if (g === "yarin") g = addDaysKey(todayKey(), 1);
   if (String(g).indexOf("hafta:") === 0) {
     var b = String(g).slice(6), e = addDaysKey(b, 6);
-    return penceredeDersler().filter(function (l) { return l.durum !== "iptal" && l.tarih >= b && l.tarih <= e; });
+    return penceredeDersler().filter(function (l) { return waDersDurumu(l) !== null && l.tarih >= b && l.tarih <= e; });
   }
-  if (/^\d{4}-\d{2}-\d{2}$/.test(g)) return penceredeDersler().filter(function (l) { return l.durum !== "iptal" && l.tarih === g; });
+  if (/^\d{4}-\d{2}-\d{2}$/.test(g)) return penceredeDersler().filter(function (l) { return waDersDurumu(l) !== null && l.tarih === g; });
   return null;
 }
 function waGunListe() {
-  /* D60-WA-GUN-DATES: mevcut pencerede dersi olan benzersiz tarihler (sirali). */
+  /* D60-WA-GUN-DATES: mevcut pencerede dersi olan benzersiz tarihler (sirali).
+     WA-DURUM-FILTRE: piller aktif sekmeyle aynı durum kuralına bağlıdır (AND). */
   var varsa = {};
-  penceredeDersler().filter(function (l) { return l.durum !== "iptal"; }).forEach(function (l) { if (l.tarih) varsa[l.tarih] = 1; });
+  penceredeDersler().filter(function (l) { return waTaslakDersUygun(l, waAktifTaslak); }).forEach(function (l) { if (l.tarih) varsa[l.tarih] = 1; });
   var t = Object.keys(varsa).sort();
   if (t.length > 31) t = t.slice(0, 31);
   return t;
+}
+/* WA-DURUM-FILTRE: satır/boş mesaj için seçili tarih filtresinin etiketi.
+   Gün → "Sal 29 Ara" · Hafta → "28 Ara – 3 Oca" · Tümü → ana pencere adı. */
+function waTarihEtiket() {
+  var g = ui.waGun || "tumu";
+  if (g === "bugun") g = todayKey();
+  else if (g === "yarin") g = addDaysKey(todayKey(), 1);
+  if (String(g).indexOf("hafta:") === 0) return waHaftaEtiket(String(g).slice(6));
+  if (/^\d{4}-\d{2}-\d{2}$/.test(g)) return waGunEtiket(g);
+  return pencereAdi();
 }
 function waGunEtiket(k) {
   var d = fromKey(k);
   if (!d) return "—";
   return GUN_KISA[dowIdx(k)] + " " + d.getDate() + " " + AYLAR[d.getMonth()].slice(0, 3);
 }
-/* Seçili filtrenin alt başlık etiketi (Tümü → boş). */
+/* Seçili filtrenin alt başlık etiketi (Tümü → açık etiket). */
 function waGunFiltreEtiket() {
   var g = ui.waGun || "tumu";
   if (g === "bugun") g = todayKey();
   else if (g === "yarin") g = addDaysKey(todayKey(), 1);
   if (String(g).indexOf("hafta:") === 0) return " · Hafta " + waHaftaEtiket(String(g).slice(6));
   if (/^\d{4}-\d{2}-\d{2}$/.test(g)) return " · " + waGunEtiket(g);
-  return "";
+  return " · Tümü";
 }
 function waPillHTML(deger, etiket, aktif, ekBaslik) {
   var cls = "text-[11px] font-semibold border rounded-full px-2 py-1 mr-1 mb-1 inline-block ";
@@ -8883,21 +8914,29 @@ function waTaslakSec(kod) {
   waAliciTipiElle = waAliciSecimOku(waAktifTaslak);
   waAliciTipi = waAliciVarsayilanTipi(waAktifTaslak);
   waTaslakTazele();
-  if (waAktifOgrenciId) waOnizle(waAktifOgrenciId);
 }
-/* Modal açıksa taslak seçici + satırlar (gönderildi damgaları) + önizleme ANINDA tazelenir. */
+/* Modal açıksa taslak seçici + liste (aktif sekmeye göre yeniden hesaplanır) + önizleme ANINDA tazelenir.
+   WA-DURUM-FILTRE: seçili öğrenci yeni listede yoksa seçim ve önizleme temizlenir; varsa önizleme korunur. */
 function waTaslakTazele() {
   var m = $("waModal");
   if (!m || !m.classList || !m.classList.contains || m.classList.contains("hidden")) return;
   var bar = $("waTaslakBar");
   if (bar) bar.innerHTML = waTaslakBarHTML();
+  var dizi = waListeHesapla();
+  $("waAlt").textContent = pencereAdi() + waGunFiltreEtiket() + " · " + dizi.length + " öğrenci";
+  waSonDizi = dizi;
+  if (waAktifOgrenciId && !dizi.some(function (s) { return s.id === waAktifOgrenciId; })) {
+    waAktifOgrenciId = null;
+    waOnizlemeSifirla();
+  }
+  var __gBar = $("waGunBar"); if (__gBar) __gBar.innerHTML = waGunBarHTML();
   waAliciListeTazele();
   if (waAktifOgrenciId) waOnizle(waAktifOgrenciId); else waAliciPanelGuncelle();
 }
 function waGunSec(g) { ui.waGun = g; waAc(); }
-/* ===== /D56-WA-GUN-FILTRE ===== */
-function waAc() {
-  var liste = (waGunKaynak() || penceredeDersler()).filter(function (l) { return l.durum !== "iptal"; });
+/* WA-DURUM-FILTRE: aktif sekmeye uygun derslerden öğrenci sayaç dizisi (waAc ve waTaslakTazele tek kaynak). */
+function waListeHesapla() {
+  var liste = (waGunKaynak() || penceredeDersler()).filter(function (l) { return waTaslakDersUygun(l, waAktifTaslak); });
   var sayac = {};
   liste.forEach(function (l) {
     /* DONGU-27: grup dersinde sayaç yalnız ana öğrenciye giderdi; artık dersOgrenciIds(l)
@@ -8914,7 +8953,11 @@ function waAc() {
       sayac[k].n++;
     });
   });
-  var dizi = Object.keys(sayac).map(function (k) { return sayac[k]; }).sort(function (a, b) { return b.n - a.n; });
+  return Object.keys(sayac).map(function (k) { return sayac[k]; }).sort(function (a, b) { return b.n - a.n; });
+}
+/* ===== /D56-WA-GUN-FILTRE ===== */
+function waAc() {
+  var dizi = waListeHesapla();
   $("waAlt").textContent = pencereAdi() + waGunFiltreEtiket() + " · " + dizi.length + " öğrenci";
   /* D67: her açılışta taslağın KAYITLI tercihi yüklenir; kayıt yoksa varsayılan geçerli. */
   waAliciTipiElle = waAliciSecimOku(waAktifTaslak);

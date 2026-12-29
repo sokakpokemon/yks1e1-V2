@@ -27,5 +27,5 @@ tekli-only: Yusuf sayacı = 1
 tekli mesaj: yalnız Çarşamba bölümü, Pazar YOK
 tekli mesaj: grup olmayan ders sayısı bozulmaz (penceredeDersler 1 kayıt)
 tekli-only: Emir mesajı null (dersi yok — eski davranış)
-waAc kaynak kanıtı: dersOgrenciIds kullanımı VAR
+waAc kaynak kanıtı: dersOgrenciIds kullanımı VAR (waListeHesapla)
 ogrenciMesajMetni kaynak kanıtı: dersOgrenciIds filtresi VAR

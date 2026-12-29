@@ -52,13 +52,13 @@ global.document = {
 };
 let P;
 try {
-  P = new Function(scripts + "\n return { DB, ui, waAc, ogrenciMesajMetni, dersOgrenciIds, penceredeDersler };\n")();
+  P = new Function(scripts + "\n return { DB, ui, waAc, waListeHesapla, ogrenciMesajMetni, dersOgrenciIds, penceredeDersler };\n")();
   t("boot hatasız", true);
 } catch (e) {
   console.error(e.stack ? e.stack.split("\n").slice(0, 6).join("\n") : e);
   throw e;
 }
-const { DB, ui, waAc, ogrenciMesajMetni, dersOgrenciIds, penceredeDersler } = P;
+const { DB, ui, waAc, waListeHesapla, ogrenciMesajMetni, dersOgrenciIds, penceredeDersler } = P;
 
 /* ---- PAZAR fixture tarihleri: gelecek haftanın Pazar'ı + bir sonraki Çarşamba ---- */
 const gelecekPazar = (() => { const d = new Date(); d.setDate(d.getDate() + ((7 - d.getDay()) % 7 || 7)); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })();
@@ -153,7 +153,7 @@ t("tekli mesaj: yalnız Çarşamba bölümü, Pazar YOK", !!yusufTek && (yusufTe
 t("tekli mesaj: grup olmayan ders sayısı bozulmaz (penceredeDersler 1 kayıt)", penceredeDersler().filter(x => x.durum !== "iptal").length === 1);
 const emirTek = ogrenciMesajMetni(emir.id);
 t("tekli-only: Emir mesajı null (dersi yok — eski davranış)", emirTek === null);
-t("waAc kaynak kanıtı: dersOgrenciIds kullanımı VAR", (() => { const s = waAc.toString(); return s.includes("dersOgrenciIds(l)") && s.includes("uyeIds"); })());
+t("waAc kaynak kanıtı: dersOgrenciIds kullanımı VAR (waListeHesapla)", (() => { const s = waListeHesapla.toString(); return s.includes("dersOgrenciIds(l)") && s.includes("uyeIds") && waAc.toString().includes("waListeHesapla()"); })());
 t("ogrenciMesajMetni kaynak kanıtı: dersOgrenciIds filtresi VAR", (() => { const s = ogrenciMesajMetni.toString(); return s.includes("dersOgrenciIds(l).indexOf"); })());
 
 process.exit(fail ? 1 : 0);

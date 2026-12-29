@@ -48,7 +48,7 @@ kopyala gövdesinde telefon/etiket YOK
 kopyala yalnız ogrenciMesajMetni + kopyalaMetin
 D25: durum cümlesi kaynaktan KALDIRILDI
 D25: üye satırı kaynaktan KALDIRILDI
-waAc iptal filtresi korunur
+waAc durum filtresi waTaslakDersUygun ile (eski iptal dışarıda)
 D25 numaralı başlık + saat aralığı korunur
 yalnız WA tercih/günlük anahtarları eklendi (DB arşiv anahtarı YOK)
 alıcı değişimlerinde DB arşivi byte-aynı kalır
@@ -69,7 +69,7 @@ D65: plan (alıcı Öğrenci) — öğrenci teli BOŞ → 'Öğrenci numarası e
 D65: aynı kayıt 'yapildi' (alıcı Veli) → satır ETKİN (veli numarası var)
 D65: ters yön — öğrenci teli VAR + veli teli BOŞ → plan etkin, yapildi disabled + 'Veli numarası eksik'
 D65: waTaslakSec listeyi TEK kez yeniler (waTaslakTazele → tek waAliciListeTazele · tek innerHTML)
-D65: taslak değişimi ÇİFT SATIR üretmez (satır sayısı sabit)
+D65: taslak değişimi ÇİFT SATIR üretmez (her öğrenci tek satır)
 D65: waGonder çözücü yolu korunur (!a.varMi → toast; fallback yok)
 D56: index.html'de waGunBar kapsayıcısı tam 1 kez (tek üretici)
 D56: waGunKaynak 'tumu' seçiminde null döner (pencere genişletilmez)

@@ -235,6 +235,12 @@ t("mevcut 34 süit listede korundu", ["ks-harness.mjs", "ks-excel-ui-kontrol.mjs
 console.log("10) D64 yeni taslaklar + merkez:");
 const o10 = DB.ogrenciler.find((o) => o.ad === "Ayşe Demir");
 delete DB.ayarlar;
+/* WA-DURUM-FILTRE: mesaj ders listesi sekmeye göre filtrelenir → yapildi/katilmadi dersi kur. */
+const _s10Pzt = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })();
+const _s10Ogr = dbRef().ogrenciler.find((o) => o.id === o10.id);
+const _s10Temel = { donemId: dbRef().aktifDonemId, ogrenciId: o10.id, ogrenciAd: o10.ad, dersId: "fiz", konu: "", ogretmenId: dbRef().ogretmenler[0].id, ogretmenAd: dbRef().ogretmenler[0].ad, tarih: _s10Pzt, saat: "15:30", kod: "8", olusturma: "" };
+dbRef().dersler.push(Object.assign({}, _s10Temel, { id: "ks-wa-sablon-yapildi-ders", durum: "tamamlandi", katilimDurumu: "yapildi" }));
+dbRef().dersler.push(Object.assign({}, _s10Temel, { id: "ks-wa-sablon-katilmadi-ders", dersId: "kim", durum: "iptal", katilimDurumu: "katilmadi" }));
 const mYap = ogrenciMesajMetni(o10.id, "yapildi");
 t("D64: 'Birebir Ders Yapıldı' taslağı varsayılan metniyle üretilir", !!mYap && mYap.includes("birebir dersi yapıldı") && mYap.trimEnd().endsWith("— FORMÜL KURS REHBERLİK SERVİSİ"));
 const mKat = ogrenciMesajMetni(o10.id, "katilmadi");

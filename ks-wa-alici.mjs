@@ -117,6 +117,9 @@ waGonder(ogr1.id);
 t("plan gönderimi öğrencinin KENDİ numarasını kullanır (o.tel)", window._sonWaUrl === urlOgr);
 t("plan gönderiminde window.open 1 kez", (window._waOpenSayisi || 0) === openOnceO2 + 1);
 /* yapildi → VELİ zinciri: veliTel yok → anneTel */
+/* WA-DURUM-FILTRE: yapildi sekmesinde ogr1 görünsün diye eski tip tamamlandi ders ekle (katılım alanı yok → Yapıldı). */
+const _waAliciYapDers = Object.assign({}, DB.dersler.find(l => l.ogrenciId === ogr1.id && l.durum === "planlandi"), { id: "wa-alici-yapildi-ders", durum: "tamamlandi" });
+DB.dersler.push(_waAliciYapDers);
 waTaslakSec("yapildi");
 t("yapildi taslağı → alıcı Veli", waAliciTipiOf() === "veli");
 ogr1.veliTel = "";
@@ -206,7 +209,7 @@ t("D25: durum cümlesi kaynaktan KALDIRILDI", !appKaynak.includes('satirDeger("p
 t("D25: üye satırı kaynaktan KALDIRILDI", !appKaynak.includes('"   👥 "'));
 /* D56: waAc kaynağı artık (waGunKaynak() || penceredeDersler()).filter(...) — iptal filtresi
    hem Tümü hem Bugün/Yarın dalında korunur. Regex yeni biçimi TIKIYLA doğrular (gevşetilmedi). */
-t("waAc iptal filtresi korunur", /\(waGunKaynak\(\) \|\| penceredeDersler\(\)\)\.filter\(function \(l\) \{ return l\.durum !== "iptal"; \}\)/.test(appKaynak));
+t("waAc durum filtresi waTaslakDersUygun ile (eski iptal dışarıda)", /function waListeHesapla\(\) \{\s*var liste = \(waGunKaynak\(\) \|\| penceredeDersler\(\)\)\.filter\(function \(l\) \{ return waTaslakDersUygun\(l, waAktifTaslak\); \}\)/.test(appKaynak) && /function waDersDurumu\(l\) \{[\s\S]*?if \(l\.durum === "iptal"\) return null;/.test(appKaynak));
 t("D25 numaralı başlık + saat aralığı korunur", appKaynak.includes('(i + 1) + ". " + D.ad + (ogrAd ? " (" + ogrAd + ")" : "")') && appKaynak.includes('kk.b + " - " + kk.e'));
 
 /* 11) localStorage: yeni key YOK, anne/baba tel değişmez */
@@ -264,9 +267,10 @@ waTaslakSec("yapildi");
 t("D65: ters yön — öğrenci teli VAR + veli teli BOŞ → plan etkin, yapildi disabled + 'Veli numarası eksik'", bEtkin && pB().includes("disabled") && pB().includes("Veli numarası eksik"));
 t("D65: waTaslakSec listeyi TEK kez yeniler (waTaslakTazele → tek waAliciListeTazele · tek innerHTML)", (appKaynak.match(/function waAliciListeTazele\(/g) || []).length === 1 && (appKaynak.split("function waTaslakTazele() {")[1] || "").split("\nfunction ")[0].split("waAliciListeTazele()").length === 2 && ((appKaynak.split("function waAliciListeTazele() {")[1] || "").split("\nfunction ")[0].match(/innerHTML/g) || []).length === 1);
 const waSatirSay = () => (reg.get("waIcerik").innerHTML.match(/data-wa-satir="/g) || []).length;
-const sOnce = waSatirSay();
-waTaslakSec("yapildi"); waTaslakSec("katilmadi");
-t("D65: taslak değişimi ÇİFT SATIR üretmez (satır sayısı sabit)", waSatirSay() === sOnce && sOnce >= 1, "önce=" + sOnce + " sonra=" + waSatirSay());
+const satirIdleri = () => (reg.get("waIcerik").innerHTML.match(/data-wa-satir="[^"]+"/g) || []);
+waTaslakSec("plan"); const idPlan = satirIdleri();
+waTaslakSec("yapildi"); const idYap = satirIdleri();
+t("D65: taslak değişimi ÇİFT SATIR üretmez (her öğrenci tek satır)", idPlan.length >= 1 && idYap.length >= 1 && idPlan.length === new Set(idPlan).size && idYap.length === new Set(idYap).size, "plan=" + idPlan.length + " yapildi=" + idYap.length);
 t("D65: waGonder çözücü yolu korunur (!a.varMi → toast; fallback yok)", /var a = waAliciBilgisi\(ogrenciId, waAliciTipi\)/.test(appKaynak) && appKaynak.includes("a.varMi") && appKaynak.includes("telefonu kayitli degil"));
 
 /* 12) D56-WA-GUN-FILTRE: Bugün/Yarın/Tümü alıcı filtresi + tarihli pill barı */
@@ -291,6 +295,7 @@ ui.filtre = "tum";
 const _barSablon = DB.dersler[0] || { id: "", dersId: "", saat: "1", ogrenciId: ogr1.id, ogrenciAd: ogr1.ad, durum: "planli" };
 const _barKlon = (id, tarih) => Object.assign(JSON.parse(JSON.stringify(_barSablon)), { id: id, tarih: tarih, durum: "planli" });
 DB.dersler = DB.dersler.concat([_barKlon("d56-bar-bugun-seed", bugunK), _barKlon("d56-bar-yarin-seed", yarinK)]);
+waTaslakSec("plan"); /* WA-DURUM-FILTRE: tarih pilleri aktif sekmeye bağlıdır */
 ui.waGun = "bugun";
 const barB = waGunBarHTML();
 /* burada bugun literal'ı artık bar'da olmayabilir (sale tarihli pill üretiliyorsa) —
