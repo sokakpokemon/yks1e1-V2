@@ -8771,6 +8771,28 @@ try {
     }
   });
 } catch (eWaBag) {}
+/* WA-NOT-SATIR: aktif Katılmadı sekmesinde öğrencinin dolu katilimNotu olan dersleri,
+   tarih + saat sırasına göre yeniden eskiye döner. En yeni not satırda gösterilir; diğerleri +N not olur. */
+function waOgrenciKatilimNotlari(ogrenciId, ad) {
+  if (waTaslakKodu(waAktifTaslak) !== "katilmadi") return [];
+  var kaynak = (typeof waGunKaynak === "function" ? waGunKaynak() : null) || penceredeDersler();
+  return kaynak.filter(function (l) {
+    if (!waTaslakDersUygun(l, "katilmadi")) return false;
+    if (dersOgrenciIds(l).indexOf(ogrenciId) === -1 && l.ogrenciAd !== ad) return false;
+    return katilimNotu(l).trim() !== "";
+  }).sort(function (a, b) {
+    var ta = String(a.tarih || "") + " " + String(a.saat || "");
+    var tb = String(b.tarih || "") + " " + String(b.saat || "");
+    if (ta === tb) return 0;
+    return ta < tb ? 1 : -1;
+  }).map(function (l) { return katilimNotu(l).trim(); });
+}
+function waSatirNotHTML(s) {
+  var notlar = waOgrenciKatilimNotlari(s.id, s.ad);
+  if (!notlar.length) return "";
+  var ek = notlar.length > 1 ? " +" + (notlar.length - 1) + " not" : "";
+  return '<span class="ml-2 inline-block max-w-[220px] truncate align-bottom text-[11px] font-semibold text-rose-500" data-katilim-notu="1" title="Katılım notu">Not: ' + esc(notlar[0]) + (ek ? esc(ek) : "") + "</span>";
+}
 /* D41-TELEFON: alıcı listesi satırı — TEK üretici (waAc bu satırı çağırır).
    telVar=false ise kişi TELEFONSUZ: satırda "Telefon kayıtlı değil" rozeti görünür ve
    Gönder butonu disabled olur (tarayıcı tıklamayı engeller) — yalnız O kişinin gönderimi
@@ -8781,7 +8803,7 @@ function waAliciSatirHTML(s, telVar, gonderildi) {
   var uyari = waAliciBilgisi(s.id, waAliciTipi).etiket + " numarası eksik";
   return '<div class="flex items-center gap-3 rounded-xl border border-slate-100 hover:border-green-200 px-3.5 py-2.5 transition-colors" data-wa-satir="' + s.id + '">' +
     avatar(s.ad, 0) +
-    '<div class="flex-1 min-w-0"><b class="text-[13px] text-slate-800 block truncate">' + esc(s.ad) + "</b>" +
+    '<div class="flex-1 min-w-0"><b class="text-[13px] text-slate-800 block truncate">' + esc(s.ad) + "</b>" + waSatirNotHTML(s) +
     '<span class="text-[11px] text-slate-400 font-semibold">' + s.n + " ders · " + esc(waTarihEtiket()) + "</span>" + waSonGonderimRozetHTML(s.id) +
     (telVar ? "" : '<span class="ml-2 text-[11px] font-bold text-rose-500">' + uyari + "</span>") +
     "</div>" +
@@ -8901,11 +8923,25 @@ function waGunBarHTML() {
   });
   return h;
 }
-/* D64-TASLAK: penceredeki taslak seçici — Ayarlar kartıyla AYNI depoyu kullanır. */
+/* WA-SEKME-KOLAYLIK: sekme ikonu (şekil) + renk + metin birlikte; renk körlüğü için şekil ayrıdır.
+   Ayarlar kartı WA_TASLAK_LISTE'yi aynen kullanır; sayaç yalnız bu çubukta eklenir. */
+var WA_SEKME_IKON = { plan: "•", yapildi: "✓", katilmadi: "×" };
+var WA_SEKME_RENK = {
+  plan: { aktif: "bg-green-500 text-white border-green-500", pasif: "text-slate-500 border-slate-200 hover:bg-slate-50", ikon: "text-green-600" },
+  yapildi: { aktif: "bg-emerald-600 text-white border-emerald-600", pasif: "text-slate-500 border-slate-200 hover:bg-slate-50", ikon: "text-emerald-600" },
+  katilmadi: { aktif: "bg-rose-500 text-white border-rose-500", pasif: "text-slate-500 border-slate-200 hover:bg-slate-50", ikon: "text-rose-500" }
+};
+/* D64-TASLAK: penceredeki taslak seçici — Ayarlar kartıyla AYNI depoyu kullanır.
+   WA-SEKME-SAYAC: her sekmenin sayısı aynı waListeHesapla(kod) kaynağından gelir (durum + tarih pili).
+   Sayı 0 ise gizlenir (boş durum mesajı zaten açıklar; "(0)" gösterilmez). */
 function waTaslakBarHTML() {
   return WA_TASLAK_LISTE.map(function (t) {
-    var aktif = t[0] === waAktifTaslak;
-    return "<button data-taslak=\"" + t[0] + "\" onclick='waTaslakSec(this.getAttribute(\"data-taslak\"))' class=\"rounded-full px-2.5 py-1 text-[11px] font-bold border transition-colors " + (aktif ? "bg-green-500 text-white border-green-500" : "text-slate-500 border-slate-200 hover:bg-slate-50") + "\">" + t[1] + "</button>";
+    var kod = t[0], aktif = kod === waAktifTaslak;
+    var sayi = waListeHesapla(kod).length;
+    var renk = WA_SEKME_RENK[kod] || WA_SEKME_RENK.plan;
+    var ikon = WA_SEKME_IKON[kod] || "•";
+    return '<button type="button" data-taslak="' + kod + '" data-taslak-ikon="' + kod + '" aria-pressed="' + (aktif ? "true" : "false") + '" onclick=\'waTaslakSec(this.getAttribute("data-taslak"))\' class="rounded-full px-2.5 py-1 text-[11px] font-bold border transition-colors ' + (aktif ? renk.aktif : renk.pasif) + '">' +
+      '<span class="wa-tab-ikon ' + (aktif ? "" : renk.ikon) + '" aria-hidden="true">' + ikon + '</span> ' + t[1] + (sayi > 0 ? " (" + sayi + ")" : "") + '</button>';
   }).join("");
 }
 function waTaslakSec(kod) {
@@ -8934,9 +8970,11 @@ function waTaslakTazele() {
   if (waAktifOgrenciId) waOnizle(waAktifOgrenciId); else waAliciPanelGuncelle();
 }
 function waGunSec(g) { ui.waGun = g; waAc(); }
-/* WA-DURUM-FILTRE: aktif sekmeye uygun derslerden öğrenci sayaç dizisi (waAc ve waTaslakTazele tek kaynak). */
-function waListeHesapla() {
-  var liste = (waGunKaynak() || penceredeDersler()).filter(function (l) { return waTaslakDersUygun(l, waAktifTaslak); });
+/* WA-DURUM-FILTRE: aktif sekmeye uygun derslerden öğrenci sayaç dizisi (waAc ve waTaslakTazele tek kaynak).
+   WA-SEKME-SAYAC: isteğe bağlı kod ile başka sekmenin listesi de aynı kaynaktan hesaplanır (yazma/side effect yok). */
+function waListeHesapla(kod) {
+  var seciliKod = waTaslakKodu(kod || waAktifTaslak);
+  var liste = (waGunKaynak() || penceredeDersler()).filter(function (l) { return waTaslakDersUygun(l, seciliKod); });
   var sayac = {};
   liste.forEach(function (l) {
     /* DONGU-27: grup dersinde sayaç yalnız ana öğrenciye giderdi; artık dersOgrenciIds(l)
@@ -8953,7 +8991,8 @@ function waListeHesapla() {
       sayac[k].n++;
     });
   });
-  return Object.keys(sayac).map(function (k) { return sayac[k]; }).sort(function (a, b) { return b.n - a.n; });
+  /* WA-SIRALAMA: ders sayısı çoktan aza; eşitlikte Türkçe ada göre (localeCompare 'tr'). */
+  return Object.keys(sayac).map(function (k) { return sayac[k]; }).sort(function (a, b) { return (b.n - a.n) || a.ad.localeCompare(b.ad, "tr"); });
 }
 /* ===== /D56-WA-GUN-FILTRE ===== */
 function waAc() {

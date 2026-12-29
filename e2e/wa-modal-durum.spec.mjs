@@ -42,7 +42,7 @@ async function modalKur(page) {
       ders("wa-e2e-plan-carsamba", "wa-o1", "mat", carsamba, "planlandi"),
       ders("wa-e2e-yap-ayse", "wa-o2", "fiz", sali, "tamamlandi", "yapildi"),
       ders("wa-e2e-eski-tam-kemal", "wa-o4", "tur", pazartesi, "tamamlandi"),
-      ders("wa-e2e-gel-mehmet", "wa-o3", "kim", sali, "iptal", "katilmadi"),
+      Object.assign(ders("wa-e2e-gel-mehmet", "wa-o3", "kim", sali, "iptal", "katilmadi"), { katilimNotu: "hastaydı" }),
       ders("wa-e2e-eski-iptal-zeynep", "wa-o5", "biy", pazartesi, "iptal"),
     ];
     DB.istekler = []; DB.odevler = []; DB.denemeler = [];
@@ -67,6 +67,19 @@ test.describe("WhatsApp modalı durum filtreleri", () => {
     await expect(satir(page, "wa-o4")).toHaveCount(0);
     await expect(satir(page, "wa-o5")).toHaveCount(0);
     await expect(page.locator('#waTaslakBar button[data-taslak="plan"]')).toHaveClass(/bg-green-500/);
+    /* Sayaç, ikon ve aria-pressed: metin/veri/ikon üzerinden doğrulanır. */
+    const planBtn = page.locator('#waTaslakBar button[data-taslak="plan"]');
+    const yapBtn = page.locator('#waTaslakBar button[data-taslak="yapildi"]');
+    const gelBtn = page.locator('#waTaslakBar button[data-taslak="katilmadi"]');
+    await expect(planBtn).toContainText("Birebir Ders Planı (2)");
+    await expect(yapBtn).toContainText("Birebir Ders Yapıldı (2)");
+    await expect(gelBtn).toContainText("Birebir Derse Katılmadı (1)");
+    await expect(planBtn).toContainText("•");
+    await expect(yapBtn).toContainText("✓");
+    await expect(gelBtn).toContainText("×");
+    await expect(planBtn).toHaveAttribute("aria-pressed", "true");
+    await expect(yapBtn).toHaveAttribute("aria-pressed", "false");
+    await expect(gelBtn).toHaveAttribute("aria-pressed", "false");
   });
 
   test("(b) Yapıldı sekmesi yalnız yapildi + eski tamamlandi dersleri olanları gösterir", async ({ page }) => {
@@ -78,6 +91,8 @@ test.describe("WhatsApp modalı durum filtreleri", () => {
     await expect(satir(page, "wa-o3")).toHaveCount(0);
     await expect(satir(page, "wa-o5")).toHaveCount(0);
     await expect(satir(page, "wa-o4")).toContainText("1 ders");
+    await expect(page.locator('#waTaslakBar button[data-taslak="yapildi"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('#waTaslakBar button[data-taslak="plan"]')).toHaveAttribute("aria-pressed", "false");
   });
 
   test("(c) Katılmadı sekmesi yalnız katilmadi dersleri olanları gösterir; eski iptal görünmez", async ({ page }) => {
@@ -90,6 +105,10 @@ test.describe("WhatsApp modalı durum filtreleri", () => {
     await expect(satir(page, "wa-o4")).toHaveCount(0);
     await expect(satir(page, "wa-o5")).toHaveCount(0);
     await expect(page.locator("#waIcerik")).not.toContainText("Zeynep Eski İptal");
+    await expect(page.locator('#waTaslakBar button[data-taslak="katilmadi"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('#waTaslakBar button[data-taslak="katilmadi"]')).toContainText("Birebir Derse Katılmadı (1)");
+    /* Katılmadı satırında katılım notu görünür. */
+    await expect(satir(page, "wa-o3")).toContainText("Not: hastaydı");
   });
 
   test("(d) Tarih pili + sekme AND: Salı + Yapıldı; satır etiketi gün etiketi", async ({ page }) => {
@@ -116,6 +135,8 @@ test.describe("WhatsApp modalı durum filtreleri", () => {
     await expect(page.locator("#waIcerik")).toContainText("bilgilendirilecek ders yok");
     await expect(page.locator("#waIcerik")).toContainText("Birebir Ders Yapıldı");
     await expect(page.locator("#waIcerik")).toContainText(g.carsambaEtiket);
+    /* Sayaç 0 ise gösterilmez; boş sekmede "(0)" yok. */
+    await expect(page.locator('#waTaslakBar button[data-taslak="yapildi"]')).not.toContainText("(");
   });
 
   test("(f) Sekme değişimi: listede kalan öğrencide seçim korunur, olmayanda temizlenir", async ({ page }) => {
@@ -129,6 +150,7 @@ test.describe("WhatsApp modalı durum filtreleri", () => {
     await page.locator('#waTaslakBar button[data-taslak="yapildi"]').click();
     expect(await page.evaluate(() => waAktifOgrenciId)).toBe("wa-o2");
     await expect(page.locator("#waOnizlemeMetin")).toContainText("birebir dersi yapıldı");
+    await expect(page.locator('#waTaslakBar button[data-taslak="yapildi"]')).toHaveAttribute("aria-pressed", "true");
     /* Katılmadı'da Ayşe yok → seçim temizlenir, başlangıç mesajı döner. */
     await page.locator('#waTaslakBar button[data-taslak="katilmadi"]').click();
     expect(await page.evaluate(() => waAktifOgrenciId)).toBe(null);

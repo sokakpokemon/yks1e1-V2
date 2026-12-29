@@ -209,7 +209,7 @@ t("D25: durum cümlesi kaynaktan KALDIRILDI", !appKaynak.includes('satirDeger("p
 t("D25: üye satırı kaynaktan KALDIRILDI", !appKaynak.includes('"   👥 "'));
 /* D56: waAc kaynağı artık (waGunKaynak() || penceredeDersler()).filter(...) — iptal filtresi
    hem Tümü hem Bugün/Yarın dalında korunur. Regex yeni biçimi TIKIYLA doğrular (gevşetilmedi). */
-t("waAc durum filtresi waTaslakDersUygun ile (eski iptal dışarıda)", /function waListeHesapla\(\) \{\s*var liste = \(waGunKaynak\(\) \|\| penceredeDersler\(\)\)\.filter\(function \(l\) \{ return waTaslakDersUygun\(l, waAktifTaslak\); \}\)/.test(appKaynak) && /function waDersDurumu\(l\) \{[\s\S]*?if \(l\.durum === "iptal"\) return null;/.test(appKaynak));
+t("waAc durum filtresi waTaslakDersUygun ile (eski iptal dışarıda)", /function waListeHesapla\(kod\) \{[\s\S]*?var seciliKod = waTaslakKodu\(kod \|\| waAktifTaslak\);\s*var liste = \(waGunKaynak\(\) \|\| penceredeDersler\(\)\)\.filter\(function \(l\) \{ return waTaslakDersUygun\(l, seciliKod\); \}\)/.test(appKaynak) && /function waDersDurumu\(l\) \{[\s\S]*?if \(l\.durum === "iptal"\) return null;/.test(appKaynak));
 t("D25 numaralı başlık + saat aralığı korunur", appKaynak.includes('(i + 1) + ". " + D.ad + (ogrAd ? " (" + ogrAd + ")" : "")') && appKaynak.includes('kk.b + " - " + kk.e'));
 
 /* 11) localStorage: yeni key YOK, anne/baba tel değişmez */

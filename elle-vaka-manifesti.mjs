@@ -92,5 +92,5 @@ export const elleManifest = {
   "ks-rp-ders-filtre.mjs": 27,
   "ks-depolama-kalkani.mjs": 22,
   "ks-analiz-genisletme.mjs": 25,
-  "ks-wa-durum-filtre.mjs": 53
+  "ks-wa-durum-filtre.mjs": 66
 };

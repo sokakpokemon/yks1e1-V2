@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır (catch-only dahil, kosan=beklenen manifest) */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 53) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-wa-durum-filtre.mjs kosan=" + __kosan + " beklenen=53"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-wa-durum-filtre.mjs:" + __kosan + ":53"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 66) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-wa-durum-filtre.mjs kosan=" + __kosan + " beklenen=66"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-wa-durum-filtre.mjs:" + __kosan + ":66"); } });
 /* ks-wa-durum-filtre.mjs — WA-DURUM-FILTRE: waModal üç taslak sekmesi öğrenci listesini,
    tarih pillerini ve mesaj ders listesini duruma göre filtreler.
    Kapsam:
@@ -51,13 +51,13 @@ const t = (name, cond, extra) => { __kosan++; console.log((cond ? "  ✓" : "  �
 const scripts = [appKaynak, ...[...html.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1])].join("\n;\n");
 let P;
 try {
-  P = new Function(scripts + "\n  return { DB, ui, waAc, waOnizle, waTaslakSec, waTaslakAdi, ogrenciMesajMetni, waDersDurumu, waTaslakDersUygun, waGunKaynak, waGunListe, waTarihEtiket, waGunFiltreEtiket, waGunEtiket, waListeHesapla, pencereAdi, addDaysKey, waAktifIdOf: () => waAktifOgrenciId, waAktifTaslakOf: () => waAktifTaslak };")();
+  P = new Function(scripts + "\n  return { DB, ui, waAc, waOnizle, waTaslakSec, waTaslakAdi, waTaslakBarHTML, ogrenciMesajMetni, waDersDurumu, waTaslakDersUygun, waGunKaynak, waGunListe, waTarihEtiket, waGunFiltreEtiket, waGunEtiket, waListeHesapla, pencereAdi, addDaysKey, waAktifIdOf: () => waAktifOgrenciId, waAktifTaslakOf: () => waAktifTaslak };")();
   t("boot hatasız", true);
 } catch (e) {
   console.error(e.stack ? e.stack.split("\n").slice(0, 6).join("\n") : e);
   throw e;
 }
-const { DB, ui, waAc, waOnizle, waTaslakSec, waTaslakAdi, ogrenciMesajMetni, waDersDurumu, waTaslakDersUygun, waGunKaynak, waGunListe, waTarihEtiket, waGunFiltreEtiket, waGunEtiket, waListeHesapla, pencereAdi, addDaysKey, waAktifIdOf, waAktifTaslakOf } = P;
+const { DB, ui, waAc, waOnizle, waTaslakSec, waTaslakAdi, waTaslakBarHTML, ogrenciMesajMetni, waDersDurumu, waTaslakDersUygun, waGunKaynak, waGunListe, waTarihEtiket, waGunFiltreEtiket, waGunEtiket, waListeHesapla, pencereAdi, addDaysKey, waAktifIdOf, waAktifTaslakOf } = P;
 
 const Pzt = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + 7); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); })();
 const Sali = addDaysKey(Pzt, 1);
@@ -85,7 +85,12 @@ ders("fd-zeynep-eski-tam", zeynep, "tur", Pzt, "tamamlandi");
 ders("fd-zeynep-eski-iptal", zeynep, "biy", Pzt, "iptal");
 ders("fd-emir-yap", emir, "fiz", Pzt, "tamamlandi", "yapildi");
 ders("fd-emir-yap-2", emir, "fiz", Persembe, "tamamlandi", "yapildi");
-ders("fd-emir-gel", emir, "kim", Pzt, "iptal", "katilmadi");
+DB.dersler.find(l => l.id === "fd-emir-gel");
+const _fdEmirGel1 = ders("fd-emir-gel", emir, "kim", Pzt, "iptal", "katilmadi");
+_fdEmirGel1.katilimNotu = "hastaydı";
+const _fdEmirGel2 = ders("fd-emir-gel-2", emir, "kim", Pzt, "iptal", "katilmadi");
+_fdEmirGel2.saat = "16:20";
+_fdEmirGel2.katilimNotu = "evde değildi";
 
 /* 1) waDersDurumu eşlemesi */
 console.log("1) waDersDurumu eşlemesi:");
@@ -187,8 +192,50 @@ waAc();
 t("Tümü başlığı açık etiketlenir", waGunFiltreEtiket() === " · Tümü" && alt().includes(" · Tümü · "), alt());
 t("Tümü'nde satır etiketi ana penceredir", waTarihEtiket() === pencereAdi());
 
-/* 7) Kaynak kanıtları + süit kaydı */
-console.log("7) Kaynak ve kayıt:");
+/* 7) İkinci tur: sayaç, ikon, aria-pressed, not, tie-break */
+console.log("7) Sayaç, ikon, aria-pressed, not, tie-break:");
+ui.waGun = "tumu";
+waAc();
+const barH = waTaslakBarHTML();
+const btnParca = (h, kod) => (h.split('data-taslak="' + kod + '"')[1] || "").split("</button>")[0];
+t("Sekme sayacı: Planı (1)", btnParca(barH, "plan").includes("Birebir Ders Planı (1)"), btnParca(barH, "plan"));
+t("Sekme sayacı: Yapıldı (3)", btnParca(barH, "yapildi").includes("Birebir Ders Yapıldı (3)"), btnParca(barH, "yapildi"));
+t("Sekme sayacı: Katılmadı (1)", btnParca(barH, "katilmadi").includes("Birebir Derse Katılmadı (1)"), btnParca(barH, "katilmadi"));
+t("Sekme ikonları: Planı • / Yapıldı ✓ / Katılmadı ×", btnParca(barH, "plan").includes(">•</span>") && btnParca(barH, "yapildi").includes(">✓</span>") && btnParca(barH, "katilmadi").includes(">×</span>"));
+waTaslakSec("yapildi");
+const barH2 = waTaslakBarHTML();
+t("aria-pressed yalnız aktif sekmede true", btnParca(barH2, "yapildi").includes('aria-pressed="true"') && btnParca(barH2, "plan").includes('aria-pressed="false"') && btnParca(barH2, "katilmadi").includes('aria-pressed="false"'));
+ui.waGun = Sali;
+const barSali = waTaslakBarHTML();
+t("Sayaç tarih piliyle kesişir: Salı Planı (1)", btnParca(barSali, "plan").includes("Birebir Ders Planı (1)"), btnParca(barSali, "plan"));
+t("Sayaç 0 ise sayı yok: Salı Yapıldı ve Katılmadı sayacı gizli", !/\s\(\d+\)/.test(btnParca(barSali, "yapildi")) && !/\s\(\d+\)/.test(btnParca(barSali, "katilmadi")), btnParca(barSali, "yapildi") + " | " + btnParca(barSali, "katilmadi"));
+t("WA_TASLAK_LISTE ortak etiketsiz kaldı (Ayarlar kartı etkilenmez)", appKaynak.includes('["plan", "Birebir Ders Planı"]') && appKaynak.includes('["yapildi", "Birebir Ders Yapıldı"]') && appKaynak.includes('["katilmadi", "Birebir Derse Katılmadı"]'));
+ui.waGun = "tumu";
+waTaslakSec("katilmadi");
+waAc();
+const emirSatir = () => (icerik().split('data-wa-satir="' + emir.id + '"')[1] || "").split('data-wa-satir="')[0];
+t("Katılmadı satırında en yeni not görünür", emirSatir().includes("Not: evde değildi"), emirSatir());
+t("Eski not yerine +N not ipucu verilir", emirSatir().includes("+1 not") && !emirSatir().includes("hastaydı"), emirSatir());
+const _fdNotYok = ders("fd-zeynep-gel-notsuz", zeynep, "kim", Pzt, "iptal", "katilmadi");
+waAc();
+const zeynepSatir = () => (icerik().split('data-wa-satir="' + zeynep.id + '"')[1] || "").split('data-wa-satir="')[0];
+t("Notu olmayan Katılmadı satırında not alanı yok", zeynepSatir().length > 0 && !zeynepSatir().includes("data-katilim-notu") && !zeynepSatir().includes("Not:"), zeynepSatir());
+DB.dersler = DB.dersler.filter(l => l.id !== "fd-zeynep-gel-notsuz");
+waTaslakSec("yapildi");
+t("Katılım notu yalnız Katılmadı sekmesinde görünür", !emirSatir().includes("data-katilim-notu") && !emirSatir().includes("Not:"));
+const oZul = { id: "fd-o-zul", ad: "Züleyha Test", sinif: "12-A", tel: "", veliTel: "", anneTel: "", babaTel: "", numara: "901" };
+const oAhm = { id: "fd-o-ahm", ad: "Ahmet Test", sinif: "12-A", tel: "", veliTel: "", anneTel: "", babaTel: "", numara: "902" };
+DB.ogrenciler.push(oZul, oAhm);
+const _fdTieZ = ders("fd-tie-zul", oZul, "mat", Pzt, "planlandi");
+const _fdTieA = ders("fd-tie-ahm", oAhm, "mat", Pzt, "planlandi");
+const planDizi = waListeHesapla("plan");
+const iA = planDizi.findIndex(s => s.id === "fd-o-ahm"), iZ = planDizi.findIndex(s => s.id === "fd-o-zul");
+t("Eşit ders sayısında Türkçe ada göre ikincil sıralama", iA >= 0 && iZ >= 0 && iA < iZ, iA + " / " + iZ);
+DB.dersler = DB.dersler.filter(l => l.id !== "fd-tie-zul" && l.id !== "fd-tie-ahm");
+DB.ogrenciler = DB.ogrenciler.filter(o => o.id !== "fd-o-zul" && o.id !== "fd-o-ahm");
+
+/* 8) Kaynak kanıtları + süit kaydı */
+console.log("8) Kaynak ve kayıt:");
 t("WA-DURUM-FILTRE işareti app.js'te ve waListeHesapla tek tanım", appKaynak.includes("WA-DURUM-FILTRE") && (appKaynak.match(/function waListeHesapla\(/g) || []).length === 1);
 t("waGunKaynak eski iptali waDersDurumu ile eler", /function waGunKaynak\(\) \{[\s\S]*?waDersDurumu\(l\) !== null && l\.tarih === g/.test(appKaynak));
 t("waGunListe aktif sekmeye bağlı (waTaslakDersUygun)", /function waGunListe\(\) \{[\s\S]*?waTaslakDersUygun\(l, waAktifTaslak\)/.test(appKaynak));
