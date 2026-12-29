@@ -187,8 +187,20 @@ test.describe("haftalık görünüm gün filtresi", () => {
   });
 
   test("telefonda gün pilleri ve kısayollar tek satırda yatay kaydırılır", async ({ page }) => {
-    await page.goto("/index.html");
+    /* Görünüm sayfa yüklenmeden önce telefon genişliğine alınır: ölçüm, yükleme sonrası
+       ikinci bir yerleşim değişimine (resize) denk gelmez. */
     await page.setViewportSize({ width: 412, height: 915 });
+    await page.goto("/index.html");
+    const pillerKabi = page.locator("[data-gun-pilleri]");
+    await expect(pillerKabi).toBeVisible();
+    await expect(page.locator("[data-gun-kisayol]")).toBeVisible();
+    await expect(page.locator("[data-gun-pil]")).toHaveCount(7);
+    /* Ölçüm öncesi yerleşimin oturmasını bekle: stiller uygulanmış, fontlar yüklenmiş,
+       iki kare çizilmiş olmalı. Aksi halde genişlik/taşma ölçümü geçici değer okur. */
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    });
 
     const stil = await page.evaluate(() => {
       const oku = (sel) => {
@@ -202,12 +214,14 @@ test.describe("haftalık görünüm gün filtresi", () => {
     expect(stil.piller).toEqual({ wrap: "nowrap", overflowX: "auto" });
     expect(stil.kisayol).toEqual({ wrap: "nowrap", overflowX: "auto" });
 
-    /* Tüm gün pilleri aynı satırda (y farkı yok) ve satır yatayda taşar (kaydırılır). */
-    const yDegerleri = await page.locator("[data-gun-pil]").evaluateAll((dugumler) =>
-      dugumler.map((d) => d.getBoundingClientRect().top)
-    );
-    expect(Math.max(...yDegerleri) - Math.min(...yDegerleri)).toBeLessThanOrEqual(8);
-    const tasma = await page.locator("[data-gun-pilleri]").evaluate((k) => k.scrollWidth > k.clientWidth);
-    expect(tasma).toBe(true);
+    /* Tüm gün pilleri aynı satırda (y farkı yok) ve satır yatayda taşar (kaydırılır).
+       Sayısal ölçümler poll ile okunur: yerleşim gecikirse kısa bekleme sonrası tekrar ölçülür,
+       eşik ve doğrulanan davranış aynen korunur. */
+    const yFarki = () => page.locator("[data-gun-pil]").evaluateAll((dugumler) => {
+      const y = dugumler.map((d) => d.getBoundingClientRect().top);
+      return Math.max(...y) - Math.min(...y);
+    });
+    await expect.poll(yFarki).toBeLessThanOrEqual(8);
+    await expect.poll(() => pillerKabi.evaluate((k) => k.scrollWidth > k.clientWidth)).toBe(true);
   });
 });

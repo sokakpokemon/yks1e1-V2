@@ -9,9 +9,11 @@
         marker adı == süit · kosan == beklenen == manifest[süit] · ✓ satır sayısı == manifest[süit].
      4) Sonuçlar deterministik sırada basılır; en az bir koşum düşerse exit 1.
    Kullanım:
-     npm run tarih-matrisi
+     npm run tarih-matrisi                  (tam matris: 5 sabit tarih)
      node scripts/tarih-matrisi.mjs            (varsayılan 4 işçi)
+     node scripts/tarih-matrisi.mjs --hizli    (hızlı: Pazar + ay/yıl sonu = 2 tarih; ana CI)
      node scripts/tarih-matrisi.mjs --isci=2   (1..8 işçi)
+   --hizli ile --isci birlikte kullanılabilir. Argümansız çağrı tam matristir (nightly + yerel).
    Kaynak dosyalara yazmaz; yalnız okur ve süreç koşturur. */
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -30,6 +32,19 @@ const MATRIS = [
   { etiket: "Yıl başı (Cuma)", iso: "2027-01-01T12:00:00.000Z" },
   { etiket: "Artık gün (29 Şubat, Salı)", iso: "2028-02-29T12:00:00.000Z" },
 ];
+
+/* Hızlı sürüm (--hizli): yalnız iki kritik tarih. Tam matris nightly ve yerel çağrıda koşar;
+   hızlı + nightly birleşimi 5 tarihin tamamını kapsar. */
+const HIZLI_ISO = [
+  "2026-12-06T12:00:00.000Z", /* Pazar */
+  "2026-12-31T12:00:00.000Z", /* Ay sonu + Yıl sonu */
+];
+const HIZLI = process.argv.includes("--hizli");
+const MATRIS_SECILEN = HIZLI ? MATRIS.filter((t) => HIZLI_ISO.includes(t.iso)) : MATRIS;
+if (HIZLI && MATRIS_SECILEN.length !== HIZLI_ISO.length) {
+  console.error("TARIH MATRISI KIRMIZI: --hizli tarih listesi MATRIS ile uyuşmuyor.");
+  process.exit(1);
+}
 
 const isciArg = process.argv.find((a) => a.startsWith("--isci="));
 const ISCI_SAYISI = isciArg ? Number(isciArg.slice("--isci=".length)) : 4;
@@ -75,7 +90,7 @@ const kontrolKodu = [
   "console.log('SABIT:' + d.toISOString());",
 ].join(" ");
 let hepsiOk = true;
-for (const tarih of MATRIS) {
+for (const tarih of MATRIS_SECILEN) {
   const r = await kosNode(["--import", PRELOAD_URL, "-e", kontrolKodu], { TZ: "UTC", SABIT_TARIH: tarih.iso }, 15000);
   if (r.status !== 0 || r.cikti.trim() !== "SABIT:" + tarih.iso) {
     console.error(`TARIH MATRISI KIRMIZI: kontrol koşumu başarısız (${tarih.iso}, exit ${r.status}) ${r.cikti.trim()}`);
@@ -87,7 +102,7 @@ if (!hepsiOk) process.exit(1);
 /* 2) Matris: kayıtlı süitler × sabit tarihler */
 const suitler = Object.keys(manifest);
 const isler = [];
-for (const tarih of MATRIS) for (const suit of suitler) isler.push({ tarih, suit });
+for (const tarih of MATRIS_SECILEN) for (const suit of suitler) isler.push({ tarih, suit });
 const sonuclar = new Array(isler.length);
 let sirada = 0;
 
@@ -123,7 +138,7 @@ await Promise.all(Array.from({ length: ISCI_SAYISI }, () => isci()));
 const toplamAssertion = suitler.reduce((a, s) => a + manifest[s], 0);
 let toplamKosum = 0, gecenKosum = 0, gecenAssertion = 0;
 const dusenler = [];
-for (const tarih of MATRIS) {
+for (const tarih of MATRIS_SECILEN) {
   const gunSonuc = sonuclar.filter((x) => x.tarih === tarih);
   const gecen = gunSonuc.filter((x) => x.ok);
   const gunAssertion = gunSonuc.reduce((a, x) => a + x.okSatir, 0);
@@ -141,7 +156,7 @@ for (const tarih of MATRIS) {
 
 console.log("");
 if (dusenler.length === 0) {
-  console.log(`TARIH MATRISI YEŞİL: ${suitler.length} süit × ${MATRIS.length} sabit tarih = ${toplamKosum} koşum · ${gecenAssertion} assertion · BİREBİR ✓`);
+  console.log(`TARIH MATRISI YEŞİL${HIZLI ? " (hızlı)" : ""}: ${suitler.length} süit × ${MATRIS_SECILEN.length} sabit tarih = ${toplamKosum} koşum · ${gecenAssertion} assertion · BİREBİR ✓`);
   process.exit(0);
 } else {
   console.log("DÜŞEN KOŞUMLAR:\n  - " + dusenler.join("\n  - "));

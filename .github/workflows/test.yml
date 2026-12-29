@@ -26,8 +26,8 @@ jobs:
       - name: Statik tamlık kontrolü
         run: node statik-eksiksizlik.mjs --paralel
 
-      - name: Tarih matrisi kontrolü
-        run: npm run tarih-matrisi
+      - name: Tarih matrisi kontrolü (hızlı: 2 tarih)
+        run: node scripts/tarih-matrisi.mjs --hizli
 
       - name: Tarayıcı kurulumu (E2E)
         run: npx playwright install --with-deps chromium
