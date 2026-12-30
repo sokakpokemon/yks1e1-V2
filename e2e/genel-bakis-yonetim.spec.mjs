@@ -48,6 +48,16 @@ test.describe("Yönetim Genel Bakış şeridi", () => {
     await expect(page.locator("#donemYonetimiKart")).toBeVisible();
     await expect(page.locator('[data-ayar-grup="veri-yonetimi"]')).toContainText("Veri Yönetimi");
     await expect(page.locator('[data-ayar-grup="program-tanimlama"]')).toContainText("Program Tanımlama");
+    /* WhatsApp Mesaj Taslakları kartı Veri Yönetimi başlığından sonra, Program Tanımlama başlığından önce */
+    await expect(page.locator("#waSablonKart")).toBeVisible();
+    const waGrupSirada = await page.evaluate(() => {
+      const vy = document.querySelector('[data-ayar-grup="veri-yonetimi"]');
+      const pt = document.querySelector('[data-ayar-grup="program-tanimlama"]');
+      const wa = document.getElementById("waSablonKart");
+      const sonra = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      return sonra(vy, wa) && sonra(wa, pt);
+    });
+    expect(waGrupSirada).toBe(true);
     /* Mevcut accordion davranışı bozulmadı */
     const bar = page.locator("#ayar-excel-csvBar");
     await expect(bar).toHaveAttribute("aria-expanded", "false");

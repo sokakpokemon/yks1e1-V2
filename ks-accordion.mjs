@@ -63,7 +63,7 @@ t("Arşiv Güvenliği · Arşiv Durumu · Dönem Yönetimi katlanmaz (açık kal
 const iVY = ayar.indexOf('data-ayar-grup="veri-yonetimi"');
 const iPT = ayar.indexOf('data-ayar-grup="program-tanimlama"');
 t("Ayarlar gruplama başlıkları: Veri Yönetimi + Program Tanımlama (görsel ayırıcı)", iVY >= 0 && iPT >= 0 && iVY < iPT && ayar.includes(">Veri Yönetimi</h3>") && ayar.includes(">Program Tanımlama</h3>"));
-t("Veri Yönetimi grubu 7 kartı kapsar (Excel/CSV · Aylık Excel · Çakışma · Dış Liste · Arşiv Güvenliği · Arşiv Durumu · Bakım)", ["Excel / CSV Veri Yönetimi", "Aylık Excel Raporu", "Öğrenci Saat Çakışma Raporu", "Dış Liste Yükle", "Arşiv Güvenliği", "Arşiv Durumu", "Bakım"].every((b) => { const i = ayar.indexOf(b); return i > iVY && i < iPT; }));
+t("Veri Yönetimi grubu 8 kartı kapsar (WhatsApp Mesaj Taslakları · Arşiv Güvenliği · Arşiv Durumu · Bakım · Excel/CSV · Aylık Excel · Çakışma · Dış Liste)", ["WhatsApp Mesaj Taslakları", "Excel / CSV Veri Yönetimi", "Aylık Excel Raporu", "Öğrenci Saat Çakışma Raporu", "Dış Liste Yükle", "Arşiv Güvenliği", "Arşiv Durumu", "Bakım"].every((b) => { const i = ayar.indexOf(b); return i > iVY && i < iPT; }));
 t("Program Tanımlama grubu Dönem Yönetimi kartını (Programı Kopyala dahil) kapsar", ayar.indexOf('id="donemYonetimiKart"') > iPT && ayar.indexOf("sablon-kopyala-btn") > iPT);
 
 console.log("3) katlaHTML yardımcısı:");

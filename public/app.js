@@ -4768,7 +4768,7 @@ function waSablonKartHTML() {
     ikon: "fa-brands fa-whatsapp",
     ikonSinif: "w-11 h-11 rounded-2xl bg-green-100 text-green-600 flex items-center justify-center text-lg shrink-0",
     acik: false,
-    sinif: "self-start rounded-2xl border border-slate-100 p-5 mb-4",
+    sinif: "lg:col-span-1 self-start rounded-2xl border border-slate-100 p-5",
     barSinif: "w-full flex items-center justify-between gap-3 text-left rounded-xl -mx-1 px-1 py-0.5 hover:bg-slate-50 transition-colors",
     icerik: '<p class="text-[12px] text-slate-500 mt-3 leading-relaxed">Tüm taslaklar TEK merkezde tutulur: burada yaptığınız değişiklik WhatsApp Bilgilendirmesi penceresine anında yansır. Ders listesi koddan otomatik üretilir. <b>Yer tutucular:</b> {ogrenciAdi}, {pencereAdi}, {dersSayisi} — bilinmeyen yer tutucular olduğu gibi kalır. Bir alanı <b>boş bırakırsanız varsayılan metin</b> kullanılır.</p>' +
     '<div class="flex flex-wrap gap-2 mt-3">' + secim + '</div>' +
@@ -5316,9 +5316,9 @@ function ayarTab() {
         "</div>" +
         '<p class="text-[11px] text-slate-400 mt-3"><i class="fa-solid fa-shield-halved mr-1"></i>Sıfırlamadan önce mutlaka yedek alın.</p>'
     }) + csvYonetimKartHTML() + cakismaRaporuHTML() + /* D63-CAKISMA-RAPORU: CSV kartının HEMEN SONRASI */ aylikExcelKartHTML() + /* AYLIK-EXCEL-RAPORU: aynı kart zinciri, CSV/çakışma kartlarının hemen yanında */ '<div id="disListeKok" class="lg:col-span-3">' + disListeBolumHTML() + "</div>" + /* D61-DIS-LISTE: csvYonetimKartHTML DIŞINDA (o kart ayrı assert edilir) */ '<div id="mukerrerKok" class="lg:col-span-3">' + mukerrerBolumHTML() + "</div>" + /* OGR-MUKERRER: mükerrer temizliği aynı Dış Liste kartının hemen altında */
+    waSablonKartHTML() + /* WHATSAPP-GRUP: WhatsApp Mesaj Taslakları, Veri Yönetimi grubunun son kartı */
     '<div class="lg:col-span-3 flex items-center gap-2 mt-2" data-ayar-grup="program-tanimlama"><h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 whitespace-nowrap"><i class="fa-solid fa-layer-group mr-1.5 text-teal-400"></i>Program Tanımlama</h3><div class="h-px flex-1 bg-slate-100"></div></div>' +
-    donemYonetimiKartHTML() +
-    waSablonKartHTML() + /* WhatsApp Mesaj Taslakları: gruplama listesinde yer almadığı için tek başına kalır */ "</div>";
+    donemYonetimiKartHTML() + "</div>";
 }
 
 /* ================================================================
