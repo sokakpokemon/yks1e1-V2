@@ -110,8 +110,8 @@ t("odWaModal Escape ile kapanır (MODAL_IDLERI + dal)",
   /MODAL_IDLERI = \[[^\]]*"odWaModal"/.test(appSrc) && /id === "odWaModal"\) \{[\s\S]*?__odWaKapat/.test(appSrc));
 
 /* ---- 5) Özel Rapor ---- */
-t("Rapor Merkezi'nde 'Özel Rapor Oluştur' sekmesi",
-  /k: "ozel", ad: "Özel Rapor Oluştur"/.test(appSrc) && /\["liste", "devamsizlik", "numara", "ozel"\]/.test(appSrc));
+t("Rapor Merkezi'nde 'Özel Rapor Oluştur' ve 'Eksik Veli Numarası' sekmeleri",
+  /k: "ozel", ad: "Özel Rapor Oluştur"/.test(appSrc) && /k: "numara", ad: "Eksik Veli Numarası"/.test(appSrc) && /\["liste", "devamsizlik", "numara", "ozel"\]/.test(appSrc));
 t("Özel Rapor: dört veri türü seçilebilir (Birebir/Ödev/Sınav/Görüşme)",
   ["Birebir Dersler", "Ödevler / Kitap Kontrolü", "Sınav Yoklaması", "Görüşmeler"].every(s => appSrc.includes(s)));
 t("Özel Rapor: tarih aralığı + seçilen türler tek CSV'de birleşir",

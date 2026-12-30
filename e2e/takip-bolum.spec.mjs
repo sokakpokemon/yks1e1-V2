@@ -80,6 +80,7 @@ test.describe("Takip bölüm başlığı", () => {
     await expect(page.locator("#takipIcerik")).toBeVisible();
     await expect(page.locator("#takip-raporlar")).toHaveClass(/aktif/);
     await expect(page.locator("#rpKok")).toBeVisible();
+    await expect(page.locator("#rpKok button[aria-pressed='true']")).toContainText("Eksik Veli Numarası");
   });
 
   test("Genel Bakış → Geciken ödev: çubuk + içerik otomatik açılır, Ödevler sekmesi aktif olur", async ({ page }) => {

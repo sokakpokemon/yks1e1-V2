@@ -113,7 +113,7 @@ t("öğrenci sayacı → Öğrenci · öğretmen sayacı → Öğretmen Tanımla
 t("sınıf sayacı → Sınıf paneli (sinifSec + program ızgarası)", s4 === "sinif" && hSinif.includes('id="sinifSec"') && hSinif.includes("Sınıf Toplu Ders Programı") && !hSinif.includes('id="o-ad"'), String(s4));
 t("dönem rozeti → Ayarlar (Dönem Yönetimi kartı render edilir)", s3 === "ayar" && (ids.yonetimBolum ? ids.yonetimBolum.innerHTML.includes('id="donemYonetimiKart"') : false) === true);
 api.genelBakisGit("eksik-numara");
-t("eksik veli → Rapor Merkezi › Eksik Numaralar (RP.bolum=numara + gosterAlt('raporlar'))", global.window.__rpDurum.bolum === "numara" && gosterCagri.includes("raporlar"));
+t("eksik veli → Rapor Merkezi › Eksik Veli Numarası (RP.bolum=numara + gosterAlt('raporlar'))", global.window.__rpDurum.bolum === "numara" && gosterCagri.includes("raporlar") && /k: "numara", ad: "Eksik Veli Numarası"/.test(appKaynak) && !appKaynak.includes("Eksik Numaralar"));
 api.genelBakisGit("odevler");
 t("geciken ödev → Ödevler alt sekmesi (gosterAlt('odevler'))", gosterCagri.includes("odevler"));
 api.genelBakisGit("arsiv");

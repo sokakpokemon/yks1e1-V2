@@ -2222,7 +2222,7 @@ function genelBakisSeridiHTML(v) {
     sayacBtn("gbOgrenciBtn", "gbOgrenciSayac", "Öğrenci", v.ogrenci, "ogrenci", "fa-solid fa-user-graduate") +
     sayacBtn("gbOgretmenBtn", "gbOgretmenSayac", "Öğretmen", v.ogretmen, "ogretmen", "fa-solid fa-chalkboard-user") +
     sayacBtn("gbSinifBtn", "gbSinifSayac", "Sınıf", v.sinif, "sinif", "fa-solid fa-school") +
-    '<button type="button" id="gbEksikVeliBtn" onclick="genelBakisGit(\'eksik-numara\')" title="Rapor Merkezi › Eksik Numaralar" class="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 hover:bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-700 transition-colors"><i class="fa-solid fa-phone-slash text-[10px]"></i>Eksik veli numarası: <span id="gbEksikVeliSayi" style="font-variant-numeric:tabular-nums">' + v.eksikVeli + '</span></button>' +
+    '<button type="button" id="gbEksikVeliBtn" onclick="genelBakisGit(\'eksik-numara\')" title="Rapor Merkezi › Eksik Veli Numarası" class="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 hover:bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-700 transition-colors"><i class="fa-solid fa-phone-slash text-[10px]"></i>Eksik veli numarası: <span id="gbEksikVeliSayi" style="font-variant-numeric:tabular-nums">' + v.eksikVeli + '</span></button>' +
     '<button type="button" id="gbGecikenOdevBtn" onclick="genelBakisGit(\'odevler\')" title="Ödevler alt sekmesi" class="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 text-[11px] font-bold text-rose-600 transition-colors"><i class="fa-regular fa-clock text-[10px]"></i>Geciken ödev: <span id="gbGecikenOdevSayi" style="font-variant-numeric:tabular-nums">' + v.gecikenOdev + '</span></button>' +
     '<button type="button" id="gbSonYedekBtn" onclick="genelBakisGit(\'arsiv\')" title="Ayarlar › Arşiv Güvenliği" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ' + v.sonYedek.sinif + '"><i class="fa-solid fa-database text-[10px]"></i>Son yedek: <span id="gbSonYedekYazi">' + esc(v.sonYedek.etiket) + '</span></button>' +
     '<div class="flex flex-wrap items-center gap-1.5 sm:ml-auto">' +
@@ -11409,7 +11409,7 @@ window.__karneAc = function (ogrId) {
     var sekmeler = [
       { k: "liste", ad: "Ders Listesi", ikon: "fa-solid fa-table-list" },
       { k: "devamsizlik", ad: "Devamsızlık Raporu", ikon: "fa-solid fa-user-clock" },
-      { k: "numara", ad: "Eksik Numaralar", ikon: "fa-solid fa-phone-slash" },
+      { k: "numara", ad: "Eksik Veli Numarası", ikon: "fa-solid fa-phone-slash" },
       { k: "ozel", ad: "Özel Rapor Oluştur", ikon: "fa-solid fa-sliders" }
     ];
     return '<div class="flex flex-wrap gap-2 mb-4 no-print">' + sekmeler.map(function (s) {
@@ -11839,7 +11839,7 @@ window.__karneAc = function (ogrId) {
     return '<div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5 md:p-4">' +
       '<div class="flex items-start gap-2.5 mb-2.5">' +
         '<span class="w-8 h-8 rounded-xl bg-amber-400 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-triangle-exclamation text-[13px]"></i></span>' +
-        '<div><div class="text-[13px] font-extrabold text-amber-900">Veli Numarası Eksik · ' + eksik.length + " öğrenci</div>" +
+        '<div><div class="text-[13px] font-extrabold text-amber-900">Eksik Veli Numarası · ' + eksik.length + " öğrenci</div>" +
         '<p class="text-[11px] text-amber-800/80 mt-0.5">Aşağıdaki öğrencilere veli telefonu ekleyin. “Düzenle” doğrudan Yönetim sekmesindeki o öğrencinin formunu açar.</p></div>' +
       "</div>" +
       '<div class="rounded-xl border border-amber-200 bg-white overflow-hidden">' + liste + "</div>" +

@@ -15,7 +15,7 @@ genelBakisVeri localStorage'ı en fazla 2 kez okur (ödev listesi 1 + son yedek 
 öğrenci sayacı → Öğrenci · öğretmen sayacı → Öğretmen Tanımlama
 sınıf sayacı → Sınıf paneli (sinifSec + program ızgarası)
 dönem rozeti → Ayarlar (Dönem Yönetimi kartı render edilir)
-eksik veli → Rapor Merkezi › Eksik Numaralar (RP.bolum=numara + gosterAlt('raporlar'))
+eksik veli → Rapor Merkezi › Eksik Veli Numarası (RP.bolum=numara + gosterAlt('raporlar'))
 geciken ödev → Ödevler alt sekmesi (gosterAlt('odevler'))
 son yedek → Ayarlar (Arşiv Güvenliği kartı render edilir)
 renderYonetim çıktısında Genel Bakış şeridi tam 1 kez ve accordion değil

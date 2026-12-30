@@ -24,7 +24,7 @@ __odWaUrl: '0532…' → 90532… (uluslararası biçim)
 __odWaUrl: numara yoksa wa.me/?text=
 __odWaMesaj: öğrenci + ders + kitap + sayfa + teslim yazılır
 odWaModal Escape ile kapanır (MODAL_IDLERI + dal)
-Rapor Merkezi'nde 'Özel Rapor Oluştur' sekmesi
+Rapor Merkezi'nde 'Özel Rapor Oluştur' ve 'Eksik Veli Numarası' sekmeleri
 Özel Rapor: dört veri türü seçilebilir (Birebir/Ödev/Sınav/Görüşme)
 Özel Rapor: tarih aralığı + seçilen türler tek CSV'de birleşir
 Ödev durum etiketi: Verildi / Kontrol Edildi / Yapılmadı
