@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır (catch-only dahil, kosan=beklenen manifest) */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 123) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-gunluk-ders-tasi.mjs kosan=" + __kosan + " beklenen=123"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-gunluk-ders-tasi.mjs:" + __kosan + ":123"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 124) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-gunluk-ders-tasi.mjs kosan=" + __kosan + " beklenen=124"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-gunluk-ders-tasi.mjs:" + __kosan + ":124"); } });
 /* ks-gunluk-ders-tasi.mjs — GUNLUK-DERS-TASI-YAMASI regresyon süiti.
 
    TEK İŞ: GÜNLÜK tabloda (gunlukTablo; satır=öğretmen, kolon=saat) MEVCUT birebir ders kartını
@@ -186,6 +186,7 @@ t("detay butonu draggable=false + pointerdown/mousedown stopPropagation taşır"
   return blok.includes('draggable="false" onpointerdown="event.stopPropagation()" onmousedown="event.stopPropagation()"') &&
     blok.includes("dersDetayAc(");
 })());
+t("renderDersler sürükleme sırasında DOM'u yeniden kurmaz (guard)", bolge("function renderDersler() {").startsWith("function renderDersler() {\n  /* DERS-TASI: sürükleme sürerken") && bolge("function renderDersler() {").includes("if (ev_dnd || dersDropHedef || istekDropHedef) return;"));
 t("detay butonundan başlayan dragstart kartı sürüklemez (capture guard)",
   appKaynak.includes("ksSonPointerHedef = h || null;") &&
   appKaynak.includes('if (h.closest(".ks-hucre-detay-btn")) {') &&

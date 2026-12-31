@@ -8137,6 +8137,9 @@ function gunlukTablo() {
 
 
 function renderDersler() {
+  /* DERS-TASI: sürükleme sürerken ızgarayı yeniden kurma — hedef hücre DOM'dan kopmasın
+     (geç boot tazelemeleri 100/400/1200 ms dahil). Açık sürükleme yoksa render her zamanki gibi çalışır. */
+  if (ev_dnd || dersDropHedef || istekDropHedef) return;
   /* KS-GRID-DUZEN/C3: geç boot tazelemeleri (takip-sistem.js gunleriTazele) DOM'u yeniden kurarken
      mevcut yatay kaydırma konumunu koru — otomatik/kullanıcı kaydırması sıfırlanmasın. */
   var ksKaydirYedek = {};

@@ -2167,6 +2167,7 @@ export const elleVakaAdlari = {
       "günlük yama işareti var (GUNLUK-DERS-TASI-YAMASI)",
       "günlük hücre MEVCUT dersDrag'i çağırıyor (yeni fonksiyon değil)",
       "detay butonu draggable=false + pointerdown/mousedown stopPropagation taşır",
+      "renderDersler sürükleme sırasında DOM'u yeniden kurmaz (guard)",
       "detay butonundan başlayan dragstart kartı sürüklemez (capture guard)",
       "günlük boş hücre MEVCUT istekDragOver/istekDragLeave/istekBurak yolunu kullanıyor",
       "günlük draggable planlı birebir (DÖNGÜ-29: grup dahil; iptal+tamamlanmış hariç)",

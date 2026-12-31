@@ -477,7 +477,7 @@ test.describe("KS-GRID-DUZEN ızgara yerleşimi", () => {
   test("1280px: günlük tabloda sürükle-bırak ders taşır; dragstart tetiklenir; detay butonu sürükleme başlatmaz", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 1100 });
     await page.goto("/index.html");
-    await page.waitForTimeout(500); /* takip-sistem.js geç boot tazelemeleri (100/400 ms) bitsin */
+    await page.waitForTimeout(1600); /* takip-sistem.js geç boot tazelemeleri (100/400/1200 ms) bitsin */
     const bugun = await page.evaluate(() => todayKey());
     const dersId = await page.evaluate((bugun) => {
       const T = DB.ogretmenler[0];
