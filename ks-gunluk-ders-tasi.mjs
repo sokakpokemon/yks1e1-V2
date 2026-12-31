@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır (catch-only dahil, kosan=beklenen manifest) */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 124) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-gunluk-ders-tasi.mjs kosan=" + __kosan + " beklenen=124"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-gunluk-ders-tasi.mjs:" + __kosan + ":124"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 127) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-gunluk-ders-tasi.mjs kosan=" + __kosan + " beklenen=127"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-gunluk-ders-tasi.mjs:" + __kosan + ":127"); } });
 /* ks-gunluk-ders-tasi.mjs — GUNLUK-DERS-TASI-YAMASI regresyon süiti.
 
    TEK İŞ: GÜNLÜK tabloda (gunlukTablo; satır=öğretmen, kolon=saat) MEVCUT birebir ders kartını
@@ -187,6 +187,9 @@ t("detay butonu draggable=false + pointerdown/mousedown stopPropagation taşır"
     blok.includes("dersDetayAc(");
 })());
 t("renderDersler sürükleme sırasında DOM'u yeniden kurmaz (guard)", bolge("function renderDersler() {").startsWith("function renderDersler() {\n  /* DERS-TASI: sürükleme sürerken") && bolge("function renderDersler() {").includes("if (ev_dnd || dersDropHedef || istekDropHedef) return;"));
+t("drop anında ev_dnd sıfırlanır (renderDersler drop içinde çalışır)", bolge("function istekBurak(ev, el, ogrtId, tarih, saat) {").includes("ev_dnd = null;") && !/if \(ev_dnd \|\| dersDropHedef \|\| istekDropHedef\) return;/.test(bolge("function dersBurak(ogrtId, tarih, saat) {")));
+t("dragend ev_dnd ve dersDropHedef'i sıfırlar", appKaynak.includes('document.addEventListener("dragend", function () { ev_dnd = null; dersDropHedef = null; });'));
+t("dersBurak başarısı saveDB → renderDersler → renderOzet → renderAnaliz sırasını korur (günlük + haftalık ortak yol)", bolge("function dersBurak(ogrtId, tarih, saat) {").includes("saveDB();\n  renderDersler();\n  renderOzet();\n  renderAnaliz();"));
 t("detay butonundan başlayan dragstart kartı sürüklemez (capture guard)",
   appKaynak.includes("ksSonPointerHedef = h || null;") &&
   appKaynak.includes('if (h.closest(".ks-hucre-detay-btn")) {') &&

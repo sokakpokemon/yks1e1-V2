@@ -485,6 +485,7 @@ test.describe("KS-GRID-DUZEN ızgara yerleşimi", () => {
       /* Aynı gün aynı öğretmenin derslerini temizle: tek ders + boş hedef hücre garanti. */
       DB.dersler = DB.dersler.filter((l) => !(l.ogretmenId === T.id && l.tarih === bugun));
       DB.ekDersler = (DB.ekDersler || []).filter((l) => !(l.ogretmenId === T.id && l.tarih === bugun));
+      T.avail = { sinif: {}, musait: [] }; /* kaynak slot taşındıktan sonra boş "+" hücresi olarak çizilsin */
       const id = "e2e-gunluk-drag-" + Date.now();
       DB.dersler.push({
         id, donemId: aktifDonemId(), ogrenciId: O.id, ogrenciAd: O.ad,
@@ -513,6 +514,8 @@ test.describe("KS-GRID-DUZEN ızgara yerleşimi", () => {
     await dst.scrollIntoViewIfNeeded();
     await page.waitForTimeout(150);
 
+    const srcIdx = await src.evaluate((el) => el.cellIndex);
+    const dstIdx = await dst.evaluate((el) => el.cellIndex);
     const sb = await src.boundingBox();
     const db = await dst.boundingBox();
     await page.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2);
@@ -521,6 +524,35 @@ test.describe("KS-GRID-DUZEN ızgara yerleşimi", () => {
     await page.mouse.move(db.x + db.width / 2, db.y + db.height / 2, { steps: 8 });
     await page.mouse.up();
     await expect.poll(async () => page.evaluate((id) => (DB.dersler.find((l) => l.id === id) || {}).saat, dersId)).toBe(hedefSaat);
+    expect(await page.evaluate(() => window.__dsDragSayisi)).toBeGreaterThanOrEqual(1);
+
+    /* Arayüz sayfa YENİLENMEDEN güncellenir: ders kartı hedef hücreye geçti, kaynak hücre boşaldı. */
+    const tabloHucre = (idx) => page.evaluate(({ dersId, idx }) => {
+      const kart = document.querySelector('#derslerBolum [data-izgara-kart="gunluk"]');
+      const dolu = kart ? kart.querySelector(`td[onkeydown*="${dersId}"]`) : null;
+      if (!dolu) return { var: false };
+      const satir = dolu.parentElement;
+      const hucre = satir.children[idx];
+      return {
+        var: true,
+        doluIdx: dolu.cellIndex,
+        doluMetin: (dolu.textContent || "").trim(),
+        doluDraggable: dolu.getAttribute("draggable"),
+        hucreBos: !!(hucre && hucre.classList.contains("dnd-bos") && hucre.getAttribute("data-drop-saat")),
+        hucreDersYok: !((hucre && hucre.getAttribute("onkeydown")) || "").includes(dersId)
+      };
+    }, { dersId, idx });
+    /* Hedef hücre (dstIdx) artık ders kartı; içerik öğrenci adını taşır. */
+    await expect.poll(async () => (await tabloHucre(dstIdx)).doluIdx).toBe(dstIdx);
+    const hedefDurum = await tabloHucre(dstIdx);
+    expect(hedefDurum.doluDraggable).toBe("true");
+    expect(hedefDurum.doluMetin.length).toBeGreaterThan(0);
+    /* Kaynak hücre (srcIdx) boş "+" drop-zone oldu. */
+    const kaynakDurum = await tabloHucre(srcIdx);
+    expect(kaynakDurum.doluIdx).toBe(dstIdx);
+    expect(kaynakDurum.hucreDersYok).toBe(true);
+    expect(kaynakDurum.hucreBos).toBe(true);
+    /* Sayfa yenilenmedi: aynı belge içinde drag sayacı ve DB duruyor. */
     expect(await page.evaluate(() => window.__dsDragSayisi)).toBeGreaterThanOrEqual(1);
 
     /* Taşındıktan sonra aynı dersin kartında: detay butonuna TIKLAMA sürükleme tetiklemez, modal açar. */

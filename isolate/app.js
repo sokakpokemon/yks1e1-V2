@@ -6042,7 +6042,7 @@ document.addEventListener("DOMContentLoaded", function () {
 var ev_dnd = null, istekDropHedef = null;
 var dersDropHedef = null; /* DERS-TASI-YAMASI: haftalık tablo birebir ders kartının kaynak ID'si — aynı drop yolu, paralel sistem yok */
 document.addEventListener("dragstart", function (e) { ev_dnd = e; });
-document.addEventListener("dragend", function () { ev_dnd = null; });
+document.addEventListener("dragend", function () { ev_dnd = null; dersDropHedef = null; }); /* DERS-TASI-RENDER: iptal edilen sürüklemede bayat hedef kalmasın */
 
 /* ================================================================
    4) PLAN FORMU — hızlı öğretmen, liste destekleri, banner
@@ -7193,6 +7193,10 @@ function istekBurak(ev, el, ogrtId, tarih, saat) {
   if (cizelgeKilitAktifMi()) { toast("Çizelge kilitli — önce kilidi açın.", "uyari"); return; }
   ev.preventDefault();
   el.classList.remove("dnd-uygun");
+  /* DERS-TASI-RENDER: bırakma sürüklemeyi bitirir. dragend daha sonra geldiği için ev_dnd hâlâ
+     doluydu ve renderDersler guard'ı drop içindeki render'ı engelliyordu (arayüz yenilenene kadar eski kalıyordu).
+     Drop anında ev_dnd sıfırlanır; dersDropHedef'i dersBurak kendi girişinde sıfırlar. */
+  ev_dnd = null;
   /* DERS-TASI-YAMASI: AYNI drop yolu — haftalıktan sürüklenen birebir ders kartı taşınır.
      Havuz isteği akışı aşağıda birebir korunur; dersDropHedef yoksa bu dal hiç çalışmaz. */
   if (dersDropHedef) { dersBurak(ogrtId, tarih, saat); return; }

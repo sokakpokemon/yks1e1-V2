@@ -5393,9 +5393,11 @@ window.__sysAnalizAra = function() {
     if (ders.tarih === tarih && cakismaKod(ders.saat) === cakismaKod(saat)) {
       var engeller = dersCakismaSebebi(ders.id, tarih, saat, hedef.id);
       if (engeller.length) {
+        window.dersDropHedef = null;
         if (typeof window.toast === "function") window.toast("Çakışma var: " + engeller.join(" · "), "hata");
         return;
       }
+      window.dersDropHedef = null; /* DERS-TASI-RENDER: guard renderDersler'i engellemesin */
       ders.ogretmenId = hedef.id;
       ders.ogretmenAd = hedefAd;
       try {
@@ -5411,7 +5413,8 @@ window.__sysAnalizAra = function() {
       return;
     }
 
-    /* Normal taşıma: öğretmen alanlarını geçici olarak hedefe çevir, orijinali çağır */
+    /* Normal taşıma: öğretmen alanlarını geçici olarak hedefe çevir, orijinali çağır.
+       (asil = app.js dersBurak, dersDropHedef'i kendi girişinde sıfırlar; ev_dnd'yi istekBurak drop'ta sıfırlar.) */
     ders.ogretmenId = hedef.id;
     ders.ogretmenAd = hedefAd;
     var sonuc;
