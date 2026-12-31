@@ -236,7 +236,7 @@ t("B5/2: dolu hücrede 'Ders detayı' butonu (aria-label, draggable=false, stopP
     var gE = gunlukTablo();
     ui.filtre = "hafta"; ui.anchor = P0; ui.gunSecim = ""; ui.haftalikOgrtId = T.id;
     var hE = haftalikOgrtTablo();
-    var btn = '<button type="button" class="ks-hucre-detay-btn" data-izgara-yakala-disi="1" aria-label="Ders detayı" title="Ders detayı" draggable="false" onmousedown="event.stopPropagation()" onclick="event.stopPropagation();event.preventDefault();dersDetayAc(\'grid-1\')">';
+    var btn = '<button type="button" class="ks-hucre-detay-btn" data-izgara-yakala-disi="1" aria-label="Ders detayı" title="Ders detayı" draggable="false" onpointerdown="event.stopPropagation()" onmousedown="event.stopPropagation()" onclick="event.stopPropagation();event.preventDefault();dersDetayAc(\'grid-1\')">';
     var tdAttr = 'data-durum="dolu" tabindex="0" onkeydown="ksHucreEnter(event, \'grid-1\')"';
     return gE.includes(btn) && hE.includes(btn) && gE.includes(tdAttr) && hE.includes(tdAttr) &&
       !btn.includes("Kilitli") && gE.includes('title="Dolu — bu hücreye bırakılamaz"') && hE.includes('title="Dolu — bu hücreye bırakılamaz"') &&

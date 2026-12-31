@@ -125,7 +125,9 @@ test.describe("Rapor Merkezi › Ders Listesi — hızlı tarih çipleri + Ders 
     await expect(bas).toHaveValue(beklenen.son30Bas);
     await expect(bit).toHaveValue(beklenen.bugun);
     await expect(page.locator('[data-rp-hizli="son-30"]')).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator('[data-rp-hizli="bu-ay"]')).toHaveAttribute("aria-pressed", "false");
+    /* 31 günlük ayların son gününde "son 30 gün" ile "bu ay" aynı aralığa düşer; iki çip de aktif görünür. */
+    const ayniAralik = beklenen.son30Bas === beklenen.ayBas && beklenen.bugun === beklenen.ayBit;
+    await expect(page.locator('[data-rp-hizli="bu-ay"]')).toHaveAttribute("aria-pressed", ayniAralik ? "true" : "false");
 
     /* Temizle → Ders filtresi tek başına: Fizik 2 kayıt, Matematik 3 kayıt */
     await page.getByRole("button", { name: /Filtreleri Temizle/ }).click();

@@ -7844,7 +7844,7 @@ function waDurumKisayol(lid, kod) {
 /* B5/2. ADIM: dolu hücre köşesindeki küçük "Ders detayı" butonu (modal açar).
    draggable=false + mousedown/click stopPropagation → sürükle-bırakla çakışmaz. PNG yakalamasında hariç. */
 function dersDetayBtnHTML(dersId) {
-  return '<button type="button" class="ks-hucre-detay-btn" data-izgara-yakala-disi="1" aria-label="Ders detayı" title="Ders detayı" draggable="false" onmousedown="event.stopPropagation()" onclick="event.stopPropagation();event.preventDefault();dersDetayAc(\'' + esc(String(dersId == null ? "" : dersId)) + '\')"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>';
+  return '<button type="button" class="ks-hucre-detay-btn" data-izgara-yakala-disi="1" aria-label="Ders detayı" title="Ders detayı" draggable="false" onpointerdown="event.stopPropagation()" onmousedown="event.stopPropagation()" onclick="event.stopPropagation();event.preventDefault();dersDetayAc(\'' + esc(String(dersId == null ? "" : dersId)) + '\')"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>';
 }
 function birebirHucreHTML(ders, ogrenci, ogrenciAd, sinif, durumRenk) {
   var tamAd = (function () {
@@ -10667,10 +10667,24 @@ function ksGunlukOtoKaydir() {
   });
   if (yapildi) ksGunlukOtoKaydirTarih = bugun;
 }
+var ksSonPointerHedef = null; /* B5/2 + DERS-TASI: detay butonu sürükleme guard'ı için son pointerdown hedefi */
 if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
   document.addEventListener("pointerdown", function (ev) {
     var h = ev && ev.target;
+    /* B5/2 + DERS-TASI: son pointerdown hedefi tutulur — detay butonundan başlayan sürükleme kartı taşımaz. */
+    ksSonPointerHedef = h || null;
     if (h && typeof h.closest === "function" && h.closest(".ks-tablo-kaydir")) ksKaydirKullaniciEtkilesimi();
+  }, true);
+  /* B5/2 + DERS-TASI: detay butonu sürükleme kaynağı DEĞİL (draggable="false"); buton üzerinde başlayan
+     dragstart capture'da engellenir. Kart (td) sürüklenebilir kalır — günlük ve haftalık ızgarada AYNI kural. */
+  document.addEventListener("dragstart", function (ev) {
+    var h = ksSonPointerHedef;
+    if (!h || typeof h.closest !== "function") return;
+    if (h.closest(".ks-hucre-detay-btn")) {
+      if (typeof ev.preventDefault === "function") ev.preventDefault();
+      if (typeof ev.stopImmediatePropagation === "function") ev.stopImmediatePropagation();
+      dersDropHedef = null;
+    }
   }, true);
   document.addEventListener("wheel", function (ev) {
     var h = ev && ev.target;

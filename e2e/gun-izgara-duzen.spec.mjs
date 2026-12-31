@@ -473,4 +473,83 @@ test.describe("KS-GRID-DUZEN ızgara yerleşimi", () => {
     expect(sonuc.max).toBeLessThanOrEqual(1);
     expect(sonuc.scrollLeft).toBe(0);
   });
+
+  test("1280px: günlük tabloda sürükle-bırak ders taşır; dragstart tetiklenir; detay butonu sürükleme başlatmaz", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 1100 });
+    await page.goto("/index.html");
+    await page.waitForTimeout(500); /* takip-sistem.js geç boot tazelemeleri (100/400 ms) bitsin */
+    const bugun = await page.evaluate(() => todayKey());
+    const dersId = await page.evaluate((bugun) => {
+      const T = DB.ogretmenler[0];
+      const O = DB.ogrenciler[0];
+      /* Aynı gün aynı öğretmenin derslerini temizle: tek ders + boş hedef hücre garanti. */
+      DB.dersler = DB.dersler.filter((l) => !(l.ogretmenId === T.id && l.tarih === bugun));
+      DB.ekDersler = (DB.ekDersler || []).filter((l) => !(l.ogretmenId === T.id && l.tarih === bugun));
+      const id = "e2e-gunluk-drag-" + Date.now();
+      DB.dersler.push({
+        id, donemId: aktifDonemId(), ogrenciId: O.id, ogrenciAd: O.ad,
+        dersId: Object.keys(DERS)[0], konu: "E2E Sürükle", ogretmenId: T.id, ogretmenAd: T.ad,
+        tarih: bugun, saat: KISA_KOD[0].b, kod: KISA_KOD[0].no, durum: "planlandi", olusturma: todayKey()
+      });
+      ui.cizelgeKilitli = false;
+      ui.filtre = "gun"; ui.anchor = bugun; ui.gunSecim = bugun; ui.gunSecimler = [bugun];
+      ui.haftalikOgrtId = null;
+      renderDersler();
+      window.__dsDragSayisi = 0;
+      document.addEventListener("dragstart", () => { window.__dsDragSayisi++; }, true);
+      return id;
+    }, bugun);
+
+    const hucreBul = () => page.locator(`#derslerBolum [data-izgara-kart="gunluk"] td[draggable="true"][onkeydown*="${dersId}"]`).first();
+    let src = hucreBul();
+    await expect(src).toBeVisible();
+    await expect(src).toHaveAttribute("draggable", "true");
+    expect(await src.getAttribute("ondragstart")).toContain("dersDrag(event, '" + dersId + "')");
+    await src.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(150);
+    const dst = src.locator("xpath=ancestor::tr").locator("td.dnd-bos[ondrop]").first();
+    const hedefSaat = await dst.getAttribute("data-drop-saat");
+    expect(hedefSaat).toBeTruthy();
+    await dst.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(150);
+
+    const sb = await src.boundingBox();
+    const db = await dst.boundingBox();
+    await page.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(sb.x + sb.width / 2 + 8, sb.y + sb.height / 2, { steps: 4 });
+    await page.mouse.move(db.x + db.width / 2, db.y + db.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await expect.poll(async () => page.evaluate((id) => (DB.dersler.find((l) => l.id === id) || {}).saat, dersId)).toBe(hedefSaat);
+    expect(await page.evaluate(() => window.__dsDragSayisi)).toBeGreaterThanOrEqual(1);
+
+    /* Taşındıktan sonra aynı dersin kartında: detay butonuna TIKLAMA sürükleme tetiklemez, modal açar. */
+    src = hucreBul();
+    await expect(src).toBeVisible();
+    await src.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(150);
+    const btn = src.locator(".ks-hucre-detay-btn");
+    await expect(btn).toHaveAttribute("draggable", "false");
+    expect(await btn.getAttribute("onpointerdown")).toContain("stopPropagation()");
+    await page.evaluate(() => { window.__dsDragSayisi = 0; });
+    await btn.click();
+    const modal = page.locator("#dersDetayModal");
+    await expect(modal).toBeVisible();
+    expect(await page.evaluate(() => window.__dsDragSayisi)).toBe(0);
+    await page.keyboard.press("Escape");
+    await expect(modal).toBeHidden();
+
+    /* Buton üzerinden sürükleme denemesi: kartı taşımaz (buton sürükleme kaynağı değil). */
+    const bos = src.locator("xpath=ancestor::tr").locator("td.dnd-bos[ondrop]").first();
+    const bb = await btn.boundingBox();
+    const bdb = await bos.boundingBox();
+    await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(bb.x + bb.width / 2 + 10, bb.y + bb.height / 2 + 6, { steps: 4 });
+    await page.mouse.move(bdb.x + bdb.width / 2, bdb.y + bdb.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(250);
+    expect(await page.evaluate(() => window.__dsDragSayisi)).toBe(0);
+    expect(await page.evaluate((id) => (DB.dersler.find((l) => l.id === id) || {}).saat, dersId)).toBe(hedefSaat);
+  });
 });

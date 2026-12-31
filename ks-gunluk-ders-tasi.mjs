@@ -1,5 +1,5 @@
 let __kosan = 0; /* SAYAÇ KAPISI: yalnız t() assertion çağrıları sayılır (catch-only dahil, kosan=beklenen manifest) */
-process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 121) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-gunluk-ders-tasi.mjs kosan=" + __kosan + " beklenen=121"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-gunluk-ders-tasi.mjs:" + __kosan + ":121"); } });
+process.on("exit", (c) => { if (c !== 0) return; if (__kosan !== 123) { console.error("SUITE_DONE UYUŞMAZLIĞI: ks-gunluk-ders-tasi.mjs kosan=" + __kosan + " beklenen=123"); process.exitCode = 1; } else { console.log("SUITE_DONE:ks-gunluk-ders-tasi.mjs:" + __kosan + ":123"); } });
 /* ks-gunluk-ders-tasi.mjs — GUNLUK-DERS-TASI-YAMASI regresyon süiti.
 
    TEK İŞ: GÜNLÜK tabloda (gunlukTablo; satır=öğretmen, kolon=saat) MEVCUT birebir ders kartını
@@ -178,6 +178,18 @@ t("AYNI drop yolu (istekBurak → dersBurak devri) tam 1", kez("if (dersDropHede
 t("drop-zone çağrısı 3 yol (haftalık + günlük dersli + günlük Boş satırları), aynı handler adı", kez('ondrop="istekBurak(event, this,') === 3); /* DÖNGÜ-28-YAMASI: günlük tabloya "Boş" etiketli ek satırlar eklendi — drop yolu AYNI istekBurak; 2→3 kasıtlı güncelleme (gevşetme değil) */
 t("günlük yama işareti var (GUNLUK-DERS-TASI-YAMASI)", kez("GUNLUK-DERS-TASI-YAMASI") >= 5);
 t("günlük hücre MEVCUT dersDrag'i çağırıyor (yeni fonksiyon değil)", gunlukBolge.includes('ondragstart="dersDrag(event,'));
+/* DERS-TASI-BUTON: detay butonu kart sürüklemesini ENGELLEMEZ; kendi başına sürükleme kaynağı da OLMAZ. */
+t("detay butonu draggable=false + pointerdown/mousedown stopPropagation taşır", (() => {
+  const i = appKaynak.indexOf("function dersDetayBtnHTML(");
+  if (i < 0) return false;
+  const blok = appKaynak.slice(i, i + 700);
+  return blok.includes('draggable="false" onpointerdown="event.stopPropagation()" onmousedown="event.stopPropagation()"') &&
+    blok.includes("dersDetayAc(");
+})());
+t("detay butonundan başlayan dragstart kartı sürüklemez (capture guard)",
+  appKaynak.includes("ksSonPointerHedef = h || null;") &&
+  appKaynak.includes('if (h.closest(".ks-hucre-detay-btn")) {') &&
+  appKaynak.includes("if (typeof ev.preventDefault === \"function\") ev.preventDefault();"));
 t("günlük boş hücre MEVCUT istekDragOver/istekDragLeave/istekBurak yolunu kullanıyor",
   gunlukBolge.includes('ondragover="istekDragOver(event, this)"') && gunlukBolge.includes('ondragleave="istekDragLeave(this)"') && gunlukBolge.includes('ondrop="istekBurak(event, this,'));
 t("günlük draggable planlı birebir (DÖNGÜ-29: grup dahil; iptal+tamamlanmış hariç)", gunlukBolge.includes('(ders.durum !== "iptal" && ders.durum !== "tamamlandi" ?'));
